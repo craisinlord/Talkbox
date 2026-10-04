@@ -1,0 +1,29 @@
+apply from: "${projectDir}/../gradle/targets.gradle"
+
+def repository = projectDir.parentFile
+def trees = talkboxTargets[projectDir.name]
+def versionSources = layout.buildDirectory.dir('generated/sources/talkboxVersion/java')
+
+base { archivesName = "talkbox-${projectDir.name}" }
+
+def generateTalkboxVersion = tasks.register('generateTalkboxVersion') {
+    def value = project.version.toString()
+    inputs.property 'version', value
+    outputs.dir versionSources
+    doLast {
+        def source = versionSources.get().file('com/craisinlord/talkbox/TalkboxBuildVersion.java').asFile
+        source.parentFile.mkdirs()
+        source.text = "package com.craisinlord.talkbox;\n\npublic final class TalkboxBuildVersion {\n    public static final String VALUE = \"${value}\";\n\n    private TalkboxBuildVersion() {}\n}\n"
+    }
+}
+
+sourceSets.main {
+    java.srcDir generateTalkboxVersion
+    (trees + 'core').each { java.srcDir new File(repository, "${it}/src/main/java") }
+    trees.each { resources.srcDir new File(repository, "${it}/src/main/resources") }
+}
+
+tasks.named('processResources') {
+    from new File(repository, 'packaging/resources')
+    from new File(repository, 'core/src/main/resources')
+}

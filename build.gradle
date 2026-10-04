@@ -1,0 +1,183 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+}
+
+apply from: 'gradle/targets.gradle'
+
+allprojects {
+    apply plugin: 'java-library'
+    apply plugin: 'maven-publish'
+    group = rootProject.maven_group
+    version = rootProject.mod_version
+
+    repositories {
+        maven { url 'https://maven.ftb.dev/releases' }
+        maven { url 'https://maven.architectury.dev/' }
+        maven { url 'https://maven.fabricmc.net/' }
+        maven { url 'https://maven.neoforged.net/releases' }
+        maven { url 'https://api.modrinth.com/maven' }
+        maven { url 'https://maven.blamejared.com/' }
+        maven { url 'https://maven.terraformersmc.com/releases' }
+        maven { url 'https://maven.latvian.dev/releases' }
+        maven { url 'https://maven.tysontheember.dev' }
+        maven {
+            url 'https://maven.isxander.dev/releases'
+            content { includeGroup 'dev.isxander' }
+            // controlify's .module points at variants loom cant resolve, pom only
+            metadataSources {
+                mavenPom()
+                artifact()
+                ignoreGradleMetadataRedirection()
+            }
+        }
+        maven {
+            url 'https://maven2.bai.lol'
+            content { includeGroup 'mcp.mobius.waila' }
+        }
+        maven {
+            url 'https://jm.gserv.me/repository/maven-public/'
+            content { includeGroup 'info.journeymap' }
+        }
+        maven {
+            url 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+            content { includeGroup 'software.bernie.geckolib' }
+        }
+        mavenCentral()
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+    }
+
+    java {
+        toolchain { languageVersion = JavaLanguageVersion.of(21) }
+        withSourcesJar()
+    }
+}
+
+tasks.named('jar') { enabled = false }
+
+['build', 'assemble', 'clean', 'runClient', 'runServer'].each { taskName ->
+    tasks.register("forge120${taskName.capitalize()}", Exec) {
+        group = 'forge-1.20.1'
+        description = "Runs '${taskName}' with the Forge 1.20.1 wrapper"
+        workingDir = file('forge-1.20.1')
+        environment 'GRADLE_USER_HOME', gradle.gradleUserHomeDir.absolutePath
+        commandLine file("forge-1.20.1/${providers.systemProperty('os.name').get().toLowerCase().contains('win') ? 'gradlew.bat' : 'gradlew'}").absolutePath, taskName
+    }
+}
+
+[
+    fabric121: [projectPath: 'fabric-1.21.1', taskGroup: 'fabric-1.21.1'],
+    neoforge121: [projectPath: 'neoforge-1.21.1', taskGroup: 'neoForge-1.21.1']
+].each { prefix, loader ->
+    def projectPath = loader.projectPath
+    ['build', 'assemble', 'clean', 'runClient', 'runServer'].each { taskName ->
+        tasks.register("${prefix}${taskName.capitalize()}") {
+            group = loader.taskGroup
+            description = "Runs ':${projectPath}:${taskName}' from the Talkbox root project"
+            dependsOn(":${projectPath}:${taskName}")
+        }
+    }
+}
+
+['26.1': '261', '26.2': '262', '26.3': '263'].each { version, suffix ->
+    ['fabric', 'neoforge'].each { loader ->
+        def prefix = "${loader}${suffix}"
+        def projectPath = "${loader}-${version}"
+        ['build', 'assemble', 'clean', 'runClient', 'runServer'].each { taskName ->
+            tasks.register("${prefix}${taskName.capitalize()}") {
+                group = "${loader}-${version}"
+                description = "Runs ':${projectPath}:${taskName}' from the Talkbox root project"
+                dependsOn(":${projectPath}:${taskName}")
+            }
+        }
+    }
+}
+
+configure(subprojects.findAll { it.name.startsWith('common-') }) {
+    ['compileJava', 'compileTestJava', 'test'].each { taskName ->
+        tasks.named(taskName) { enabled = false }
+    }
+}
+
+def checkCoreIsolation = tasks.register('checkCoreIsolation') {
+    group = 'verification'
+    description = 'Fails when core imports Minecraft, loader or compat code'
+    def sources = fileTree('core/src') { include '**/*.java' }
+    inputs.files sources
+    outputs.upToDateWhen { true }
+    doLast {
+        def forbidden = ~/^\s*import\s+(static\s+)?(net\.minecraft|com\.mojang|net\.fabricmc|net\.neoforged|net\.minecraftforge|dev\.ftb|dev\.tysontheember|com\.craisinlord\.antos|org\.slf4j)\b/
+        def bad = []
+        sources.each { f -> f.eachLine { line, n -> if (line =~ forbidden) bad << "${f}:${n}" } }
+        if (bad) throw new GradleException("Core must stay version-free:\n" + bad.join('\n'))
+    }
+}
+
+def checkOverlayDuplicates = tasks.register('checkOverlayDuplicates') {
+    group = 'verification'
+    description = 'Fails when a file exists twice for one target, or as identical copies that belong in a shared folder'
+    inputs.files fileTree(projectDir) {
+        include 'common-*/src/main/**'
+        include 'fabric-*/src/main/**'
+        include 'neoforge-*/src/main/**'
+        include 'kubejs-shared/src/main/**'
+        include 'forge-1.20.1/src/main/**'
+    }
+    outputs.upToDateWhen { true }
+    doLast {
+        def files = { String tree ->
+            def root = file("${tree}/src/main")
+            root.exists() ? fileTree(root).files.collectEntries { [root.toPath().relativize(it.toPath()).toString().replace('\\', '/'), it] } : [:]
+        }
+        def bad = []
+        talkboxTargets.each { target, trees ->
+            def seen = [:]
+            ([target] + trees).each { tree ->
+                files(tree).keySet().each { rel ->
+                    if (seen.containsKey(rel)) bad << "${target}: ${rel} is in ${seen[rel]} and ${tree}"
+                    seen[rel] = tree
+                }
+            }
+        }
+        def text = { File f -> f.getText('ISO-8859-1').replace('\r\n', '\n') }
+        talkboxSharedTrees.each { shared, trees ->
+            def maps = trees.collect { files(it) }
+            maps[0].each { rel, f ->
+                if (maps.every { it.containsKey(rel) } && maps.every { text(it[rel]) == text(f) }) bad << "${rel} is identical in ${trees.join(', ')}; move it to ${shared}"
+            }
+        }
+        talkboxPairs.each { first, second ->
+            def others = files(second)
+            files(first).each { rel, f ->
+                if (!rel.startsWith('resources/assets/') && !talkboxAllowedCopies.contains(rel) && others.containsKey(rel) && text(others[rel]) == text(f)) {
+                    bad << "${rel} is identical in ${first} and ${second}; keep one copy or add it to talkboxAllowedCopies in gradle/targets.gradle"
+                }
+            }
+        }
+        if (bad) throw new GradleException("Copied adapter files:\n" + bad.unique().join('\n'))
+    }
+}
+
+project(':core').tasks.named('check') {
+    dependsOn checkCoreIsolation, checkOverlayDuplicates
+}
+
+configurations {
+    talkboxToolRuntime
+}
+
+dependencies {
+    talkboxToolRuntime 'com.google.code.gson:gson:2.10.1'
+}
+
+tasks.register('talkboxTool', JavaExec) {
+    group = 'talkbox'
+    description = 'Lints and exports a Talkbox pack without Minecraft, e.g. --args="export all examples/talkbox-example"'
+    dependsOn ':core:classes'
+    classpath = files(project(':core').sourceSets.main.output) + configurations.talkboxToolRuntime
+    mainClass = 'com.craisinlord.talkbox.core.authoring.cli.TalkboxTool'
+    workingDir = rootDir
+}

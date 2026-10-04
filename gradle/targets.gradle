@@ -1,0 +1,50 @@
+def targets = [
+    'forge-1.20.1': ['common-1.20.1', 'common-1.x-shared', 'common-shared', 'kubejs-shared'],
+    'fabric-1.21.1': ['common-1.21.1', 'common-1.x-shared', 'common-shared'],
+    'neoforge-1.21.1': ['common-1.21.1', 'common-1.x-shared', 'common-shared', 'kubejs-shared']
+]
+['26.1', '26.2', '26.3'].each { version ->
+    ['fabric', 'neoforge'].each { loader ->
+        targets["${loader}-${version}".toString()] = ["common-${version}".toString(), 'common-26-shared', 'common-shared', "${loader}-26-shared".toString()]
+    }
+}
+targets['neoforge-26.1'] += 'kubejs-shared'
+
+ext.talkboxTargets = targets
+ext.talkboxSharedTrees = [
+    'common-shared': ['common-1.20.1', 'common-1.21.1', 'common-26-shared'],
+    'common-1.x-shared': ['common-1.20.1', 'common-1.21.1'],
+    'common-26-shared': ['common-26.1', 'common-26.2', 'common-26.3'],
+    'fabric-26-shared': ['fabric-26.1', 'fabric-26.2', 'fabric-26.3'],
+    'neoforge-26-shared': ['neoforge-26.1', 'neoforge-26.2', 'neoforge-26.3'],
+    'kubejs-shared': ['forge-1.20.1', 'neoforge-1.21.1', 'neoforge-26.1']
+]
+ext.talkboxPairs = [
+    ['common-1.21.1', 'common-26-shared'],
+    ['fabric-1.21.1', 'fabric-26-shared'],
+    ['neoforge-1.21.1', 'neoforge-26-shared']
+]
+ext.talkboxAllowedCopies = [
+    'java/com/craisinlord/talkbox/compat/controlify/TalkboxControlify.java',
+    'java/com/craisinlord/talkbox/compat/controlify/TalkboxScreenProcessor.java',
+    'java/com/craisinlord/talkbox/compat/ftbquests/FtbQuestSystem.java',
+    'java/com/craisinlord/talkbox/compat/journeymap/JourneyMapWaypoints.java',
+    'java/com/craisinlord/talkbox/fabric/FabricBindingStore.java',
+    'java/com/craisinlord/talkbox/fabric/FabricLoaderPlatform.java',
+    'java/com/craisinlord/talkbox/fabric/compat/LuckoPermissions.java',
+    'java/com/craisinlord/talkbox/fabric/compat/TalkboxModMenu.java',
+    'java/com/craisinlord/talkbox/fabric/mixin/PlayerAdvancementsMixin.java',
+    'java/com/craisinlord/talkbox/fabric/mixin/PlayerListMixin.java',
+    'java/com/craisinlord/talkbox/fabric/mixin/ResultSlotMixin.java',
+    'java/com/craisinlord/talkbox/mc/LoaderPlatform.java',
+    'java/com/craisinlord/talkbox/mc/criterion/CriterionFilterCodec.java',
+    'java/com/craisinlord/talkbox/mc/entity/NpcPresentationApplier.java',
+    'java/com/craisinlord/talkbox/mc/registry/TalkboxObjects.java',
+    'java/com/craisinlord/talkbox/mixin/client/MouseHandlerMixin.java',
+    'java/com/craisinlord/talkbox/mixin/common/MobMixin.java',
+    'java/com/craisinlord/talkbox/neoforge/NeoForgeLoaderPlatform.java',
+    'java/com/craisinlord/talkbox/neoforge/NeoForgePermissions.java',
+    'resources/META-INF/services/dev.isxander.controlify.api.entrypoint.ControlifyEntrypoint',
+    'resources/talkbox.fabric.mixins.json',
+    'resources/talkbox.mixins.json'
+]
