@@ -1,0 +1,260 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Talkbox dialogue",
+  "description": "A Talkbox dialogue file: data/<namespace>/talkbox/dialogue/<path>.json",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "$ref": "common.schema.json#/$defs/format" },
+    "speaker": { "description": "Default speaker for lines that don't name one.", "$ref": "common.schema.json#/$defs/id" },
+    "cast": { "description": "Other NPCs in this scene. Talkbox takes the nearest one of each that the player can see; the camera turns to whoever speaks.", "type": "array", "items": { "$ref": "common.schema.json#/$defs/id" }, "uniqueItems": true, "maxItems": 8 },
+    "theme": { "description": "Dialogue box theme for this conversation.", "$ref": "common.schema.json#/$defs/id" },
+    "camera": { "description": "Camera preset for this conversation: default, face, extreme_close, player_face, over_shoulder, reverse, two_shot, wide, low_angle, high_angle, none, a JSON preset from a resource pack (assets/<namespace>/talkbox/cameras/<path>.json) or one from another mod. Without a namespace it means talkbox.", "$ref": "common.schema.json#/$defs/id", "default": "talkbox:default" },
+    "end_on_damage": { "description": "Whether the conversation ends when the player takes damage. Left out: the server setting endOnDamage, off by default. Only the dialogue the conversation starts with counts.", "type": "boolean" },
+    "resumable": { "description": "Resume where the player left off if the conversation is interrupted.", "type": "boolean", "default": false },
+    "resume": { "description": "How an interrupted conversation resumes. Needs \"resumable\": true.", "$ref": "#/$defs/resume" },
+    "extends": { "description": "Template this dialogue is built from.", "$ref": "common.schema.json#/$defs/id" },
+    "params": { "description": "Values for the template's parameters.", "type": "object", "propertyNames": { "pattern": "^[a-z0-9_]+$" } },
+    "actions": {
+      "description": "Named actions for [action=name/] in lines.",
+      "type": "object",
+      "propertyNames": { "$ref": "common.schema.json#/$defs/key" },
+      "additionalProperties": { "$ref": "common.schema.json#/$defs/actions" }
+    },
+    "entries": {
+      "description": "Where a conversation starts. Talkbox picks among passing entries by priority, then specificity, then least recently seen, then weight. An entry without \"when\" is the fallback; every dialogue with entries needs one.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/entry" }
+    },
+    "nodes": {
+      "description": "The dialogue's nodes, by name.",
+      "type": "object",
+      "propertyNames": { "$ref": "common.schema.json#/$defs/key" },
+      "additionalProperties": { "anyOf": [{ "$ref": "#/$defs/node" }, { "description": "Removes a template's node.", "type": "null" }] }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "resume": {
+      "type": "object",
+      "properties": {
+        "from": { "description": "Where to resume: the last line, the last choice menu, or the last checkpoint node.", "enum": ["line", "choice", "checkpoint"], "default": "line" },
+        "mode": { "description": "auto resumes right away; offer asks first.", "enum": ["auto", "offer"], "default": "auto" },
+        "expires": { "description": "Game time after which the point is forgotten: ticks or a duration like \"2d\" or \"30m\".", "type": ["integer", "string"] },
+        "checkpoints": { "description": "Node names used by \"from\": \"checkpoint\".", "type": "array", "items": { "$ref": "common.schema.json#/$defs/key" }, "uniqueItems": true },
+        "bridge": { "description": "A line said before the conversation continues.", "$ref": "#/$defs/line" },
+        "bridge_node": { "description": "A node played like a call before the conversation continues.", "$ref": "common.schema.json#/$defs/key" },
+        "prompt": { "description": "Question of the offer.", "$ref": "common.schema.json#/$defs/text" },
+        "continue": { "description": "Offer choice that resumes.", "$ref": "common.schema.json#/$defs/text" },
+        "restart": { "description": "Offer choice that starts over.", "$ref": "common.schema.json#/$defs/text" }
+      },
+      "additionalProperties": false
+    },
+    "entry": {
+      "type": "object",
+      "properties": {
+        "id": { "description": "Stable entry id (made from goto when left out).", "$ref": "common.schema.json#/$defs/key" },
+        "when": { "description": "Condition for this entry. Leave it out to make this the fallback.", "$ref": "common.schema.json#/$defs/condition" },
+        "priority": { "type": "integer", "default": 0 },
+        "weight": { "type": "integer", "minimum": 0, "default": 1 },
+        "goto": { "$ref": "common.schema.json#/$defs/target" }
+      },
+      "required": ["goto"],
+      "additionalProperties": false
+    },
+    "line": {
+      "description": "A line: plain text, or an object with text/translate and options.",
+      "anyOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "properties": {
+            "id": { "description": "Stable line id. Recommended, required in practice for translated or voiced lines.", "$ref": "common.schema.json#/$defs/key" },
+            "text": { "$ref": "common.schema.json#/$defs/text" },
+            "translate": { "type": "string", "minLength": 1 },
+            "fallback": { "type": "string" },
+            "values": { "$ref": "common.schema.json#/$defs/values" },
+            "speaker": { "$ref": "common.schema.json#/$defs/id" },
+            "if": { "description": "Show this line only when the condition passes.", "$ref": "common.schema.json#/$defs/condition" },
+            "weight": { "description": "Relative chance in random/shuffle modes.", "type": "integer", "minimum": 0, "default": 1 },
+            "actions": { "$ref": "common.schema.json#/$defs/actions" },
+            "mood": { "description": "Portrait/voice mood, e.g. angry.", "type": "string" },
+            "voice": { "description": "Voice clip for full voice acting.", "$ref": "common.schema.json#/$defs/id" }
+          },
+          "oneOf": [{ "required": ["text"] }, { "required": ["translate"] }],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "lines": {
+      "anyOf": [{ "$ref": "#/$defs/line" }, { "type": "array", "items": { "$ref": "#/$defs/line" }, "minItems": 1 }]
+    },
+    "choice": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/key" },
+        "text": { "$ref": "common.schema.json#/$defs/text" },
+        "translate": { "type": "string", "minLength": 1 },
+        "fallback": { "type": "string" },
+        "values": { "$ref": "common.schema.json#/$defs/values" },
+        "if": { "$ref": "common.schema.json#/$defs/condition" },
+        "show_locked": { "description": "Show the choice greyed out when \"if\" fails instead of hiding it.", "type": "boolean", "default": false },
+        "locked_hint": { "description": "Hover text for a locked choice, e.g. \"Requires 3 Diamonds\".", "$ref": "common.schema.json#/$defs/text" },
+        "goto": { "$ref": "common.schema.json#/$defs/target" },
+        "actions": { "$ref": "common.schema.json#/$defs/actions" },
+        "dim_when_taken": { "type": "boolean", "default": true },
+        "once": { "description": "Hide the choice after it has been picked once.", "type": "boolean", "default": false }
+      },
+      "required": ["goto"],
+      "oneOf": [{ "required": ["text"] }, { "required": ["translate"] }],
+      "additionalProperties": false
+    },
+    "node": {
+      "anyOf": [
+        { "description": "Shorthand: a single line.", "type": "string" },
+        { "description": "Shorthand: a list of lines.", "type": "array", "items": { "$ref": "#/$defs/line" }, "minItems": 1 },
+        { "$ref": "#/$defs/nodeObject" }
+      ]
+    },
+    "nodeObject": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "description": "Node type. Defaults to lines. Types with a namespace come from other mods.",
+          "anyOf": [
+            { "enum": ["lines", "choice", "branch", "action", "call", "hand_in", "input", "gift", "jump", "end"] },
+            { "type": "string", "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$" }
+          ],
+          "default": "lines"
+        },
+        "if_missing": { "description": "Only for types from other mods: where the node goes when that mod is not installed.", "$ref": "common.schema.json#/$defs/target" }
+      },
+      "allOf": [
+        {
+          "if": { "anyOf": [{ "not": { "required": ["type"] } }, { "properties": { "type": { "const": "lines" } }, "required": ["type"] }] },
+          "then": {
+            "properties": {
+              "lines": { "$ref": "#/$defs/lines" },
+              "speaker": { "description": "Speaker for lines in this node that don't name one.", "$ref": "common.schema.json#/$defs/id" },
+              "mode": {
+                "description": "all: play every line. cycle: one line per visit, in order. shuffle: one per visit, shuffled. random: one at random. once/once_then_last: one per visit, then repeat the last.",
+                "enum": ["all", "cycle", "shuffle", "random", "once", "once_then_last"],
+                "default": "all"
+              },
+              "actions": { "$ref": "common.schema.json#/$defs/actions" },
+              "then": { "$ref": "common.schema.json#/$defs/target" }
+            },
+            "required": ["lines"]
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "choice" } }, "required": ["type"] },
+          "then": {
+            "properties": {
+              "prompt": { "$ref": "common.schema.json#/$defs/text" },
+              "speaker": { "$ref": "common.schema.json#/$defs/id" },
+              "choices": { "type": "array", "items": { "$ref": "#/$defs/choice" }, "minItems": 1 },
+              "timeout": { "description": "Seconds before on_timeout is taken.", "type": "number", "minimum": 0 },
+              "on_timeout": { "$ref": "common.schema.json#/$defs/target" },
+              "actions": { "$ref": "common.schema.json#/$defs/actions" }
+            },
+            "required": ["choices"]
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "branch" } }, "required": ["type"] },
+          "then": {
+            "properties": {
+              "branches": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "properties": { "if": { "$ref": "common.schema.json#/$defs/condition" }, "goto": { "$ref": "common.schema.json#/$defs/target" } },
+                  "required": ["if", "goto"],
+                  "additionalProperties": false
+                }
+              },
+              "else": { "$ref": "common.schema.json#/$defs/target" }
+            },
+            "required": ["branches"]
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "action" } }, "required": ["type"] },
+          "then": {
+            "properties": { "actions": { "$ref": "common.schema.json#/$defs/actions" }, "then": { "$ref": "common.schema.json#/$defs/target" } },
+            "required": ["actions"]
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "call" } }, "required": ["type"] },
+          "then": {
+            "properties": {
+              "dialogue": { "description": "Dialogue to call, optionally with #node. Its @return comes back here.", "type": "string" },
+              "node": { "$ref": "common.schema.json#/$defs/key" },
+              "then": { "$ref": "common.schema.json#/$defs/target" }
+            },
+            "required": ["dialogue"]
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "hand_in" } }, "required": ["type"] },
+          "then": {
+            "properties": {
+              "prompt": { "$ref": "common.schema.json#/$defs/text" },
+              "item": { "$ref": "common.schema.json#/$defs/itemMatcher" },
+              "count": { "type": "integer", "minimum": 1, "default": 1 },
+              "consume": { "type": "boolean", "default": true },
+              "on_success": { "$ref": "common.schema.json#/$defs/target" },
+              "on_cancel": { "$ref": "common.schema.json#/$defs/target" }
+            },
+            "required": ["item", "on_success"]
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "input" } }, "required": ["type"] },
+          "then": {
+            "properties": {
+              "prompt": { "$ref": "common.schema.json#/$defs/text" },
+              "variable": { "description": "Variable that receives the text, e.g. player.nickname.", "type": "string" },
+              "max_length": { "type": "integer", "minimum": 1, "default": 32 },
+              "validate": { "$ref": "common.schema.json#/$defs/condition" },
+              "then": { "$ref": "common.schema.json#/$defs/target" },
+              "on_invalid": { "$ref": "common.schema.json#/$defs/target" }
+            },
+            "required": ["variable"]
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "gift" } }, "required": ["type"] },
+          "then": {
+            "description": "Takes the item in the player's main hand as a gift for the NPC and branches on how the NPC feels about it.",
+            "properties": {
+              "npc": { "description": "NPC that receives the gift. Defaults to the conversation's NPC.", "$ref": "common.schema.json#/$defs/id" },
+              "count": { "type": "integer", "minimum": 1, "maximum": 64, "default": 1 },
+              "on_loved": { "$ref": "common.schema.json#/$defs/target" },
+              "on_liked": { "$ref": "common.schema.json#/$defs/target" },
+              "on_neutral": { "$ref": "common.schema.json#/$defs/target" },
+              "on_disliked": { "$ref": "common.schema.json#/$defs/target" },
+              "on_hated": { "$ref": "common.schema.json#/$defs/target" },
+              "on_refused": { "description": "The NPC refuses the item; nothing is taken.", "$ref": "common.schema.json#/$defs/target" },
+              "on_empty": { "description": "The main hand is empty or holds fewer than count items.", "$ref": "common.schema.json#/$defs/target" },
+              "on_limit": { "description": "The per-day or per-week gift limit is reached; nothing is taken.", "$ref": "common.schema.json#/$defs/target" },
+              "then": { "description": "Fallback for every outcome without its own target.", "$ref": "common.schema.json#/$defs/target" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "jump" } }, "required": ["type"] },
+          "then": { "properties": { "goto": { "$ref": "common.schema.json#/$defs/target" } }, "required": ["goto"] }
+        },
+        {
+          "if": { "properties": { "type": { "type": "string", "pattern": "^(?!talkbox:)[a-z0-9_.-]+:[a-z0-9_./-]+$" } }, "required": ["type"] },
+          "then": { "additionalProperties": true }
+        }
+      ],
+      "unevaluatedProperties": false
+    }
+  }
+}

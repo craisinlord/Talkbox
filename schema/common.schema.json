@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Talkbox shared definitions",
+  "$defs": {
+    "format": {
+      "description": "File format version. Talkbox upgrades older formats automatically. Missing means 1.",
+      "type": "integer",
+      "minimum": 1,
+      "default": 1
+    },
+    "id": {
+      "description": "Namespaced id like \"mypack:brom/main\". Without a namespace, the file's namespace is used.",
+      "type": "string",
+      "pattern": "^([a-z0-9_.-]+:)?[a-z0-9_./-]+$"
+    },
+    "itemId": {
+      "description": "Item id like \"minecraft:diamond\". Without a namespace, \"minecraft\" is used.",
+      "type": "string",
+      "pattern": "^([a-z0-9_.-]+:)?[a-z0-9_./-]+$"
+    },
+    "key": {
+      "description": "Stable name: letters, digits, _ - . /",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_./-]+$"
+    },
+    "values": {
+      "description": "Value tags a translation may use although the fallback does not, without brackets, e.g. [\"var=player.coins\", \"affinity_tier\"].",
+      "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "array", "items": { "type": "string", "minLength": 1 }, "maxItems": 16 }]
+    },
+    "translated": {
+      "type": "object",
+      "properties": {
+        "translate": { "description": "Translation key looked up in the player's language file.", "type": "string", "minLength": 1 },
+        "fallback": { "description": "Text shown when the key is missing.", "type": "string" },
+        "values": { "$ref": "#/$defs/values" }
+      },
+      "required": ["translate"],
+      "additionalProperties": false
+    },
+    "text": {
+      "description": "Literal text (markup allowed) or a translation.",
+      "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/translated" }]
+    },
+    "condition": {
+      "description": "A condition: an id like \"talkbox:first_meeting\", an expression string, a list (all must pass), true/false, or an object with \"type\" (or \"not\" / \"all\" / \"any\").",
+      "anyOf": [
+        { "type": "boolean" },
+        { "type": "string", "examples": ["talkbox:first_meeting", "player.diamonds_given >= 3"] },
+        { "type": "array", "items": { "$ref": "#/$defs/condition" } },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "examples": ["talkbox:has_item", "talkbox:flag", "talkbox:times_talked", "talkbox:seen_node", "talkbox:npc_activity", "talkbox:npc_alive", "talkbox:schedule", "talkbox:affinity", "talkbox:affinity_tier", "talkbox:reputation", "talkbox:reputation_tier", "talkbox:gifted_today"] },
+            "not": { "$ref": "#/$defs/condition" },
+            "all": { "type": "array", "items": { "$ref": "#/$defs/condition" } },
+            "any": { "type": "array", "items": { "$ref": "#/$defs/condition" } }
+          }
+        }
+      ]
+    },
+    "action": {
+      "description": "An action id like \"talkbox:end\" or an object with \"type\".",
+      "anyOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "properties": { "type": { "type": "string", "examples": ["talkbox:set_flag", "talkbox:give_item", "talkbox:take_item", "talkbox:play_sound", "talkbox:walk_to", "talkbox:follow", "talkbox:lead", "talkbox:stop_moving", "talkbox:go_home", "talkbox:set_home", "talkbox:set_idle", "talkbox:add_affinity", "talkbox:set_affinity", "talkbox:reset_affinity", "talkbox:add_reputation", "talkbox:set_reputation"] }, "toast": { "description": "Only talkbox:give_item and talkbox:give_loot: false gives the items without an \"Item Received\" toast.", "type": "boolean", "default": true } },
+          "required": ["type"]
+        }
+      ]
+    },
+    "actions": {
+      "description": "One action or a list of actions, run in order.",
+      "anyOf": [{ "$ref": "#/$defs/action" }, { "type": "array", "items": { "$ref": "#/$defs/action" } }]
+    },
+    "position": {
+      "description": "Where an NPC goes: [x, y, z], a place name from the NPC's \"places\", \"home\", \"here\", \"player\", {\"pos\": [x, y, z], \"dimension\": id} or {\"relative_to\": \"player\" | \"npc\" | \"home\" | <place>, \"offset\": [x, y, z]}.",
+      "anyOf": [
+        { "type": "string", "examples": ["home", "here", "player", "counter"] },
+        { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+        {
+          "type": "object",
+          "properties": {
+            "pos": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+            "dimension": { "$ref": "#/$defs/id" }
+          },
+          "required": ["pos"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "relative_to": { "type": "string", "examples": ["player", "npc", "home"] },
+            "offset": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 }
+          },
+          "required": ["relative_to"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "area": {
+      "description": "A region: exactly one of \"box\" (inclusive block corners) or \"sphere\".",
+      "type": "object",
+      "properties": {
+        "box": {
+          "type": "object",
+          "properties": {
+            "from": { "type": "array", "items": { "type": "integer" }, "minItems": 3, "maxItems": 3 },
+            "to": { "type": "array", "items": { "type": "integer" }, "minItems": 3, "maxItems": 3 }
+          },
+          "required": ["from", "to"],
+          "additionalProperties": false
+        },
+        "sphere": {
+          "type": "object",
+          "properties": {
+            "center": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+            "radius": { "type": "number", "exclusiveMinimum": 0, "maximum": 4096 }
+          },
+          "required": ["center", "radius"],
+          "additionalProperties": false
+        }
+      },
+      "oneOf": [{ "required": ["box"] }, { "required": ["sphere"] }]
+    },
+    "target": {
+      "description": "Where to go: a node name in this dialogue, @end, @return, @dialogue:<id>[#node], @trade:<id> or @sequence:<id>.",
+      "type": "string",
+      "pattern": "^(@end|@return|@dialogue:\\S+|@trade:\\S+|@sequence:\\S+|[A-Za-z0-9_./-]+)$",
+      "examples": ["menu", "@end", "@return", "@dialogue:mypack:shared/rumors#start", "@trade:mypack:brom_smithing"]
+    },
+    "itemStack": {
+      "anyOf": [
+        { "$ref": "#/$defs/itemId" },
+        {
+          "type": "object",
+          "properties": {
+            "item": { "$ref": "#/$defs/itemId" },
+            "count": { "type": "integer", "minimum": 1, "default": 1 },
+            "components": { "description": "Item components (1.20.5+) or NBT (1.20.1), as an object or SNBT string.", "type": ["object", "string"] }
+          },
+          "required": ["item"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "itemMatcher": {
+      "anyOf": [
+        { "description": "Item id, or #tag for an item tag.", "type": "string", "pattern": "^#?([a-z0-9_.-]+:)?[a-z0-9_./-]+$" },
+        {
+          "type": "object",
+          "properties": {
+            "item": { "$ref": "#/$defs/itemId" },
+            "tag": { "$ref": "#/$defs/itemId" },
+            "components": { "type": ["object", "string"] }
+          },
+          "oneOf": [{ "required": ["item"] }, { "required": ["tag"] }],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Talkbox theme",
+  "description": "How the dialogue box looks, in a resource pack: assets/<namespace>/talkbox/themes/<path>.json. Fields left out come from the parent.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "description": "File format version, required.", "type": "integer", "minimum": 1, "maximum": 1 },
+    "requires": {
+      "description": "Files that must exist in the resource packs, such as othermod:textures/block/planks.png, or #name for one of this file's textures. Without them the theme is left out quietly.",
+      "anyOf": [
+        { "$ref": "#/$defs/texture" },
+        { "type": "array", "items": { "$ref": "#/$defs/texture" } }
+      ]
+    },
+    "abstract": { "description": "Only a parent for other themes. It is not in the theme list and cannot be used by itself.", "type": "boolean" },
+    "textures": {
+      "description": "Names for textures. #name then stands for the texture, here and in child themes. A child can give a name another texture.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z0-9_.-]+$" },
+      "additionalProperties": { "$ref": "#/$defs/texture" }
+    },
+    "parent": { "description": "Theme to start from.", "$ref": "common.schema.json#/$defs/id", "examples": ["talkbox:default", "talkbox:lantern", "talkbox:parchment", "talkbox:spruce", "talkbox:stripped_oak", "talkbox:map", "talkbox:terminal"] },
+    "box": { "description": "The dialogue box picture. Also used for the portrait frame and panels.", "$ref": "#/$defs/nineSlice" },
+    "name_plate": { "description": "The name plate picture, 16 pixels high.", "$ref": "#/$defs/nineSlice" },
+    "decoration": {
+      "description": "Pictures on the conversation box only, over the box and under the text. \"none\" takes the parent's away.",
+      "anyOf": [
+        { "enum": ["none"] },
+        {
+          "type": "object",
+          "properties": {
+            "layers": { "$ref": "#/$defs/layers" },
+            "room": { "description": "Space the text leaves free on the right.", "type": "integer", "minimum": 0, "maximum": 512 },
+            "min_width": { "description": "Narrower boxes get no decoration. 240 if left out.", "type": "integer", "minimum": 1, "maximum": 8192 }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "padding": { "description": "Space between the box edge and the text.", "$ref": "style.schema.json#/$defs/insets" },
+    "text_color": { "$ref": "style.schema.json#/$defs/color" },
+    "name_color": { "description": "A speaker's own name_color wins.", "$ref": "style.schema.json#/$defs/color" },
+    "choice_colors": {
+      "type": "object",
+      "properties": {
+        "normal": { "$ref": "style.schema.json#/$defs/color" },
+        "hover": { "$ref": "style.schema.json#/$defs/color" },
+        "locked": { "description": "Cannot be picked.", "$ref": "style.schema.json#/$defs/color" },
+        "dimmed": { "description": "Picked before.", "$ref": "style.schema.json#/$defs/color" }
+      },
+      "additionalProperties": false
+    },
+    "continue_indicator": {
+      "description": "The mark that shows a line is done, drawn at 8x8.",
+      "type": "object",
+      "properties": {
+        "texture": { "$ref": "#/$defs/texture" },
+        "layers": { "$ref": "#/$defs/layers" },
+        "animation": { "enum": ["none", "bob", "blink"] },
+        "period_ms": { "description": "One cycle.", "type": "integer", "minimum": 1, "maximum": 60000 }
+      },
+      "additionalProperties": false
+    },
+    "box_opacity": { "description": "For the box and name plate.", "type": "number", "minimum": 0, "maximum": 1 },
+    "open_animation": { "$ref": "#/$defs/transition" },
+    "close_animation": { "$ref": "#/$defs/transition" },
+    "portrait": { "description": "Side of the portrait; none shows no portraits.", "enum": ["left", "right", "none"] },
+    "max_text_width": { "description": "How wide the text may get. The box never gets wider than the screen.", "type": "integer", "minimum": 1, "maximum": 8192 },
+    "palette": { "description": "Named colors for markup. Talkbox's own screens use accent, muted, danger, success and warning. Adds to the parent's palette. Inherited layers use the child's colors.", "$ref": "style.schema.json#/$defs/palette" }
+  },
+  "required": ["format"],
+  "additionalProperties": false,
+  "$defs": {
+    "size": { "type": "integer", "minimum": 1, "maximum": 8192 },
+    "texture": {
+      "description": "A full path like mypack:textures/gui/box.png, or #name for an entry of \"textures\".",
+      "anyOf": [
+        { "$ref": "common.schema.json#/$defs/id" },
+        { "type": "string", "pattern": "^#[a-z0-9_.-]+$" }
+      ]
+    },
+    "nineSlice": {
+      "description": "A texture, an object with one texture, or an object with layers.",
+      "anyOf": [
+        { "$ref": "#/$defs/texture" },
+        {
+          "type": "object",
+          "properties": {
+            "slice": { "description": "How thick the frame is. Portraits and the continue mark stay inside it.", "$ref": "style.schema.json#/$defs/insets" },
+            "layers": { "$ref": "#/$defs/layers" }
+          },
+          "required": ["layers"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "texture": { "$ref": "#/$defs/texture" },
+            "slice": { "description": "How far the corners reach in. Must fit into texture_size.", "$ref": "style.schema.json#/$defs/insets" },
+            "texture_size": {
+              "description": "The size the picture counts as, in interface pixels: one number or [width, height].",
+              "anyOf": [
+                { "$ref": "#/$defs/size" },
+                { "type": "array", "items": { "$ref": "#/$defs/size" }, "minItems": 2, "maxItems": 2 }
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "layers": {
+      "description": "Pieces drawn on top of each other, the first one at the back.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": { "enum": ["fill", "edges", "corners", "picture", "nine_slice"] },
+          "texture": { "$ref": "#/$defs/texture" },
+          "color": { "description": "A plain color instead of a texture; #aarrggbb for a see-through one.", "$ref": "style.schema.json#/$defs/color" },
+          "texture_size": {
+            "description": "With a texture: the size the picture counts as. 16 if left out.",
+            "anyOf": [
+              { "$ref": "#/$defs/size" },
+              { "type": "array", "items": { "$ref": "#/$defs/size" }, "minItems": 2, "maxItems": 2 }
+            ]
+          },
+          "frames": { "description": "With a texture: the picture is a column of animation frames; texture_size is one frame and the first one is drawn.", "type": "boolean" },
+          "region": { "description": "With a texture, not for nine_slice: the part to use, [x, y, width, height].", "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 8192 }, "minItems": 4, "maxItems": 4 },
+          "tint": { "description": "With a texture: color the picture is multiplied with.", "$ref": "style.schema.json#/$defs/color" },
+          "inset": { "description": "Not for picture: pixels inward from the box edge; below 0 reaches outside.", "type": "integer", "minimum": -64, "maximum": 8192 },
+          "side": { "description": "For fill: only a strip along this side.", "enum": ["all", "top", "bottom", "left", "right"] },
+          "size": { "description": "Thickness of a side strip, of plain edges and corners, or of edges that are not turned.", "type": "integer", "minimum": 1, "maximum": 8192 },
+          "slice": { "description": "For nine_slice.", "$ref": "style.schema.json#/$defs/insets" },
+          "turn": { "description": "For edges with a texture: false cuts every side from the region as it is, instead of turning the left side for the top and bottom.", "type": "boolean" },
+          "anchor": { "description": "For picture: the place in the box that position counts from. top_left if left out.", "enum": ["top_left", "top", "top_right", "left", "center", "right", "bottom_left", "bottom", "bottom_right"] },
+          "flip": { "description": "For picture: mirrored left to right.", "type": "boolean" },
+          "shadow": { "description": "For picture: a soft shadow one pixel down and right.", "type": "boolean" },
+          "position": { "description": "For picture: [x, y] inward from the anchor; below 0 reaches outside.", "type": "array", "items": { "type": "integer", "minimum": -64, "maximum": 8192 }, "minItems": 2, "maxItems": 2 }
+        },
+        "required": ["type"],
+        "anyOf": [{ "required": ["texture"] }, { "required": ["color"] }],
+        "additionalProperties": false
+      }
+    },
+    "transition": {
+      "description": "An animation name, or an object with \"type\" and \"duration_ms\".",
+      "anyOf": [
+        { "$ref": "#/$defs/transitionType" },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "$ref": "#/$defs/transitionType" },
+            "duration_ms": { "type": "integer", "minimum": 0, "maximum": 60000 }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "transitionType": { "enum": ["none", "fade", "slide", "pop"] }
+  }
+}

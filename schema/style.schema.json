@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Talkbox shared style definitions",
+  "$defs": {
+    "color": {
+      "description": "#rgb, #rrggbb, #aarrggbb, a Minecraft color name, or a name from \"palette\".",
+      "anyOf": [
+        { "enum": ["black", "dark_blue", "dark_green", "dark_aqua", "dark_red", "dark_purple", "gold", "gray", "dark_gray", "blue", "green", "aqua", "red", "light_purple", "yellow", "white", "grey", "dark_grey"] },
+        { "type": "string", "pattern": "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$", "format": "color" },
+        { "type": "string", "pattern": "^[a-z0-9_.-]+$" }
+      ]
+    },
+    "palette": {
+      "description": "Named colors for markup like [color=accent] and for the color fields of this file.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z0-9_.-]+$" },
+      "additionalProperties": { "$ref": "#/$defs/color" }
+    },
+    "pixels": { "type": "integer", "minimum": 0, "maximum": 4096 },
+    "insets": {
+      "description": "One number for all sides, [sides, top and bottom], [left, top, right, bottom], or an object.",
+      "anyOf": [
+        { "$ref": "#/$defs/pixels" },
+        { "type": "array", "items": { "$ref": "#/$defs/pixels" }, "minItems": 2, "maxItems": 2 },
+        { "type": "array", "items": { "$ref": "#/$defs/pixels" }, "minItems": 4, "maxItems": 4 },
+        {
+          "type": "object",
+          "properties": {
+            "left": { "$ref": "#/$defs/pixels" },
+            "top": { "$ref": "#/$defs/pixels" },
+            "right": { "$ref": "#/$defs/pixels" },
+            "bottom": { "$ref": "#/$defs/pixels" }
+          },
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

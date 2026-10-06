@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Talkbox speaker",
+  "description": "How a character looks and sounds, in a resource pack: assets/<namespace>/talkbox/speakers/<path>.json.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "description": "File format version, required.", "type": "integer", "minimum": 1, "maximum": 1 },
+    "display_name": { "description": "Name shown when the server sends none. The NPC's name normally wins.", "$ref": "#/$defs/name" },
+    "name_color": { "description": "Name color. Without it, the theme's.", "$ref": "style.schema.json#/$defs/color" },
+    "font": { "description": "Font id, like minecraft:uniform or a font from your resource pack.", "$ref": "common.schema.json#/$defs/id" },
+    "text_speed": { "description": "Characters per second, before the player's speed setting.", "type": "number", "minimum": 0, "maximum": 1000 },
+    "theme": { "description": "Dialogue box theme.", "$ref": "common.schema.json#/$defs/id", "examples": ["talkbox:default", "talkbox:lantern", "talkbox:parchment", "talkbox:spruce", "talkbox:stripped_oak", "talkbox:map", "talkbox:terminal"] },
+    "box_style": { "description": "Older name of \"theme\".", "deprecated": true, "$ref": "common.schema.json#/$defs/id" },
+    "portraits": { "$ref": "#/$defs/portraits" },
+    "palette": { "$ref": "style.schema.json#/$defs/palette" },
+    "voice": {
+      "description": "Voice blips. Without it the speaker is silent.",
+      "type": "object",
+      "properties": {
+        "sound": { "$ref": "#/$defs/sound" },
+        "sounds": { "$ref": "#/$defs/sounds" },
+        "pitch": { "$ref": "#/$defs/pitch" },
+        "variance": { "$ref": "#/$defs/variance" },
+        "min_interval_ms": { "$ref": "#/$defs/min_interval_ms" },
+        "skip_punctuation": { "$ref": "#/$defs/skip_punctuation" },
+        "per_word_pitch": { "$ref": "#/$defs/per_word_pitch" },
+        "end_sound": { "$ref": "#/$defs/end_sound" },
+        "volume": { "$ref": "#/$defs/volume" },
+        "moods": {
+          "description": "Mood name to the fields that differ. Lines pick a mood with \"mood\" or [mood=angry/].",
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/moodVoice" }
+        }
+      },
+      "not": { "required": ["sound", "sounds"] },
+      "additionalProperties": false
+    }
+  },
+  "required": ["format"],
+  "additionalProperties": false,
+  "$defs": {
+    "name": {
+      "anyOf": [
+        { "type": "string" },
+        { "$ref": "common.schema.json#/$defs/translated" },
+        {
+          "type": "object",
+          "properties": { "text": { "type": "string" } },
+          "required": ["text"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "portraits": {
+      "description": "One texture, or a map of mood to texture. Textures are full paths like mypack:textures/portraits/brom.png.",
+      "anyOf": [
+        { "$ref": "common.schema.json#/$defs/id" },
+        {
+          "type": "object",
+          "properties": {
+            "live": { "description": "Show the speaking entity instead of a picture.", "type": "boolean", "default": false },
+            "face": {
+              "description": "true shows the front of the speaker's skin. A texture id makes it the picture for the mood \"face\".",
+              "anyOf": [{ "type": "boolean" }, { "$ref": "common.schema.json#/$defs/id" }]
+            },
+            "neutral": { "description": "Picture used when a line has no mood.", "$ref": "common.schema.json#/$defs/id" }
+          },
+          "additionalProperties": { "$ref": "common.schema.json#/$defs/id" }
+        }
+      ]
+    },
+    "sound": { "description": "Sound event id, vanilla or your own. Use either \"sound\" or \"sounds\".", "$ref": "common.schema.json#/$defs/id" },
+    "sounds": { "description": "Sound event ids, picked at random and never the same twice in a row.", "type": "array", "items": { "$ref": "common.schema.json#/$defs/id" } },
+    "pitch": { "type": "number", "minimum": 0.5, "maximum": 2, "default": 1 },
+    "variance": { "description": "Random pitch spread.", "type": "number", "minimum": 0, "maximum": 2, "default": 0 },
+    "min_interval_ms": { "description": "Minimum time between blips. Higher sounds slower and calmer.", "type": "integer", "minimum": 0, "maximum": 10000, "default": 60 },
+    "skip_punctuation": { "description": "No blips on spaces and punctuation.", "type": "boolean", "default": true },
+    "per_word_pitch": { "description": "Roll the pitch once per word instead of once per blip.", "type": "boolean", "default": false },
+    "end_sound": { "description": "Played once when a line finishes typing.", "$ref": "common.schema.json#/$defs/id" },
+    "volume": { "type": "number", "minimum": 0, "maximum": 4, "default": 1 },
+    "moodVoice": {
+      "description": "Every field left out comes from the speaker's voice.",
+      "type": "object",
+      "properties": {
+        "sound": { "$ref": "#/$defs/sound" },
+        "sounds": { "$ref": "#/$defs/sounds" },
+        "pitch": { "$ref": "#/$defs/pitch" },
+        "variance": { "$ref": "#/$defs/variance" },
+        "min_interval_ms": { "$ref": "#/$defs/min_interval_ms" },
+        "skip_punctuation": { "$ref": "#/$defs/skip_punctuation" },
+        "per_word_pitch": { "$ref": "#/$defs/per_word_pitch" },
+        "end_sound": { "$ref": "#/$defs/end_sound" },
+        "volume": { "$ref": "#/$defs/volume" }
+      },
+      "not": { "required": ["sound", "sounds"] },
+      "additionalProperties": false
+    }
+  }
+}
