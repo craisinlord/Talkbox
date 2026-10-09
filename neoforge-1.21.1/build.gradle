@@ -1,0 +1,58 @@
+plugins { id 'net.neoforged.moddev' }
+
+apply from: '../gradle/target.gradle'
+
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+
+neoForge {
+    version = project.hasProperty('tbIntegrations') ? neoforge_version_1_21_1_integrations : neoforge_version_1_21_1
+    mods {
+        create('talkbox') { sourceSet sourceSets.main }
+    }
+    runs {
+        client { client() }
+        server { server() }
+    }
+}
+
+dependencies {
+    compileOnly "maven.modrinth:jade:${jade_version_1_21_1}+neoforge"
+    compileOnly("dev.ftb.mods:ftb-quests-neoforge:${ftb_quests_version_1_21_1}") { transitive = false }
+    compileOnly("dev.ftb.mods:ftb-library-neoforge:${ftb_library_version_1_21_1}") { transitive = false }
+    compileOnly("dev.ftb.mods:ftb-teams-neoforge:${ftb_teams_version_1_21_1}") { transitive = false }
+    compileOnly("dev.architectury:architectury-neoforge:${architectury_version_1_21_1}") { transitive = false }
+    compileOnly("dev.tysontheember.embersquesting:embersquesting-neoforge-1.21.1:${embers_version}") { transitive = false }
+    compileOnly "mezz.jei:jei-1.21.1-neoforge-api:${jei_version_1_21_1}"
+    compileOnly "dev.emi:emi-xplat-mojmap:${emi_version_1_21_1}:api"
+    compileOnly "dev.isxander:controlify:${controlify_version_1_21_1}-neoforge@jar"
+    compileOnly("mcp.mobius.waila:wthit-api:mojmap-${wthit_version_1_21_1_mojmap}") { transitive = false }
+    compileOnly("info.journeymap:journeymap-api-common:${journeymap_api_1_21_1}") { transitive = false }
+    compileOnly("software.bernie.geckolib:geckolib-neoforge-1.21.1:${geckolib_version_1_21_1}") { transitive = false }
+    compileOnly("dev.latvian.mods:kubejs-neoforge:${kubejs_version_1_21_1}") { transitive = false }
+    compileOnly("dev.latvian.mods:rhino:${rhino_version_1_21_1}") { transitive = false }
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/neoforge.mods.toml') { expand 'version': project.version }
+}
+if (project.hasProperty('tbIntegrations')) {
+    if (project.hasProperty('quickPlayWorld')) {
+        neoForge.runs.named('client') { programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlayWorld').toString()) }
+    }
+    dependencies {
+        runtimeOnly "maven.modrinth:jade:${jade_version_1_21_1}+neoforge"
+        runtimeOnly("mezz.jei:jei-1.21.1-neoforge:${jei_runtime_version_1_21_1}") { transitive = false }
+        runtimeOnly("net.mezzdev.config:mezz_config-1.21.1-neoforge:0.7.1") { transitive = false }
+        runtimeOnly("dev.emi:emi-neoforge:${emi_version_1_21_1}") { transitive = false }
+        runtimeOnly("dev.ftb.mods:ftb-quests-neoforge:${ftb_quests_version_1_21_1}") { transitive = false }
+        runtimeOnly("dev.ftb.mods:ftb-library-neoforge:${ftb_library_version_1_21_1}") { transitive = false }
+        runtimeOnly("dev.ftb.mods:ftb-teams-neoforge:${ftb_teams_version_1_21_1}") { transitive = false }
+        runtimeOnly("dev.architectury:architectury-neoforge:${architectury_runtime_version_1_21_1}") { transitive = false }
+        runtimeOnly("dev.tysontheember.embersquesting:embersquesting-neoforge-1.21.1:${embers_version}") { transitive = false }
+        runtimeOnly("dev.latvian.mods:kubejs-neoforge:${kubejs_version_1_21_1}") { transitive = false }
+        runtimeOnly("dev.latvian.mods:rhino:${rhino_version_1_21_1}") { transitive = false }
+        runtimeOnly("software.bernie.geckolib:geckolib-neoforge-1.21.1:${geckolib_version_1_21_1}") { transitive = false }
+        runtimeOnly files("../../AntOS/neoforge-1.21.1/build/libs/antos-neoforge-1.21.1-${antos_version}.jar")
+    }
+}

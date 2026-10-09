@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "text_speed": 34,
+  "voice": {
+    "sound": "minecraft:block.note_block.bass",
+    "pitch": 0.75,
+    "variance": 0.08,
+    "per_word_pitch": true,
+    "min_interval_ms": 90,
+    "volume": 0.7
+  }
+}

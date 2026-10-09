@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "id": "talkbox",
+  "version": "${version}",
+  "name": "Talkbox",
+  "description": "NPC and dialogue authoring tool for modpacks.",
+  "authors": ["CraisinLord"],
+  "contact": {
+    "homepage": "https://www.curseforge.com/minecraft/mc-mods/talkbox",
+    "discord": "https://discord.com/invite/72a7jmc5mb"
+  },
+  "license": "All Rights Reserved",
+  "icon": "talkbox.png",
+  "environment": "*",
+  "custom": {
+    "modmenu": {
+      "links": {
+        "modmenu.discord": "https://discord.com/invite/72a7jmc5mb"
+      }
+    }
+  },
+  "entrypoints": {
+    "main": ["com.craisinlord.talkbox.fabric.TalkboxFabric"],
+    "client": ["com.craisinlord.talkbox.fabric.client.TalkboxFabricClient"],
+    "jade": ["com.craisinlord.talkbox.compat.jade.TalkboxJadePlugin"],
+    "jei_mod_plugin": ["com.craisinlord.talkbox.compat.jei.TalkboxJeiPlugin"],
+    "modmenu": ["com.craisinlord.talkbox.fabric.compat.TalkboxModMenu"],
+    "controlify": ["com.craisinlord.talkbox.compat.controlify.TalkboxControlify"],
+    "journeymap": ["com.craisinlord.talkbox.compat.journeymap.TalkboxJourneyMapPlugin"],
+    "emi": ["com.craisinlord.talkbox.compat.emi.TalkboxEmiPlugin"]
+  },
+  "mixins": [
+    "talkbox.fabric.mixins.json",
+    "talkbox.mixins.json",
+    {"config": "talkbox.client.mixins.json", "environment": "client"}
+  ],
+  "depends": {
+    "fabricloader": ">=${fabric_loader_version}",
+    "minecraft": "${minecraft_version}",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "ftbquests": "*",
+    "modmenu": "*",
+    "controlify": "*",
+    "wthit": "*",
+    "geckolib": "*"
+  },
+  "breaks": {
+    "ftbquests": "<2101.1.37"
+  }
+}

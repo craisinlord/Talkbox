@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "box": { "texture": "talkbox:textures/gui/theme/default/box.png", "slice": 4, "texture_size": [32, 32] },
+  "name_plate": { "texture": "talkbox:textures/gui/theme/default/name_plate.png", "slice": 3, "texture_size": [32, 16] },
+  "padding": [10, 8],
+  "text_color": "#f2f2f7",
+  "name_color": "#ffd76a",
+  "choice_colors": { "normal": "#d6d8e4", "hover": "#ffd76a", "locked": "#6a6d7c", "dimmed": "#9a9cab" },
+  "continue_indicator": { "texture": "talkbox:textures/gui/theme/default/continue.png", "animation": "bob", "period_ms": 800 },
+  "box_opacity": 0.92,
+  "open_animation": { "type": "slide", "duration_ms": 180 },
+  "close_animation": { "type": "fade", "duration_ms": 120 },
+  "portrait": "left",
+  "max_text_width": 320,
+  "palette": { "accent": "#7fd7ff", "muted": "#a0a3b4", "danger": "#ff6b6b", "success": "#6bff8f", "warning": "#ffb347" }
+}

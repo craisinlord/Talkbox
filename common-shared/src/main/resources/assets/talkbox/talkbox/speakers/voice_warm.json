@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "text_speed": 40,
+  "voice": {
+    "sound": "minecraft:block.note_block.harp",
+    "pitch": 1.0,
+    "variance": 0.1,
+    "per_word_pitch": true,
+    "min_interval_ms": 70,
+    "volume": 0.5
+  }
+}

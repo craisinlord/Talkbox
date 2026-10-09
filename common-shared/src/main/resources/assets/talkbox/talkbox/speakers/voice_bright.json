@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "text_speed": 50,
+  "voice": {
+    "sound": "minecraft:block.note_block.xylophone",
+    "pitch": 1.4,
+    "variance": 0.12,
+    "min_interval_ms": 55,
+    "volume": 0.45
+  }
+}

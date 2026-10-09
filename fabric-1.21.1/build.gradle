@@ -1,0 +1,61 @@
+plugins { id 'dev.architectury.loom' }
+
+apply from: '../gradle/target.gradle'
+
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version_1_21_1}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.hasProperty('tbIntegrations') ? fabric_loader_version_1_21_1_integrations : fabric_loader_version_1_21_1}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.hasProperty('tbIntegrations') ? fabric_api_version_1_21_1_integrations : fabric_api_version_1_21_1}"
+    modCompileOnly("me.lucko:fabric-permissions-api:${lucko_permissions_version_1_21_1}") { transitive = false }
+    modCompileOnly "maven.modrinth:jade:${jade_version_1_21_1}+fabric"
+    modCompileOnly("dev.ftb.mods:ftb-quests-fabric:${ftb_quests_version_1_21_1}") { transitive = false }
+    modCompileOnly("dev.ftb.mods:ftb-library-fabric:${ftb_library_version_1_21_1}") { transitive = false }
+    modCompileOnly("dev.ftb.mods:ftb-teams-fabric:${ftb_teams_version_1_21_1}") { transitive = false }
+    modCompileOnly("dev.architectury:architectury-fabric:${architectury_version_1_21_1}") { transitive = false }
+    compileOnly("dev.tysontheember.embersquesting:embersquesting-neoforge-1.21.1:${embers_version}") { transitive = false }
+    modCompileOnly "mezz.jei:jei-1.21.1-fabric-api:${jei_version_1_21_1}"
+    compileOnly "dev.emi:emi-xplat-mojmap:${emi_version_1_21_1}:api"
+    modCompileOnly("com.terraformersmc:modmenu:${modmenu_version_1_21_1}") { transitive = false }
+    modCompileOnly "dev.isxander:controlify:${controlify_version_1_21_1}-fabric@jar"
+    modCompileOnly("mcp.mobius.waila:wthit-api:fabric-${wthit_version_1_21_1_fabric}") { transitive = false }
+    compileOnly("info.journeymap:journeymap-api-common:${journeymap_api_1_21_1}") { transitive = false }
+    modCompileOnly("software.bernie.geckolib:geckolib-fabric-1.21.1:${geckolib_version_1_21_1}") { transitive = false }
+}
+
+processResources {
+    inputs.property 'version', project.version
+    inputs.property 'minecraft_version', minecraft_version_1_21_1
+    inputs.property 'fabric_loader_version', fabric_loader_version_1_21_1
+    filesMatching('fabric.mod.json') {
+        expand version: project.version,
+                minecraft_version: minecraft_version_1_21_1,
+                fabric_loader_version: fabric_loader_version_1_21_1
+    }
+}
+
+if (project.hasProperty('tbIntegrations')) {
+    configurations { tbLooseMods { transitive = false } }
+    dependencies {
+        modLocalRuntime "maven.modrinth:jade:${jade_version_1_21_1}+fabric"
+        modLocalRuntime("dev.emi:emi-fabric:${emi_version_1_21_1}") { transitive = false }
+        modLocalRuntime("dev.ftb.mods:ftb-quests-fabric:${ftb_quests_version_1_21_1}") { transitive = false }
+        modLocalRuntime("dev.ftb.mods:ftb-library-fabric:${ftb_library_version_1_21_1}") { transitive = false }
+        modLocalRuntime("dev.ftb.mods:ftb-teams-fabric:${ftb_teams_version_1_21_1}") { transitive = false }
+        modLocalRuntime("dev.architectury:architectury-fabric:${architectury_runtime_version_1_21_1}") { transitive = false }
+        modLocalRuntime("teamreborn:energy:4.1.0") { transitive = false }
+        runtimeOnly("org.glavo:webp:0.2.0") { transitive = false }
+        modLocalRuntime("software.bernie.geckolib:geckolib-fabric-1.21.1:${geckolib_version_1_21_1}") { transitive = false }
+        modLocalRuntime files("../../AntOS/fabric-1.21.1/build/libs/antos-fabric-1.21.1-${antos_version}.jar")
+        tbLooseMods "dev.tysontheember.embersquesting:embersquesting-fabric-1.21.1:${embers_version}"
+        tbLooseMods "mezz.jei:jei-1.21.1-fabric:${jei_runtime_version_1_21_1}"
+        tbLooseMods "net.mezzdev.config:mezz_config-1.21.1-fabric:0.7.1"
+    }
+    loom {
+        runs.configureEach {
+            vmArg "-Dfabric.addMods=${configurations.tbLooseMods.files.collect { it.absolutePath }.join(File.pathSeparator)}"
+        }
+    }
+}
