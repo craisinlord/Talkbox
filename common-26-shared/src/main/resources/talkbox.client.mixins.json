@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.craisinlord.talkbox.mixin.client",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "CameraMixin",
+    "GameRendererMixin",
+    "GuiMixin",
+    "IntegratedServerMixin",
+    "KeyboardInputMixin",
+    "LivingEntityRendererMixin",
+    "MouseHandlerMixin",
+    "MultiLineEditBoxAccessor",
+    "SoundEngineAccessor",
+    "SoundManagerAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.craisinlord.talkbox.mixin.client",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "talkbox.refmap.json",
+  "client": [
+    "CameraMixin",
+    "GameRendererMixin",
+    "IntegratedServerMixin",
+    "LivingEntityRendererMixin",
+    "MouseHandlerMixin",
+    "MultiLineEditBoxAccessor",
+    "SoundEngineAccessor",
+    "SoundManagerAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

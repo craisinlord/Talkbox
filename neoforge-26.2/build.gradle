@@ -1,0 +1,57 @@
+plugins { id 'net.neoforged.moddev' }
+
+apply from: '../gradle/target.gradle'
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(25) }
+    withSourcesJar()
+}
+
+neoForge {
+    version = project.hasProperty('tbIntegrations') ? neoforge_version_26_2_integrations : neoforge_version_26_2
+    mods {
+        create('talkbox') { sourceSet sourceSets.main }
+    }
+    runs {
+        client { client() }
+        server { server() }
+    }
+}
+
+dependencies {
+    compileOnly "maven.modrinth:jade:${jade_version_26_2_neoforge}+neoforge"
+    compileOnly("dev.ftb.mods:ftb-quests:${ftb_quests_version_26_1}") { transitive = false }
+    compileOnly("dev.ftb.mods:ftb-quests-neoforge:${ftb_quests_version_26_1}") { transitive = false }
+    compileOnly("dev.ftb.mods:ftb-library:${ftb_library_version_26_1}") { transitive = false }
+    compileOnly("dev.ftb.mods:ftb-library-neoforge:${ftb_library_version_26_1}") { transitive = false }
+    compileOnly("dev.ftb.mods:ftb-teams:${ftb_teams_version_26_1}") { transitive = false }
+    compileOnly("dev.ftb.mods:ftb-teams-neoforge:${ftb_teams_version_26_1}") { transitive = false }
+    compileOnly "de.marhali:json5-java:${json5_version}"
+    compileOnly("dev.tysontheember.embersquesting:embersquesting-neoforge-26.2:${embers_version}") { transitive = false }
+    compileOnly "mezz.jei:jei-26.2-neoforge-api:${jei_version_26_2}"
+    compileOnly("maven.modrinth:geckolib:${geckolib_modrinth_neoforge_26_2}") { transitive = false }
+    compileOnly "dev.isxander:controlify:${controlify_version_26_2}@jar"
+    compileOnly("mcp.mobius.waila:wthit-api:mojmap-${wthit_version_26_2}") { transitive = false }
+    compileOnly("info.journeymap:journeymap-api-common:${journeymap_api_26_2}") { transitive = false }
+}
+
+tasks.withType(ProcessResources).configureEach {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    inputs.property 'version', project.version
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand version: project.version
+    }
+}
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['-Xmaxerrs', '2000']
+}
+
+if (project.hasProperty('tbIntegrations')) {
+    dependencies {
+        runtimeOnly "maven.modrinth:jade:${jade_version_26_2_neoforge}+neoforge"
+        runtimeOnly("mezz.jei:jei-26.2-neoforge:${jei_runtime_version_26_2_neoforge}") { transitive = false }
+        runtimeOnly("dev.tysontheember.embersquesting:embersquesting-neoforge-26.2:${embers_version}") { transitive = false }
+        runtimeOnly("maven.modrinth:geckolib:${geckolib_modrinth_neoforge_26_2}") { transitive = false }
+        runtimeOnly files("../../AntOS/neoforge-26.2/build/libs/antos-neoforge-26.2-${antos_version}.jar")
+    }
+}
