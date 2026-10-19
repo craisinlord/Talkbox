@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Talkbox bark set",
+  "description": "Short floating lines over an NPC's head: data/<namespace>/talkbox/bark/<path>.json. An NPC uses a set through its \"barks\" field.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "$ref": "common.schema.json#/$defs/format" },
+    "speaker": { "description": "Default speaker style for every bark. Falls back to the NPC's speaker.", "$ref": "common.schema.json#/$defs/id" },
+    "global_cooldown": { "description": "Seconds an NPC stays quiet after any bark from this set.", "type": "number", "minimum": 0, "default": 0 },
+    "barks": {
+      "type": "array",
+      "maxItems": 256,
+      "items": { "$ref": "#/$defs/bark" }
+    }
+  },
+  "required": ["barks"],
+  "additionalProperties": false,
+  "$defs": {
+    "radius": { "description": "Blocks.", "type": "number", "exclusiveMinimum": 0, "maximum": 64 },
+    "bark": {
+      "type": "object",
+      "properties": {
+        "id": { "description": "Stable key used for memory. Made from the first line when left out; set it explicitly.", "$ref": "common.schema.json#/$defs/key" },
+        "trigger": {
+          "description": "What makes the NPC bark. One trigger or a list.",
+          "anyOf": [{ "$ref": "#/$defs/trigger" }, { "type": "array", "items": { "$ref": "#/$defs/trigger" } }]
+        },
+        "if": { "$ref": "common.schema.json#/$defs/condition" },
+        "priority": { "type": "integer", "default": 0 },
+        "weight": { "type": "integer", "minimum": 0, "default": 1 },
+        "lines": {
+          "description": "One line or several variants. A variant is picked at random (by weight), never the same one twice in a row.",
+          "anyOf": [
+            { "$ref": "#/$defs/line" },
+            { "type": "array", "minItems": 1, "maxItems": 64, "items": { "$ref": "#/$defs/line" } }
+          ]
+        },
+        "cooldown": { "description": "Seconds before this bark can play again for the same player.", "type": "number", "minimum": 0, "default": 0 },
+        "once": { "description": "Plays at most once per player, ever.", "type": "boolean", "default": false },
+        "max_per_day": { "description": "Plays at most this many times per player per Minecraft day. 0 means unlimited.", "type": "integer", "minimum": 0, "default": 0 },
+        "audience": {
+          "description": "Who sees the bark.",
+          "anyOf": [
+            { "enum": ["player", "nearby"] },
+            {
+              "type": "object",
+              "properties": {
+                "type": { "enum": ["player", "nearby"] },
+                "radius": { "$ref": "#/$defs/radius", "default": 16 }
+              },
+              "required": ["type"],
+              "additionalProperties": false
+            }
+          ],
+          "default": "player"
+        },
+        "duration": {
+          "description": "Seconds on screen, or \"auto\" (from the text length).",
+          "anyOf": [{ "const": "auto" }, { "type": "number", "minimum": 0.5, "maximum": 30 }],
+          "default": "auto"
+        },
+        "actions": { "$ref": "common.schema.json#/$defs/actions" },
+        "interrupt": { "description": "Ignores the NPC's rate limit and replaces the bark on screen.", "type": "boolean", "default": false },
+        "style": {
+          "anyOf": [{ "$ref": "#/$defs/style" }, { "type": "array", "items": { "$ref": "#/$defs/style" } }]
+        },
+        "speaker": { "description": "Speaker style for this bark only.", "$ref": "common.schema.json#/$defs/id" }
+      },
+      "required": ["lines"],
+      "additionalProperties": false
+    },
+    "style": { "enum": ["instant", "shout", "whisper", "no_voice"] },
+    "line": {
+      "anyOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "properties": {
+            "id": { "$ref": "common.schema.json#/$defs/key" },
+            "text": { "type": "string" },
+            "translate": { "type": "string", "minLength": 1 },
+            "fallback": { "type": "string" },
+            "values": { "$ref": "common.schema.json#/$defs/values" },
+            "mood": { "type": "string" },
+            "voice": { "description": "A voice clip played instead of blips.", "$ref": "common.schema.json#/$defs/id" },
+            "weight": { "type": "integer", "minimum": 0, "default": 1 },
+            "if": { "$ref": "common.schema.json#/$defs/condition" }
+          },
+          "oneOf": [{ "required": ["text"] }, { "required": ["translate"] }],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "trigger": {
+      "anyOf": [
+        { "enum": ["proximity", "idle", "hit", "time", "weather", "quest", "dialogue_end"] },
+        { "description": "A bark trigger from another mod.", "type": "string", "pattern": "^(?!talkbox:)[a-z0-9_.-]+:[a-z0-9_./-]+$" },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "description": "A bark trigger from another mod.", "type": "string", "pattern": "^(?!talkbox:)[a-z0-9_.-]+:[a-z0-9_./-]+$" },
+            "radius": { "$ref": "#/$defs/radius", "default": 16 }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "properties": { "type": { "const": "proximity" }, "radius": { "$ref": "#/$defs/radius", "default": 6 }, "on": { "enum": ["enter", "leave"], "default": "enter" } },
+          "required": ["type"], "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "const": "idle" },
+            "radius": { "$ref": "#/$defs/radius", "default": 8 },
+            "interval": {
+              "description": "Seconds between idle barks: a number or [min, max]. Default [30, 90].",
+              "anyOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "type": "array", "items": { "type": "number", "exclusiveMinimum": 0 }, "minItems": 2, "maxItems": 2 }]
+            }
+          },
+          "required": ["type"], "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "type": { "const": "hit" } },
+          "required": ["type"], "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "const": "item" },
+            "item": { "description": "Item id, or #tag.", "type": "string", "pattern": "^#?([a-z0-9_.-]+:)?[a-z0-9_./-]+$" },
+            "mode": { "enum": ["held", "dropped", "any"], "default": "any" },
+            "radius": { "$ref": "#/$defs/radius", "default": 5 }
+          },
+          "required": ["type", "item"], "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "type": { "const": "time" }, "phase": { "enum": ["dawn", "day", "dusk", "night"] }, "radius": { "$ref": "#/$defs/radius", "default": 16 } },
+          "required": ["type"], "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "type": { "const": "weather" }, "to": { "enum": ["clear", "rain", "thunder"] }, "radius": { "$ref": "#/$defs/radius", "default": 16 } },
+          "required": ["type"], "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "const": "quest" },
+            "quest": { "$ref": "common.schema.json#/$defs/id" },
+            "state": { "enum": ["active", "completed", "turned_in", "failed"] },
+            "stage": { "type": "string" },
+            "radius": { "$ref": "#/$defs/radius", "default": 16 }
+          },
+          "required": ["type"], "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "const": "dialogue_end" },
+            "outcome": {
+              "anyOf": [{ "$ref": "#/$defs/outcome" }, { "type": "array", "items": { "$ref": "#/$defs/outcome" } }]
+            },
+            "dialogue": { "$ref": "common.schema.json#/$defs/id" }
+          },
+          "required": ["type"], "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "type": { "const": "custom" }, "event": { "$ref": "common.schema.json#/$defs/id" }, "radius": { "$ref": "#/$defs/radius", "default": 16 } },
+          "required": ["type", "event"], "additionalProperties": false
+        }
+      ]
+    },
+    "outcome": { "enum": ["finished", "closed_by_player", "ended_by_action", "replaced", "stopped", "error", "loop_guard"] }
+  }
+}

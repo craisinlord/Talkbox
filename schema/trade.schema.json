@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Talkbox trade table",
+  "description": "A Talkbox trade table: data/<namespace>/talkbox/trade/<path>.json. Open it from a dialogue with the target @trade:<id>.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "$ref": "common.schema.json#/$defs/format" },
+    "title": { "description": "Shown at the top of the trade screen.", "$ref": "common.schema.json#/$defs/text" },
+    "offers": {
+      "description": "Offers in display order. At most 64.",
+      "type": "array",
+      "maxItems": 64,
+      "items": { "$ref": "#/$defs/offer" }
+    },
+    "affinity_prices": {
+      "description": "Price multipliers by the player's affinity tier with the trading NPC, applied after price_modifiers. A standalone trade with no NPC gets none.",
+      "$ref": "#/$defs/tierPrices",
+      "examples": [{ "friend": 0.9, "close_friend": 0.85, "confidant": 0.75, "unfriendly": 1.25, "hostile": 1.5 }]
+    },
+    "affinity_npc": { "description": "NPC whose affinity drives affinity_prices. Defaults to the conversation's NPC.", "$ref": "common.schema.json#/$defs/id" },
+    "reputation_prices": { "$ref": "#/$defs/reputationPrices" }
+  },
+  "required": ["offers"],
+  "additionalProperties": false,
+  "$defs": {
+    "tierPrices": {
+      "description": "Tier id to price multiplier (greater than 0).",
+      "type": "object",
+      "maxProperties": 32,
+      "additionalProperties": { "type": "number", "exclusiveMinimum": 0 }
+    },
+    "reputationPrices": {
+      "description": "Price multipliers by the player's reputation tier with a faction, applied after price_modifiers.",
+      "type": "object",
+      "properties": {
+        "faction": { "$ref": "common.schema.json#/$defs/id" },
+        "tiers": { "$ref": "#/$defs/tierPrices" }
+      },
+      "required": ["faction", "tiers"],
+      "additionalProperties": false
+    },
+    "offer": {
+      "type": "object",
+      "properties": {
+        "key": { "description": "Stable name, unique in this table. Stock is saved under it.", "$ref": "common.schema.json#/$defs/key", "maxLength": 128 },
+        "kind": {
+          "description": "Display hint: \"buy\" (player gets items) or \"sell\" (player hands items over). Both work the same way.",
+          "enum": ["buy", "sell"],
+          "default": "buy"
+        },
+        "costs": {
+          "description": "What the player pays: 1 to 3 entries.",
+          "anyOf": [
+            { "$ref": "#/$defs/cost" },
+            { "type": "array", "minItems": 1, "maxItems": 3, "items": { "$ref": "#/$defs/cost" } }
+          ]
+        },
+        "results": {
+          "description": "What the player receives: items and/or currency. At most 8.",
+          "anyOf": [
+            { "$ref": "#/$defs/result" },
+            { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/result" } }
+          ]
+        },
+        "actions": { "description": "Run once per unit bought, after the results are given.", "$ref": "common.schema.json#/$defs/actions" },
+        "description": { "description": "Extra text shown for the selected offer.", "$ref": "common.schema.json#/$defs/text" },
+        "if": { "description": "The offer is only available when this passes.", "$ref": "common.schema.json#/$defs/condition" },
+        "show_locked": { "description": "Show the offer greyed out while \"if\" fails instead of hiding it.", "type": "boolean", "default": false },
+        "locked_hint": { "description": "Shown on a locked offer.", "$ref": "common.schema.json#/$defs/text" },
+        "stock": {
+          "description": "How many units can be bought before it sells out. Unlimited when missing.",
+          "anyOf": [
+            { "type": "integer", "minimum": 1, "maximum": 1000000 },
+            { "const": "unlimited" },
+            {
+              "type": "object",
+              "properties": {
+                "limit": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+                "scope": {
+                  "description": "per_player: each player has their own stock. global: all players share it.",
+                  "enum": ["per_player", "global"],
+                  "default": "per_player"
+                }
+              },
+              "required": ["limit"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "restock": {
+          "description": "When stock refills: never, daily (every 24000 ticks of game time), weekly, or a tick count after the first purchase.",
+          "anyOf": [
+            { "enum": ["never", "daily", "weekly"] },
+            { "type": "integer", "minimum": 1 }
+          ],
+          "default": "never"
+        },
+        "price_modifiers": {
+          "description": "Applied in order to every cost amount while their condition passes. The result is rounded to the nearest whole number and is never below 1.",
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "object",
+            "properties": {
+              "if": { "$ref": "common.schema.json#/$defs/condition" },
+              "multiplier": { "type": "number", "exclusiveMinimum": 0 },
+              "add": { "type": "number" }
+            },
+            "oneOf": [{ "required": ["multiplier"] }, { "required": ["add"] }],
+            "additionalProperties": false
+          }
+        },
+        "affinity_prices": { "description": "Replaces the table's affinity_prices for this offer.", "$ref": "#/$defs/tierPrices" },
+        "affinity_npc": { "description": "Replaces the table's affinity_npc for this offer.", "$ref": "common.schema.json#/$defs/id" },
+        "reputation_prices": { "description": "Replaces the table's reputation_prices for this offer.", "$ref": "#/$defs/reputationPrices" }
+      },
+      "required": ["key", "costs"],
+      "additionalProperties": false
+    },
+    "currency": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "currency": { "description": "Currency id provided by a mod. Without a namespace, \"talkbox\" is used.", "$ref": "common.schema.json#/$defs/id" },
+            "amount": { "type": "integer", "minimum": 1, "maximum": 1000000000000 }
+          },
+          "required": ["currency", "amount"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "antcoins": { "description": "Shorthand for {\"currency\": \"talkbox:antcoins\", \"amount\": n}. Needs AntOS.", "type": "integer", "minimum": 1 }
+          },
+          "required": ["antcoins"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "cost": {
+      "anyOf": [
+        { "description": "One item, or #tag for any item in an item tag.", "type": "string", "pattern": "^#?([a-z0-9_.-]+:)?[a-z0-9_./-]+$" },
+        {
+          "type": "object",
+          "properties": {
+            "item": { "$ref": "common.schema.json#/$defs/itemId" },
+            "tag": { "$ref": "common.schema.json#/$defs/itemId" },
+            "count": { "type": "integer", "minimum": 1, "maximum": 4096, "default": 1 },
+            "components": { "description": "Item components (1.20.5+) or NBT (1.20.1), as an object or SNBT string.", "type": ["object", "string"] }
+          },
+          "oneOf": [{ "required": ["item"] }, { "required": ["tag"] }],
+          "additionalProperties": false
+        },
+        { "$ref": "#/$defs/currency" }
+      ]
+    },
+    "result": {
+      "anyOf": [
+        {
+          "anyOf": [
+            { "$ref": "common.schema.json#/$defs/itemId" },
+            {
+              "type": "object",
+              "properties": {
+                "item": { "$ref": "common.schema.json#/$defs/itemId" },
+                "count": { "type": "integer", "minimum": 1, "maximum": 4096, "default": 1 },
+                "components": { "type": ["object", "string"] }
+              },
+              "required": ["item"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        { "$ref": "#/$defs/currency" }
+      ]
+    }
+  }
+}
