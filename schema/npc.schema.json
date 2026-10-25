@@ -1,0 +1,238 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Talkbox NPC",
+  "description": "A Talkbox NPC definition: data/<namespace>/talkbox/npc/<path>.json",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "$ref": "common.schema.json#/$defs/format" },
+    "name": { "description": "Display name.", "$ref": "common.schema.json#/$defs/text" },
+    "title": { "description": "Line shown under the name, e.g. \"Village Smith\".", "$ref": "common.schema.json#/$defs/text" },
+    "unknown_name": { "description": "Name shown until name_known passes, e.g. \"???\".", "$ref": "common.schema.json#/$defs/text" },
+    "name_known": { "description": "When the real name is shown. Needed for unknown_name.", "$ref": "common.schema.json#/$defs/condition" },
+    "speaker": { "description": "Speaker style (resource pack: assets/<ns>/talkbox/speakers/<path>.json).", "$ref": "common.schema.json#/$defs/id" },
+    "dialogue": { "description": "Dialogue started when a player talks to this NPC: an id, or a template with parameters.", "anyOf": [{ "$ref": "common.schema.json#/$defs/id" }, { "$ref": "#/$defs/templateInstance" }] },
+    "barks": { "description": "Ambient one-liners.", "$ref": "common.schema.json#/$defs/id" },
+    "behavior": { "$ref": "#/$defs/behavior" },
+    "appearance": { "$ref": "#/$defs/appearance" },
+    "variants": {
+      "description": "Story-stage variants. The passing variant with the highest priority overrides name, title, dialogue and appearance.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/variant" }
+    },
+    "visible_to": { "description": "Only players passing this condition can see and talk to the NPC. Other players are not sent the entity at all.", "$ref": "common.schema.json#/$defs/condition" },
+    "auto_bind": {
+      "description": "Automatically turn matching entities into this NPC.",
+      "type": "object",
+      "properties": {
+        "entity_type": { "$ref": "common.schema.json#/$defs/itemId" },
+        "tag": { "description": "Scoreboard tag the entity must have.", "type": "string" },
+        "name": { "description": "Custom name the entity must have.", "type": "string" }
+      },
+      "required": ["entity_type"],
+      "additionalProperties": false
+    },
+    "relationship": { "$ref": "#/$defs/relationship" }
+  },
+  "required": ["name"],
+  "additionalProperties": false,
+  "$defs": {
+    "templateInstance": {
+      "description": "A dialogue built from a template. Other dialogue fields (nodes, entries, speaker, ...) override the template.",
+      "type": "object",
+      "properties": {
+        "template": { "$ref": "common.schema.json#/$defs/id" },
+        "id": { "description": "Id of the built dialogue. Defaults to <npc>/<template>.", "$ref": "common.schema.json#/$defs/id" },
+        "params": { "type": "object", "propertyNames": { "pattern": "^[a-z0-9_]+$" } },
+        "nodes": { "type": "object" }
+      },
+      "required": ["template"]
+    },
+    "relationship": {
+      "description": "Affinity settings. Every NPC has affinity; without this block it uses talkbox:default.",
+      "type": "object",
+      "properties": {
+        "profile": { "description": "Relationship profile (data/<ns>/talkbox/relationship/<path>.json).", "$ref": "common.schema.json#/$defs/id", "default": "talkbox:default" },
+        "start": { "description": "Affinity before the player changes it. Overrides the profile's start.", "type": "number" },
+        "tiers": { "description": "Replaces the profile's tiers for this NPC.", "$ref": "relationship.schema.json#/$defs/tiers" },
+        "factions": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "anyOf": [
+              { "$ref": "common.schema.json#/$defs/id" },
+              { "type": "object", "properties": { "faction": { "$ref": "common.schema.json#/$defs/id" }, "weight": { "type": "number", "default": 1 } }, "required": ["faction"], "additionalProperties": false }
+            ]
+          }
+        },
+        "gifts": {
+          "type": "object",
+          "properties": {
+            "loved": { "$ref": "#/$defs/giftList" },
+            "liked": { "$ref": "#/$defs/giftList" },
+            "disliked": { "$ref": "#/$defs/giftList" },
+            "hated": { "$ref": "#/$defs/giftList" },
+            "refused": { "$ref": "#/$defs/giftList" },
+            "values": { "$ref": "relationship.schema.json#/$defs/giftValues" },
+            "per_day": { "type": "integer", "minimum": 0 },
+            "per_week": { "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": false
+        },
+        "journal": { "description": "List this NPC on the journal's People page.", "type": "boolean", "default": true }
+      },
+      "additionalProperties": false
+    },
+    "giftList": { "type": "array", "items": { "description": "An item id or #tag.", "type": "string", "pattern": "^#?([a-z0-9_.-]+:)?[a-z0-9_./-]+$" } },
+    "behavior": {
+      "type": "object",
+      "properties": {
+        "invulnerable": { "type": "boolean", "default": true },
+        "damage_multiplier": { "description": "Damage taken is multiplied by this. Needs invulnerable: false.", "type": "number", "minimum": 0, "default": 1.0 },
+        "can_die": { "description": "false: damage never takes it below half a heart. Needs invulnerable: false.", "type": "boolean", "default": true },
+        "respawn": { "description": "Come back after dying. Needs invulnerable: false. Without it, death is permanent.", "$ref": "#/$defs/respawn" },
+        "persistent": { "type": "boolean", "default": true },
+        "freeze_ai_while_talking": { "type": "boolean", "default": true },
+        "look_at_player": { "type": "boolean", "default": true },
+        "interaction_range": { "type": "number", "exclusiveMinimum": 0, "default": 4.0 },
+        "idle": { "$ref": "#/$defs/idle" },
+        "wander_radius": { "type": "number", "minimum": 0, "default": 0 },
+        "proximity_trigger_range": { "description": "Start proximity_dialogue when a player comes this close. 0 disables it.", "type": "number", "minimum": 0, "default": 0 },
+        "proximity_dialogue": { "$ref": "common.schema.json#/$defs/id" },
+        "wander_speed": { "description": "Walk speed while wandering.", "$ref": "#/$defs/speed", "default": 0.6 },
+        "speed": { "description": "Walk speed when travelling to a place.", "$ref": "#/$defs/speed", "default": 1.0 },
+        "home": {
+          "description": "Where the NPC lives. \"spawn\" (default) captures where the entity is first seen.",
+          "anyOf": [
+            { "const": "spawn" },
+            { "$ref": "#/$defs/coordinates" },
+            { "type": "object", "properties": { "pos": { "$ref": "#/$defs/coordinates" }, "dimension": { "$ref": "common.schema.json#/$defs/id" } }, "required": ["pos"], "additionalProperties": false }
+          ]
+        },
+        "home_radius": { "description": "Walk home when farther than this. Default max(8, wander_radius + 4).", "type": "number", "exclusiveMinimum": 0 },
+        "places": {
+          "description": "Named points. home, here and player are reserved.",
+          "type": "object",
+          "propertyNames": { "not": { "enum": ["home", "here", "player"] } },
+          "additionalProperties": { "$ref": "#/$defs/place" }
+        },
+        "idle_at": { "description": "Where sit, sleep and stand happen. Default home.", "$ref": "#/$defs/place" },
+        "patrol": { "$ref": "#/$defs/patrol" },
+        "sleep_at_night": {
+          "description": "true, or an object. Becomes a schedule block with id \"sleep\" and priority -1.",
+          "anyOf": [
+            { "type": "boolean" },
+            { "type": "object", "properties": { "at": { "$ref": "#/$defs/place" }, "from": { "$ref": "#/$defs/dayTime" }, "to": { "$ref": "#/$defs/dayTime" } }, "additionalProperties": false }
+          ]
+        },
+        "schedule": { "type": "array", "items": { "$ref": "#/$defs/scheduleBlock" } }
+      },
+      "additionalProperties": false
+    },
+    "respawn": {
+      "anyOf": [
+        { "type": "boolean" },
+        {
+          "type": "object",
+          "properties": {
+            "delay": {
+              "description": "Seconds, a time like \"30s\", \"5m\", \"2h\" or \"1d\", or \"dawn\". Default 1 minute.",
+              "anyOf": [{ "type": "number", "minimum": 1 }, { "type": "string", "pattern": "^\\s*([Dd][Aa][Ww][Nn]|[0-9]+(\\.[0-9]+)?\\s*[smhdSMHD])\\s*$" }]
+            },
+            "at": { "description": "\"home\" (default), \"death\" (where it died) or a place.", "$ref": "#/$defs/place", "default": "home" },
+            "if": { "description": "Checked without a player when it is due: global variables and world state only.", "$ref": "common.schema.json#/$defs/condition" },
+            "max": { "description": "How many times it can come back. Default no limit.", "type": "integer", "minimum": 1 },
+            "drop_equipment": { "description": "Drop equipment on death as vanilla mobs may.", "type": "boolean", "default": false }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "idle": { "type": "string", "default": "stand", "enum": ["stand", "wander", "patrol", "sit", "sleep", "vanilla"] },
+    "speed": { "type": "number", "exclusiveMinimum": 0, "maximum": 3 },
+    "coordinates": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+    "position": { "$ref": "common.schema.json#/$defs/position" },
+    "place": {
+      "description": "A place name, [x, y, z], {\"pos\", \"dimension\"} or {\"relative_to\", \"offset\"}. here and player are not allowed in stored places.",
+      "$ref": "common.schema.json#/$defs/position"
+    },
+    "dayTime": {
+      "description": "Day ticks 0-23999 (0 is 06:00) or \"HH:MM\".",
+      "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 24000 }, { "type": "string", "pattern": "^[0-9]{1,2}:[0-5][0-9]$" }]
+    },
+    "patrol": {
+      "type": "object",
+      "properties": {
+        "points": { "type": "array", "items": { "$ref": "#/$defs/place" }, "minItems": 2 },
+        "mode": { "enum": ["loop", "ping_pong"], "default": "loop" },
+        "pause": { "description": "Seconds at each point, or [min, max].", "anyOf": [{ "type": "number", "minimum": 0 }, { "type": "array", "items": { "type": "number", "minimum": 0 }, "minItems": 2, "maxItems": 2 }] },
+        "speed": { "$ref": "#/$defs/speed", "default": 0.6 }
+      },
+      "required": ["points"],
+      "additionalProperties": false
+    },
+    "scheduleBlock": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "from": { "$ref": "#/$defs/dayTime" },
+        "to": { "$ref": "#/$defs/dayTime" },
+        "period": { "enum": ["dawn", "day", "dusk", "night"] },
+        "at": { "$ref": "#/$defs/place" },
+        "idle": { "$ref": "#/$defs/idle" },
+        "wander_radius": { "type": "number", "minimum": 0 },
+        "patrol": { "$ref": "#/$defs/patrol" },
+        "pose": { "description": "Stand pose for this block, e.g. lean.", "type": "string" },
+        "if": { "description": "Checked without a player: global variables and world state only.", "$ref": "common.schema.json#/$defs/condition" },
+        "priority": { "type": "integer", "default": 0 },
+        "days": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 6 }, "minItems": 1 }
+      },
+      "additionalProperties": false
+    },
+    "appearance": {
+      "type": "object",
+      "properties": {
+        "entity_type": { "description": "Disguise: render as this entity type instead of the Talkbox humanoid.", "$ref": "common.schema.json#/$defs/itemId" },
+        "model": { "description": "Blockbench model from a resource pack (needs GeckoLib): assets/<namespace>/talkbox/models/<path>.json. \"none\" in a variant drops the inherited one.", "$ref": "common.schema.json#/$defs/id" },
+        "skin": { "description": "Skin texture id or player name.", "type": "string" },
+        "slim_arms": { "type": "boolean", "default": false },
+        "pose": { "type": "string", "default": "stand", "examples": ["stand", "sit", "lean", "arms_crossed", "kneel"] },
+        "equipment": {
+          "type": "object",
+          "properties": {
+            "mainhand": { "$ref": "#/$defs/equipmentItem" },
+            "offhand": { "$ref": "#/$defs/equipmentItem" },
+            "head": { "$ref": "#/$defs/equipmentItem" },
+            "chest": { "$ref": "#/$defs/equipmentItem" },
+            "legs": { "$ref": "#/$defs/equipmentItem" },
+            "feet": { "$ref": "#/$defs/equipmentItem" }
+          },
+          "additionalProperties": false
+        },
+        "scale": { "type": "number", "exclusiveMinimum": 0, "default": 1.0 },
+        "nameplate_visible": { "type": "boolean", "default": true },
+        "show_marker": { "description": "Show overhead quest/dialogue markers.", "type": "boolean", "default": true },
+        "show_armor": { "description": "false: armor and head items are worn but not drawn.", "type": "boolean", "default": true }
+      },
+      "additionalProperties": false
+    },
+    "equipmentItem": {
+      "description": "Item for this slot. In a variant, null removes the item inherited from the NPC.",
+      "anyOf": [{ "$ref": "common.schema.json#/$defs/itemStack" }, { "type": "null" }]
+    },
+    "variant": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/key" },
+        "when": { "$ref": "common.schema.json#/$defs/condition" },
+        "priority": { "type": "integer", "default": 0 },
+        "name": { "$ref": "common.schema.json#/$defs/text" },
+        "title": { "$ref": "common.schema.json#/$defs/text" },
+        "dialogue": { "anyOf": [{ "$ref": "common.schema.json#/$defs/id" }, { "$ref": "#/$defs/templateInstance" }] },
+        "appearance": { "description": "Fields given here override the NPC's appearance; the rest is inherited.", "$ref": "#/$defs/appearance" }
+      },
+      "required": ["when"],
+      "additionalProperties": false
+    }
+  }
+}

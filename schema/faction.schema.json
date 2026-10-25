@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Talkbox faction",
+  "description": "A group whose reputation follows its members: data/<namespace>/talkbox/faction/<path>.json.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "$ref": "common.schema.json#/$defs/format" },
+    "name": { "$ref": "common.schema.json#/$defs/text" },
+    "description": { "$ref": "common.schema.json#/$defs/text" },
+    "profile": { "description": "Relationship profile for the reputation range and tiers.", "$ref": "common.schema.json#/$defs/id", "default": "talkbox:default" },
+    "start": { "type": "number" },
+    "spill": { "description": "Share of a member's affinity change added to this faction's reputation (times the membership weight).", "type": "number", "default": 0.25 },
+    "relations": {
+      "description": "Faction id to factor. A reputation change here adds change times factor to that faction, one hop only.",
+      "type": "object",
+      "maxProperties": 64,
+      "additionalProperties": { "type": "number" }
+    },
+    "journal": { "type": "boolean", "default": true }
+  },
+  "additionalProperties": false
+}

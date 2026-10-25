@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Talkbox trigger set",
+  "description": "Starts dialogues, sequences or actions when something happens in the world: data/<namespace>/talkbox/trigger/<path>.json.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "$ref": "common.schema.json#/$defs/format" },
+    "triggers": {
+      "type": "array",
+      "maxItems": 256,
+      "items": { "$ref": "#/$defs/trigger" }
+    }
+  },
+  "required": ["triggers"],
+  "additionalProperties": false,
+  "$defs": {
+    "seconds": { "type": "number", "minimum": 0, "maximum": 604800 },
+    "matcher": { "description": "An id, or #tag.", "type": "string", "pattern": "^#?([a-z0-9_.-]+:)?[a-z0-9_./-]+$" },
+    "trigger": {
+      "type": "object",
+      "properties": {
+        "id": { "description": "Stable key used for memory (\"<set id>#<id>\"). Made from event and start when left out; set it explicitly.", "$ref": "common.schema.json#/$defs/key" },
+        "event": { "$ref": "#/$defs/event" },
+        "if": { "description": "Checked when the event happens and again when the start is dispatched.", "$ref": "common.schema.json#/$defs/condition" },
+        "once": { "description": "Fires at most once per scope.", "type": "boolean", "default": false },
+        "cooldown": { "description": "Seconds before the trigger can fire again.", "$ref": "#/$defs/seconds", "default": 0 },
+        "max_per_day": { "description": "Fires at most this many times per Minecraft day. 0 means unlimited.", "type": "integer", "minimum": 0, "default": 0 },
+        "scope": { "description": "\"world\" shares once, cooldown and per-day memory between all players.", "enum": ["player", "world"], "default": "player" },
+        "priority": { "description": "Order among triggers firing together, and the session priority used by \"interrupt\". Player interactions use 0.", "type": "integer", "default": 0 },
+        "busy": { "description": "What happens when the player is already in a conversation or sequence. Defaults to \"skip\" for item_use and \"queue\" otherwise.", "enum": ["queue", "skip", "interrupt"] },
+        "expire": { "description": "Seconds a queued start waits before it is dropped. 0 waits until the queue is full.", "$ref": "#/$defs/seconds", "default": 30 },
+        "delay": { "description": "Seconds between the event and the start.", "$ref": "#/$defs/seconds", "default": 0 },
+        "start": {
+          "description": "What to start: @dialogue:<id>[#node] or @sequence:<id>.",
+          "type": "string",
+          "pattern": "^(@dialogue:\\S+|@sequence:\\S+)$",
+          "examples": ["@dialogue:mypack:narrator/welcome", "@sequence:mypack:mill_intro"]
+        },
+        "npc": { "description": "Speaker NPC: the nearest loaded, visible entity bound to it, or else a virtual NPC.", "$ref": "common.schema.json#/$defs/id" },
+        "require_npc": { "description": "Skip the trigger unless a loaded, visible NPC is near the player.", "type": "boolean", "default": false },
+        "speaker": { "description": "Speaker for item and narrator lines when there is no NPC.", "$ref": "common.schema.json#/$defs/id" },
+        "actions": { "description": "Run right before \"start\", or on their own when there is no start.", "$ref": "common.schema.json#/$defs/actions" },
+        "consume": { "description": "item_use only: items taken from the used stack when the start launches (never in creative).", "type": "integer", "minimum": 0, "maximum": 64, "default": 0 }
+      },
+      "required": ["event"],
+      "additionalProperties": false
+    },
+    "event": {
+      "anyOf": [
+        { "description": "A trigger event from another mod.", "type": "string", "pattern": "^(?!talkbox:)[a-z0-9_.-]+:[a-z0-9_./-]+$" },
+        {
+          "type": "object",
+          "properties": { "type": { "description": "A trigger event from another mod.", "type": "string", "pattern": "^(?!talkbox:)[a-z0-9_.-]+:[a-z0-9_./-]+$" } },
+          "required": ["type"]
+        },
+        { "enum": ["first_join", "join", "advancement", "quest", "death", "respawn", "dimension_change", "sleep", "kill", "affinity_tier", "npc_died", "npc_respawned"] },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "enum": ["region"] },
+            "on": { "enum": ["enter", "leave"], "default": "enter" },
+            "dimension": { "$ref": "common.schema.json#/$defs/id" },
+            "box": { "$ref": "common.schema.json#/$defs/area/properties/box" },
+            "sphere": { "$ref": "common.schema.json#/$defs/area/properties/sphere" }
+          },
+          "required": ["type"],
+          "oneOf": [{ "required": ["box"] }, { "required": ["sphere"] }],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "enum": ["item_use"] },
+            "item": { "$ref": "#/$defs/matcher" },
+            "sneaking": { "type": "boolean" }
+          },
+          "required": ["type", "item"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "type": { "enum": ["first_join", "join", "respawn"] } },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "enum": ["advancement"] },
+            "advancement": { "description": "Without it, any advancement except recipe unlocks.", "$ref": "common.schema.json#/$defs/id" }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "enum": ["quest"] },
+            "quest": { "$ref": "common.schema.json#/$defs/id" },
+            "state": { "enum": ["active", "completed", "turned_in", "failed", "abandoned"] },
+            "stage": { "$ref": "common.schema.json#/$defs/key" },
+            "reason": { "description": "Why it failed (or abandoned).", "enum": ["time_limit", "condition", "requested", "abandoned"] },
+            "repeat": { "description": "With turned_in: true only for repeat completions, false only for the first.", "type": "boolean" }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "enum": ["death"] },
+            "damage": { "description": "Damage type id or #tag.", "$ref": "#/$defs/matcher" },
+            "killer": { "description": "Entity type id or #tag.", "$ref": "#/$defs/matcher" }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "enum": ["dimension_change"] },
+            "from": { "$ref": "common.schema.json#/$defs/id" },
+            "to": { "$ref": "common.schema.json#/$defs/id" }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "enum": ["sleep"] },
+            "phase": { "description": "\"wake\" fires only on a morning wake.", "enum": ["wake", "start"], "default": "wake" }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "enum": ["affinity_tier"] },
+            "npc": { "description": "Only this NPC. Without it, any NPC.", "$ref": "common.schema.json#/$defs/id" },
+            "tier": { "description": "The tier reached. Without it, any tier change.", "$ref": "common.schema.json#/$defs/key" },
+            "direction": { "enum": ["up", "down", "any"], "default": "any" }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "enum": ["npc_died"] },
+            "npc": { "description": "Only this NPC. Without it, any NPC.", "$ref": "common.schema.json#/$defs/id" },
+            "by_player": { "description": "true: only for the player who killed it.", "type": "boolean", "default": false }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "enum": ["npc_respawned"] },
+            "npc": { "description": "Only this NPC. Without it, any NPC.", "$ref": "common.schema.json#/$defs/id" }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "enum": ["kill"] },
+            "entity": { "$ref": "#/$defs/matcher" }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "enum": ["flag"] },
+            "variable": { "description": "A player.* or global.* variable.", "type": "string", "pattern": "^(player\\.|global\\.)?[A-Za-z0-9_.-]+$" },
+            "to": { "description": "Only fire when the new value equals this.", "type": ["boolean", "number", "string"] }
+          },
+          "required": ["type", "variable"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "enum": ["custom"] },
+            "event": { "description": "Posted by /talkbox event or TalkboxApi.postEvent.", "$ref": "common.schema.json#/$defs/id" }
+          },
+          "required": ["type", "event"],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

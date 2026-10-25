@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Talkbox relationship profile",
+  "description": "Affinity range, tiers and gift rules: data/<namespace>/talkbox/relationship/<path>.json. Ship data/talkbox/talkbox/relationship/default.json to override talkbox:default for every NPC.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "$ref": "common.schema.json#/$defs/format" },
+    "min": { "type": "number", "default": -100 },
+    "max": { "type": "number", "default": 100 },
+    "start": { "description": "Affinity before the player changes it. Must be within min..max.", "type": "number", "default": 0 },
+    "tiers": { "$ref": "#/$defs/tiers" },
+    "gifts": {
+      "type": "object",
+      "properties": {
+        "per_day": { "description": "Gifts per NPC per Minecraft day. 0 means unlimited.", "type": "integer", "minimum": 0, "default": 1 },
+        "per_week": { "description": "Gifts per NPC per seven Minecraft days. 0 means unlimited.", "type": "integer", "minimum": 0, "default": 0 },
+        "values": { "$ref": "#/$defs/giftValues" }
+      },
+      "additionalProperties": false
+    },
+    "notify": { "description": "When the client shows a toast: never, when the tier changes, or on every change.", "enum": ["none", "tier", "always"], "default": "tier" },
+    "journal": { "description": "List NPCs that use this profile on the journal's People page.", "type": "boolean", "default": true }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "tiers": {
+      "description": "Named ranges. A value belongs to the last tier whose \"from\" it reaches; values below the first tier count as the first tier.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/key" },
+          "name": { "$ref": "common.schema.json#/$defs/text" },
+          "from": { "type": "number" }
+        },
+        "required": ["id", "from"],
+        "additionalProperties": false
+      }
+    },
+    "giftValues": {
+      "description": "Affinity added per gift category.",
+      "type": "object",
+      "properties": {
+        "loved": { "type": "number", "default": 8 },
+        "liked": { "type": "number", "default": 4 },
+        "neutral": { "type": "number", "default": 1 },
+        "disliked": { "type": "number", "default": -4 },
+        "hated": { "type": "number", "default": -8 }
+      },
+      "additionalProperties": false
+    }
+  }
+}
