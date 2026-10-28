@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Talkbox quest",
+  "description": "A Talkbox quest: data/<namespace>/talkbox/quest/<path>.json. See docs/format/quests.md.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "$ref": "common.schema.json#/$defs/format" },
+    "title": { "description": "Shown in the journal, tracker and toasts.", "$ref": "common.schema.json#/$defs/text" },
+    "description": { "$ref": "common.schema.json#/$defs/text" },
+    "category": { "description": "Journal group. Default \"main\".", "type": "string" },
+    "icon": { "description": "Item id for the toast icon (namespace defaults to minecraft).", "type": "string" },
+    "giver": { "description": "NPC that offers the quest (gets the ! marker).", "$ref": "common.schema.json#/$defs/id" },
+    "turn_in": { "description": "NPC that takes the turn-in (gets the ? marker). Defaults to the giver.", "$ref": "common.schema.json#/$defs/id" },
+    "requires": {
+      "description": "Quests that must have been turned in at least once.",
+      "anyOf": [{ "$ref": "common.schema.json#/$defs/id" }, { "type": "array", "items": { "$ref": "common.schema.json#/$defs/id" } }]
+    },
+    "prerequisites": { "$ref": "common.schema.json#/$defs/condition" },
+    "stages": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/stage" } },
+    "rewards": { "$ref": "common.schema.json#/$defs/actions" },
+    "choose_one": { "type": "array", "items": { "$ref": "#/$defs/rewardGroup" } },
+    "repeatable": { "$ref": "#/$defs/repeatable" },
+    "fail_if": { "description": "The quest fails when this passes while it is active (checked about once a second).", "$ref": "common.schema.json#/$defs/condition" },
+    "fail_when": { "description": "Older name for fail_if. Use one of the two.", "$ref": "common.schema.json#/$defs/condition" },
+    "time_limit": { "description": "The quest fails when this runs out, counted from the start.", "$ref": "#/$defs/timeLimit" },
+    "on_fail": { "description": "Actions run when the quest fails for any reason.", "$ref": "common.schema.json#/$defs/actions" },
+    "retry": { "description": "Whether a failed quest can be started again. Default true.", "type": "boolean", "default": true },
+    "abandonable": { "description": "Whether the player can abandon it from the journal. Default true.", "type": "boolean", "default": true },
+    "on_abandon": { "description": "Actions run when the player abandons the quest.", "$ref": "common.schema.json#/$defs/actions" },
+    "hidden_until_started": { "type": "boolean", "default": false },
+    "auto_complete": { "description": "Turn in automatically when the last stage completes.", "type": "boolean", "default": false },
+    "track_on_start": { "type": "boolean", "default": true }
+  },
+  "required": ["title", "stages"],
+  "additionalProperties": false,
+  "$defs": {
+    "duration": {
+      "description": "A tick count, or a duration string: number + unit, combined (\"90s\", \"10m\", \"1h30m\", \"2d\", \"600t\"). On the game clock d is a Minecraft day (24000 ticks); on the real clock it is 24 hours.",
+      "anyOf": [
+        { "type": "integer", "minimum": 0 },
+        { "type": "string", "pattern": "^\\s*([0-9]+[tsmhdTSMHD])+\\s*$" }
+      ]
+    },
+    "clock": {
+      "description": "game: world ticks (pauses when the server or a singleplayer world is paused). real: wall-clock time (keeps running while offline).",
+      "enum": ["game", "real"],
+      "default": "game"
+    },
+    "timeLimit": {
+      "anyOf": [
+        { "$ref": "#/$defs/duration" },
+        {
+          "type": "object",
+          "properties": {
+            "duration": { "$ref": "#/$defs/duration" },
+            "clock": { "$ref": "#/$defs/clock" }
+          },
+          "required": ["duration"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "repeatable": {
+      "description": "true, false, a cooldown (\"daily\", \"weekly\", a tick count or a duration) or an object.",
+      "anyOf": [
+        { "type": "boolean" },
+        { "enum": ["none", "daily", "weekly"] },
+        { "$ref": "#/$defs/duration" },
+        {
+          "type": "object",
+          "properties": {
+            "cooldown": {
+              "anyOf": [{ "enum": ["none", "daily", "weekly"] }, { "$ref": "#/$defs/duration" }]
+            },
+            "clock": { "$ref": "#/$defs/clock" },
+            "reset_hour": { "description": "UTC hour of the daily/weekly reset on the real clock (weekly resets on Monday).", "type": "integer", "minimum": 0, "maximum": 23 },
+            "limit": { "description": "Maximum number of completions. 0 means no limit.", "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "stage": {
+      "type": "object",
+      "properties": {
+        "key": { "$ref": "common.schema.json#/$defs/key" },
+        "journal": { "$ref": "common.schema.json#/$defs/text" },
+        "objectives": { "type": "array", "items": { "$ref": "#/$defs/objective" } },
+        "groups": { "description": "\"Any N of these\" groups. Objectives join one with \"group\".", "type": "array", "items": { "$ref": "#/$defs/group" } },
+        "order": { "enum": ["any_order", "sequential"] },
+        "sequential": { "type": "boolean" },
+        "on_complete": { "$ref": "common.schema.json#/$defs/actions" },
+        "next": {
+          "anyOf": [
+            { "type": "string" },
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "if": { "$ref": "common.schema.json#/$defs/condition" },
+                  "stage": { "type": "string" },
+                  "complete": { "type": "boolean" }
+                },
+                "additionalProperties": false
+              }
+            }
+          ]
+        },
+        "final": { "type": "boolean" },
+        "fail_if": { "description": "The quest fails when this passes while this stage is current.", "$ref": "common.schema.json#/$defs/condition" },
+        "fail_when": { "$ref": "common.schema.json#/$defs/condition" },
+        "time_limit": { "description": "Counted from when the stage is entered.", "$ref": "#/$defs/timeLimit" },
+        "on_fail": { "description": "Run before the quest's on_fail when the quest fails during this stage.", "$ref": "common.schema.json#/$defs/actions" }
+      },
+      "required": ["key"],
+      "additionalProperties": false
+    },
+    "group": {
+      "type": "object",
+      "properties": {
+        "key": { "$ref": "common.schema.json#/$defs/key" },
+        "need": { "type": "integer", "minimum": 1, "default": 1 },
+        "label": { "description": "Defaults to \"Any N of:\".", "$ref": "common.schema.json#/$defs/text" }
+      },
+      "required": ["key"],
+      "additionalProperties": false
+    },
+    "waypoint": {
+      "description": "Shown as a marker and on the HUD tracker while the objective is open and its quest is tracked. A string is an NPC id; an array is a position.",
+      "anyOf": [
+        { "$ref": "common.schema.json#/$defs/id" },
+        { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+        {
+          "type": "object",
+          "properties": {
+            "npc": { "description": "Follows the nearest loaded entity of this NPC.", "$ref": "common.schema.json#/$defs/id" },
+            "pos": { "description": "Fixed position, or the fallback while the NPC is not loaded.", "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+            "dimension": { "description": "Dimension of pos (namespace defaults to minecraft). Omit for any dimension.", "type": "string" },
+            "label": { "$ref": "common.schema.json#/$defs/text" }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "objective": {
+      "type": "object",
+      "properties": {
+        "key": { "$ref": "common.schema.json#/$defs/key" },
+        "type": {
+          "type": "string",
+          "examples": ["collect", "hand_in", "kill", "talk_to", "reach_node", "visit", "advancement", "craft", "interact_block", "condition", "custom"]
+        },
+        "label": { "$ref": "common.schema.json#/$defs/text" },
+        "count": { "type": "integer", "minimum": 1 },
+        "required": { "type": "integer", "minimum": 1 },
+        "optional": { "description": "Not needed to finish the stage. Defaults to true when bonus is set.", "type": "boolean" },
+        "bonus": { "description": "Extra actions granted at turn-in when this optional objective is done.", "$ref": "common.schema.json#/$defs/actions" },
+        "group": { "description": "Key of a group in this stage's \"groups\".", "$ref": "common.schema.json#/$defs/key" },
+        "waypoint": { "$ref": "#/$defs/waypoint" }
+      },
+      "required": ["key", "type"]
+    },
+    "rewardGroup": {
+      "type": "object",
+      "properties": {
+        "key": { "$ref": "common.schema.json#/$defs/key" },
+        "title": { "$ref": "common.schema.json#/$defs/text" },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": { "$ref": "common.schema.json#/$defs/key" },
+              "label": { "$ref": "common.schema.json#/$defs/text" },
+              "icon": { "type": "string" },
+              "actions": { "$ref": "common.schema.json#/$defs/actions" }
+            },
+            "required": ["key"]
+          }
+        }
+      },
+      "required": ["key", "options"]
+    }
+  }
+}
