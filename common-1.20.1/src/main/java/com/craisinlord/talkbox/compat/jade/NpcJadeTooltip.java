@@ -1,0 +1,94 @@
+package com.craisinlord.talkbox.compat.jade;
+
+import com.craisinlord.talkbox.client.TalkboxClient;
+import com.craisinlord.talkbox.client.TalkboxClientState;
+import com.craisinlord.talkbox.core.client.npc.TooltipText;
+import com.craisinlord.talkbox.mc.entity.TalkboxNpcEntity;
+import com.craisinlord.talkbox.mc.text.McText;
+import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import snownee.jade.api.Accessor;
+import snownee.jade.api.BlockAccessor;
+import snownee.jade.api.EntityAccessor;
+import snownee.jade.api.ITooltip;
+import snownee.jade.api.Identifiers;
+import snownee.jade.api.theme.IThemeHelper;
+
+final class NpcJadeTooltip {
+    static final String TALK_HINT = "jade.talkbox.talk_hint";
+
+    private NpcJadeTooltip() {}
+
+    static void append(ITooltip tooltip, EntityAccessor accessor) {
+        Entity entity = accessor.getEntity();
+        CompoundTag data = accessor.getServerData();
+        boolean serverKnows = data.contains(NpcJadeData.TAG_NPC);
+        if (entity instanceof TalkboxNpcEntity npc) {
+            if (npc.npcId().isEmpty()) {
+                return;
+            }
+            Component name = perPlayer(data, NpcJadeData.TAG_NAME, npc.displayNameRaw());
+            if (!isBlank(name)) {
+                tooltip.remove(Identifiers.CORE_OBJECT_NAME);
+                tooltip.add(0, IThemeHelper.get().title(name), Identifiers.CORE_OBJECT_NAME);
+            }
+            addIfPresent(tooltip, perPlayer(data, NpcJadeData.TAG_TITLE, npc.titleRaw()), true);
+            if (npc.isTalking()) {
+                return;
+            }
+        } else if (serverKnows) {
+            addIfPresent(tooltip, text(data, NpcJadeData.TAG_TITLE), true);
+        } else {
+            return;
+        }
+        addTalkHint(tooltip, accessor, data, serverKnows);
+    }
+
+    static void appendBlock(ITooltip tooltip, BlockAccessor accessor) {
+        CompoundTag data = accessor.getServerData();
+        if (!data.contains(NpcJadeData.TAG_NPC)) {
+            return;
+        }
+        addIfPresent(tooltip, text(data, NpcJadeData.TAG_NAME), false);
+        addIfPresent(tooltip, text(data, NpcJadeData.TAG_TITLE), true);
+        addTalkHint(tooltip, accessor, data, true);
+    }
+
+    private static void addTalkHint(ITooltip tooltip, Accessor<?> accessor, CompoundTag data, boolean serverKnows) {
+        boolean talkable = serverKnows ? data.getBoolean(NpcJadeData.TAG_TALK) : !accessor.isServerConnected();
+        if (talkable && canTalk(accessor.getPlayer())) {
+            tooltip.add(Component.translatable(TALK_HINT).withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    private static Component text(CompoundTag data, String tag) {
+        String raw = data.getString(tag);
+        return McText.parse(raw);
+    }
+
+    private static Component perPlayer(CompoundTag data, String tag, String plate) {
+        return McText.parse(TooltipText.choose(data.contains(NpcJadeData.TAG_NAME), data.getString(tag), plate));
+    }
+
+    private static boolean isBlank(Component line) {
+        return line == null || line.getString().isBlank();
+    }
+
+    private static void addIfPresent(ITooltip tooltip, Component line, boolean secondary) {
+        if (isBlank(line)) {
+            return;
+        }
+        tooltip.add(secondary ? line.copy().withStyle(ChatFormatting.GRAY) : line);
+    }
+
+    private static boolean canTalk(Player player) {
+        if (player == null || player.isSpectator()) {
+            return false;
+        }
+        TalkboxClientState state = TalkboxClient.state();
+        return state == null || !state.controller().conversation().isActive();
+    }
+}

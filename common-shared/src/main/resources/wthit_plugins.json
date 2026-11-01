@@ -1,0 +1,8 @@
+{
+  "talkbox:npc": {
+    "entrypoints": {
+      "common": "com.craisinlord.talkbox.compat.wthit.TalkboxWthitCommon",
+      "client": "com.craisinlord.talkbox.compat.wthit.TalkboxWthitClient"
+    }
+  }
+}
