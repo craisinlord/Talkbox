@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Talkbox dialogue template",
+  "description": "A reusable dialogue with parameters: data/<namespace>/talkbox/template/<path>.json. Write {param.name} in any string value.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "$ref": "common.schema.json#/$defs/format" },
+    "description": { "description": "For authors; not shown in game.", "type": "string" },
+    "extends": { "description": "Template this one is based on.", "$ref": "common.schema.json#/$defs/id" },
+    "params": {
+      "description": "Declared parameters. A plain type name declares a required parameter.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z0-9_]+$" },
+      "additionalProperties": {
+        "anyOf": [
+          { "$ref": "#/$defs/type" },
+          {
+            "type": "object",
+            "properties": {
+              "type": { "$ref": "#/$defs/type" },
+              "default": { "description": "Used when an instance leaves the parameter out." },
+              "required": { "description": "Defaults to true without a default.", "type": "boolean" },
+              "description": { "type": "string" }
+            },
+            "required": ["type"],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "speaker": { "type": "string" },
+    "theme": { "type": "string" },
+    "camera": { "type": "string" },
+    "cast": { "type": "array", "items": { "type": "string" } },
+    "end_on_damage": { "type": ["boolean", "string"] },
+    "resumable": { "type": ["boolean", "string"], "default": false },
+    "resume": { "type": "object" },
+    "actions": { "type": "object" },
+    "entries": { "type": "array", "items": { "type": "object" } },
+    "nodes": { "type": "object", "additionalProperties": { "type": ["string", "array", "object", "null"] } }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "type": { "enum": ["string", "number", "boolean", "id", "text", "markup", "item", "dialogue"] }
+  }
+}
