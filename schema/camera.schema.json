@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Talkbox camera preset",
+  "description": "A camera for conversations and cutscene shots, in a resource pack: assets/<namespace>/talkbox/cameras/<path>.json.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "description": "File format version, required.", "type": "integer", "minimum": 1, "maximum": 1 },
+    "base": {
+      "description": "Preset to start from: a built-in one, another JSON preset or one from a Java mod. Without a namespace it means talkbox. With \"position\", only its options count.",
+      "$ref": "common.schema.json#/$defs/id",
+      "not": { "enum": ["none", "talkbox:none"] },
+      "default": "default",
+      "examples": ["default", "face", "extreme_close", "player_face", "over_shoulder", "reverse", "two_shot", "wide", "low_angle", "high_angle"]
+    },
+    "position": {
+      "description": "Where the camera is.",
+      "type": "object",
+      "properties": {
+        "from": { "description": "The eyes the offset counts from; middle is halfway between both pairs of eyes.", "$ref": "#/$defs/subject", "default": "npc" },
+        "offset": {
+          "description": "[right, up, forward] in blocks. Right and forward are as the player sees them while looking at the NPC.",
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      },
+      "required": ["offset"],
+      "additionalProperties": false
+    },
+    "look_at": { "description": "What the camera looks at. Only with position.", "$ref": "#/$defs/subject", "default": "npc" },
+    "mirror": { "description": "Use the mirrored place on the other side when this one is blocked. Only with position.", "type": "boolean", "default": true },
+    "side": { "description": "The side to try first. The other one is used when it is blocked.", "enum": ["left", "right"] },
+    "zoom": { "description": "2 shows everything twice as large. Multiplies the zoom of the base.", "type": "number", "minimum": 0.5, "maximum": 4 },
+    "distance": { "description": "Multiplies the distance of the base.", "type": "number", "minimum": 0.25, "maximum": 4 },
+    "height": { "description": "Blocks the camera is raised or lowered. Added to the height of the base.", "type": "number", "minimum": -4, "maximum": 4 },
+    "roll": { "description": "Tilt in degrees. Positive tips the camera clockwise. Added to the roll of the base.", "type": "number", "minimum": -45, "maximum": 45 },
+    "fov": { "description": "Fixed field of view in degrees.", "type": "number", "minimum": 10, "maximum": 150 },
+    "duration": { "description": "Seconds of the move to this preset. 0 cuts.", "type": "number", "minimum": 0, "maximum": 60 },
+    "ease": { "enum": ["linear", "ease_in", "ease_out", "ease_in_out", "smooth"] }
+  },
+  "required": ["format"],
+  "additionalProperties": false,
+  "$defs": {
+    "subject": { "enum": ["npc", "player", "middle"] }
+  }
+}
