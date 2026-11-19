@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Talkbox NPC model",
+  "description": "A Blockbench model for an NPC, in a resource pack: assets/<namespace>/talkbox/models/<path>.json. Needs GeckoLib.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "description": "File format version, required.", "type": "integer", "minimum": 1, "maximum": 1 },
+    "geometry": { "description": "Geometry file. Default <namespace>:talkbox/models/<path>.geo.json.", "$ref": "#/$defs/file" },
+    "texture": { "description": "Texture file. Default <namespace>:textures/entity/<path>.png.", "$ref": "#/$defs/file" },
+    "animation_file": { "description": "Animation file. Default <namespace>:talkbox/models/<path>.animation.json, if it exists.", "$ref": "#/$defs/file" },
+    "animations": {
+      "description": "Animation for each state. A state left out uses the animation with its name.",
+      "type": "object",
+      "properties": {
+        "idle": { "$ref": "#/$defs/animation" },
+        "walk": { "$ref": "#/$defs/animation" },
+        "talk": { "description": "While the NPC's text is typing or its voice clip plays.", "$ref": "#/$defs/animation" },
+        "sit": { "$ref": "#/$defs/animation" },
+        "sit_talk": { "$ref": "#/$defs/animation" },
+        "sleep": { "$ref": "#/$defs/animation" },
+        "lean": { "$ref": "#/$defs/animation" },
+        "lean_talk": { "$ref": "#/$defs/animation" },
+        "arms_crossed": { "$ref": "#/$defs/animation" },
+        "arms_crossed_talk": { "$ref": "#/$defs/animation" },
+        "kneel": { "$ref": "#/$defs/animation" },
+        "kneel_talk": { "$ref": "#/$defs/animation" }
+      },
+      "additionalProperties": false
+    },
+    "gestures": {
+      "description": "Gesture to animation. A gesture left out uses the animation with its name.",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/animation" }
+    },
+    "head": { "description": "Bone that turns to look at players. \"\" for none.", "type": "string", "default": "head" },
+    "right_item": { "description": "Bone that holds the right hand's item.", "type": "string", "default": "right_item" },
+    "left_item": { "description": "Bone that holds the left hand's item.", "type": "string", "default": "left_item" },
+    "scale": { "description": "Size of the model, before the NPC's own scale.", "type": "number", "minimum": 0.01, "maximum": 64, "default": 1.0 },
+    "shadow": { "description": "Shadow radius in blocks. 0 for none.", "type": "number", "minimum": 0, "maximum": 64, "default": 0.5 },
+    "label_height": { "description": "Height of the model in blocks: where the nameplate starts. Default: the NPC's hitbox.", "type": "number", "minimum": 0.01, "maximum": 64 },
+    "eye_height": { "description": "Height of the eyes in blocks, for the camera and portraits. Default: the NPC's.", "type": "number", "minimum": 0.01, "maximum": 64 },
+    "blend": { "description": "Seconds to blend from one animation to the next.", "type": "number", "minimum": 0, "maximum": 5, "default": 0.25 }
+  },
+  "required": ["format"],
+  "additionalProperties": false,
+  "$defs": {
+    "file": { "type": "string", "pattern": "^\\s*([a-z0-9_.-]+:)?[a-z0-9_./-]+\\s*$" },
+    "animation": { "description": "Name in the animation file, in full or the part after the last dot. \"none\" for no animation.", "type": "string", "minLength": 1 }
+  }
+}

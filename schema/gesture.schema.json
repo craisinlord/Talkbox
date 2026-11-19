@@ -1,0 +1,339 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Talkbox gesture",
+  "description": "An animation of an NPC, in a resource pack: assets/<namespace>/talkbox/gestures/<path>.json.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "format": {
+      "description": "File format version, required.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1
+    },
+    "duration": {
+      "description": "Seconds. Default: the last keyframe, or the length of the animation.",
+      "type": "number",
+      "minimum": 0.05,
+      "maximum": 60
+    },
+    "fade_in": {
+      "description": "Seconds of blending in. Default 0.25.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 60
+    },
+    "fade_out": {
+      "description": "Seconds of blending out. Default 0.35.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 60
+    },
+    "loop": {
+      "description": "Start over when it plays longer than its keyframes. Without it, the last keyframe is held.",
+      "type": "boolean"
+    },
+    "aliases": {
+      "description": "Other names in the same namespace.",
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/id"
+      },
+      "maxItems": 16
+    },
+    "ease": {
+      "description": "Ease of keyframes that name none. Default ease_in_out.",
+      "$ref": "#/$defs/ease"
+    },
+    "keyframes": {
+      "description": "Parts of the figure and their keyframes.",
+      "type": "object",
+      "properties": {
+        "head": {
+          "description": "Head [pitch, yaw, roll] in degrees, on top of where the NPC looks.",
+          "$ref": "#/$defs/angles"
+        },
+        "body": {
+          "description": "The body alone [pitch, yaw, roll] in degrees, around the neck.",
+          "$ref": "#/$defs/angles"
+        },
+        "right_arm": {
+          "description": "[pitch, yaw, roll] in degrees. A negative pitch raises the arm forward.",
+          "$ref": "#/$defs/angles"
+        },
+        "left_arm": {
+          "description": "[pitch, yaw, roll] in degrees. A negative pitch raises the arm forward.",
+          "$ref": "#/$defs/angles"
+        },
+        "right_leg": {
+          "description": "[pitch, yaw, roll] in degrees.",
+          "$ref": "#/$defs/angles"
+        },
+        "left_leg": {
+          "description": "[pitch, yaw, roll] in degrees.",
+          "$ref": "#/$defs/angles"
+        },
+        "bend": {
+          "description": "Upper body forward around the hips, in degrees.",
+          "$ref": "#/$defs/angle"
+        },
+        "twist": {
+          "description": "Shoulders turned around the upright axis, in degrees.",
+          "$ref": "#/$defs/angle"
+        },
+        "lean": {
+          "description": "Upper body sideways around the hips, in degrees.",
+          "$ref": "#/$defs/angle"
+        },
+        "shoulder_lift": {
+          "description": "Arms up, in pixels.",
+          "$ref": "#/$defs/length"
+        },
+        "move": {
+          "description": "The whole figure [x, y, z] in pixels: to its left, up, back.",
+          "$ref": "#/$defs/offset"
+        },
+        "head_move": {
+          "description": "[x, y, z] in pixels: to the NPC's left, up, back.",
+          "$ref": "#/$defs/offset"
+        },
+        "body_move": {
+          "description": "[x, y, z] in pixels: to the NPC's left, up, back.",
+          "$ref": "#/$defs/offset"
+        },
+        "right_arm_move": {
+          "description": "[x, y, z] in pixels: to the NPC's left, up, back.",
+          "$ref": "#/$defs/offset"
+        },
+        "left_arm_move": {
+          "description": "[x, y, z] in pixels: to the NPC's left, up, back.",
+          "$ref": "#/$defs/offset"
+        },
+        "right_leg_move": {
+          "description": "[x, y, z] in pixels: to the NPC's left, up, back.",
+          "$ref": "#/$defs/offset"
+        },
+        "left_leg_move": {
+          "description": "[x, y, z] in pixels: to the NPC's left, up, back.",
+          "$ref": "#/$defs/offset"
+        }
+      },
+      "additionalProperties": false
+    },
+    "animation": {
+      "description": "A Blockbench animation instead of keyframes: \"file#name\" of assets/<namespace>/talkbox/animations/<file>.animation.json.",
+      "type": "string",
+      "minLength": 1,
+      "examples": [
+        "mypack:dances#animation.npc.jig"
+      ]
+    }
+  },
+  "required": [
+    "format"
+  ],
+  "anyOf": [
+    {
+      "required": [
+        "keyframes"
+      ]
+    },
+    {
+      "required": [
+        "animation"
+      ]
+    }
+  ],
+  "not": {
+    "required": [
+      "keyframes",
+      "animation"
+    ]
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "ease": {
+      "description": "How to get to this keyframe from the one before.",
+      "enum": [
+        "linear",
+        "step",
+        "smooth",
+        "ease_in",
+        "ease_out",
+        "ease_in_out"
+      ]
+    },
+    "angleValue": {
+      "type": "number",
+      "minimum": -3600,
+      "maximum": 3600
+    },
+    "angle": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/angleValue"
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/angleValue"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "$ref": "#/$defs/angleValue"
+                  },
+                  "ease": {
+                    "$ref": "#/$defs/ease"
+                  }
+                },
+                "required": [
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "anglesValue": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": -3600,
+        "maximum": 3600
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "angles": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/anglesValue"
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/anglesValue"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "$ref": "#/$defs/anglesValue"
+                  },
+                  "ease": {
+                    "$ref": "#/$defs/ease"
+                  }
+                },
+                "required": [
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "lengthValue": {
+      "type": "number",
+      "minimum": -256,
+      "maximum": 256
+    },
+    "length": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/lengthValue"
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/lengthValue"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "$ref": "#/$defs/lengthValue"
+                  },
+                  "ease": {
+                    "$ref": "#/$defs/ease"
+                  }
+                },
+                "required": [
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "offsetValue": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": -256,
+        "maximum": 256
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "offset": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/offsetValue"
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/offsetValue"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "$ref": "#/$defs/offsetValue"
+                  },
+                  "ease": {
+                    "$ref": "#/$defs/ease"
+                  }
+                },
+                "required": [
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
