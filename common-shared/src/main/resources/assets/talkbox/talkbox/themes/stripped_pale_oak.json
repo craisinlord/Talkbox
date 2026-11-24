@@ -1,0 +1,7 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/stripped_dark",
+  "requires": "#planks",
+  "textures": {"planks": "minecraft:textures/block/pale_oak_planks.png", "log": "minecraft:textures/block/stripped_pale_oak_log.png"},
+  "palette": {"planks_tint": "#e0deda", "edge": "#484443"}
+}

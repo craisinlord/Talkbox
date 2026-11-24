@@ -1,0 +1,6 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/stripped",
+  "textures": {"planks": "minecraft:textures/block/warped_planks.png", "log": "minecraft:textures/block/stripped_warped_stem.png"},
+  "palette": {"planks_tint": "#c2c2c2", "edge": "#112d2c"}
+}

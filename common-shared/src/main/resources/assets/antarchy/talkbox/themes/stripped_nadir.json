@@ -1,0 +1,7 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/stripped",
+  "requires": "#planks",
+  "textures": {"planks": "antarchy:textures/block/nadir/nadir_planks.png", "log": "antarchy:textures/block/nadir/stripped_nadir_log.png"},
+  "palette": {"edge": "#12121c"}
+}

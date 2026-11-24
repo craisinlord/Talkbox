@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "abstract": true,
+  "parent": "talkbox:base/wood",
+  "continue_indicator": {"texture": "talkbox:textures/gui/theme/wood/continue_dark.png"},
+  "text_color": "#2a1a0c",
+  "name_color": "#5a1e0a",
+  "choice_colors": {"normal": "#33210f", "hover": "#6e1804", "locked": "#5e4b30", "dimmed": "#463420"},
+  "palette": {"accent": "#12437a", "muted": "#463420", "danger": "#9c1414", "success": "#1f5a14", "warning": "#7a3e00"}
+}

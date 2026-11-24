@@ -1,0 +1,7 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/stripped_deep",
+  "requires": "#planks",
+  "textures": {"planks": "antarchy:textures/block/royal/royal_planks.png", "log": "antarchy:textures/block/royal/stripped_royal_log.png"},
+  "palette": {"edge": "#50330d"}
+}

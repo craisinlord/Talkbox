@@ -1,0 +1,6 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/wood_deep",
+  "textures": {"planks": "minecraft:textures/block/bamboo_planks.png", "log": "minecraft:textures/block/bamboo_block.png", "log_end": "minecraft:textures/block/bamboo_block_top.png"},
+  "palette": {"planks_tint": "#f2f2f2", "edge": "#2c3111"}
+}

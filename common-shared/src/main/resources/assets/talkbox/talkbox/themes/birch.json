@@ -1,0 +1,6 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/wood_deep",
+  "textures": {"planks": "minecraft:textures/block/birch_planks.png", "log": "minecraft:textures/block/birch_log.png", "log_end": "minecraft:textures/block/birch_log_top.png"},
+  "palette": {"log_tint": "#e0e0e0", "edge": "#4b4a47"}
+}

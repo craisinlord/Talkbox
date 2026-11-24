@@ -1,0 +1,7 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/wood",
+  "requires": "#planks",
+  "textures": {"planks": "antarchy:textures/block/nadir/nadir_planks.png", "log": "antarchy:textures/block/nadir/nadir_log.png", "log_end": "antarchy:textures/block/nadir/nadir_log_top.png"},
+  "palette": {"edge": "#0b0a0e"}
+}

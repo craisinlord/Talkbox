@@ -1,0 +1,7 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/stripped_deep",
+  "requires": "#planks",
+  "textures": {"planks": "antarchy:textures/block/truffalo/truffalo_planks.png", "log": "antarchy:textures/block/truffalo/truffalo_log_stripped.png"},
+  "palette": {"edge": "#1c3a4c"}
+}

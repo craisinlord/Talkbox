@@ -1,0 +1,7 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/stripped_deep",
+  "requires": "#planks",
+  "textures": {"planks": "antarchy:textures/block/peach/peach_planks.png", "log": "antarchy:textures/block/peach/stripped_peach_log.png"},
+  "palette": {"edge": "#4a2720"}
+}

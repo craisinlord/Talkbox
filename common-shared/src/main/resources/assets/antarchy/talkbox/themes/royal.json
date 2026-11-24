@@ -1,0 +1,7 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/wood_deep",
+  "requires": "#planks",
+  "textures": {"planks": "antarchy:textures/block/royal/royal_planks.png", "log": "antarchy:textures/block/royal/royal_log.png", "log_end": "antarchy:textures/block/royal/royal_log_top.png"},
+  "palette": {"log_tint": "#f2eee6", "edge": "#4f3c22"}
+}

@@ -1,0 +1,6 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/wood_animated",
+  "textures": {"planks": "minecraft:textures/block/warped_planks.png", "log": "minecraft:textures/block/warped_stem.png", "log_end": "minecraft:textures/block/warped_stem_top.png"},
+  "palette": {"planks_tint": "#c2c2c2", "edge": "#141a1e"}
+}

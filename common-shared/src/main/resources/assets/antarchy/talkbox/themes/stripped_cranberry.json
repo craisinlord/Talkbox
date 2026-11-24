@@ -1,0 +1,7 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/stripped",
+  "requires": "#planks",
+  "textures": {"planks": "antarchy:textures/block/cranberry/cranberry_planks.png", "log": "antarchy:textures/block/cranberry/stripped_cranberry_log.png"},
+  "palette": {"edge": "#140a0c"}
+}

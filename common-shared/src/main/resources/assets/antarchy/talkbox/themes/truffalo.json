@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/wood_deep",
+  "requires": "#planks",
+  "textures": {"planks": "antarchy:textures/block/truffalo/truffalo_planks.png", "log": "antarchy:textures/block/truffalo/truffalo_log.png", "log_end": "antarchy:textures/block/truffalo/truffalo_log_top.png"},
+  "palette": {"edge": "#48371a"},
+  "box": {
+    "slice": 7,
+    "layers": [
+      {"type": "fill", "texture": "#planks", "inset": 7, "tint": "planks_tint"},
+      {"type": "edges", "texture": "#log", "region": [4, 0, 7, 16], "tint": "log_tint"},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/beam.png", "texture_size": 21, "slice": 10},
+      {"type": "edges", "color": "edge", "size": 1},
+      {"type": "corners", "color": "edge", "size": 10, "inset": -1},
+      {"type": "corners", "texture": "#log_end", "region": [4, 4, 8, 8]},
+      {"type": "corners", "texture": "talkbox:textures/gui/theme/wood/end.png", "texture_size": 7}
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/wood",
+  "textures": {"planks": "minecraft:textures/block/spruce_planks.png", "log": "minecraft:textures/block/spruce_log.png", "log_end": "minecraft:textures/block/spruce_log_top.png"},
+  "palette": {"planks_tint": "#d1cfcd", "edge": "#150c04"}
+}

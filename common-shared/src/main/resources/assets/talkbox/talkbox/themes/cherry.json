@@ -1,0 +1,6 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/wood_dark",
+  "textures": {"planks": "minecraft:textures/block/cherry_planks.png", "log": "minecraft:textures/block/cherry_log.png", "log_end": "minecraft:textures/block/cherry_log_top.png"},
+  "palette": {"edge": "#130c10"}
+}

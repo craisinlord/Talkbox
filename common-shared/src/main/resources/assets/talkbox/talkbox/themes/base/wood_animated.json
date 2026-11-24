@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "abstract": true,
+  "parent": "talkbox:base/wood",
+  "box": {
+    "slice": 7,
+    "layers": [
+      {"type": "fill", "texture": "#planks", "inset": 7, "tint": "planks_tint"},
+      {"type": "edges", "texture": "#log", "region": [4, 0, 7, 16], "frames": true, "tint": "log_tint"},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/beam.png", "texture_size": 21, "slice": 10},
+      {"type": "edges", "color": "edge", "size": 1},
+      {"type": "corners", "color": "edge", "size": 9, "inset": -1},
+      {"type": "corners", "texture": "#log_end", "region": [4, 4, 7, 7]},
+      {"type": "corners", "texture": "talkbox:textures/gui/theme/wood/end.png", "texture_size": 7}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "#planks", "inset": 2, "tint": "planks_tint"},
+      {"type": "edges", "texture": "#log", "region": [4, 0, 3, 16], "frames": true, "tint": "log_tint"},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "edge", "size": 1}
+    ]
+  }
+}

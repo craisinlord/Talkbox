@@ -1,0 +1,7 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/wood",
+  "requires": "#planks",
+  "textures": {"planks": "antarchy:textures/block/ouranwood/ouranwood_planks.png", "log": "antarchy:textures/block/ouranwood/mossy_ouranwood_log.png", "log_end": "antarchy:textures/block/ouranwood/mossy_ouranwood_log_top.png"},
+  "palette": {"planks_tint": "#9a93a2", "edge": "#1a1e0a"}
+}
