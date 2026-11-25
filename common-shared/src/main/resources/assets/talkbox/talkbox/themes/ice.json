@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "textures": {"item_1": "minecraft:textures/item/snowball.png"},
+  "box": {
+    "slice": [6, 8, 6, 6],
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/packed_ice.png", "inset": 6, "tint": "#4a535c"},
+      {"type": "edges", "texture": "minecraft:textures/block/packed_ice.png", "region": [2, 0, 6, 16], "tint": "#b8ccea"},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_6.png", "texture_size": 19, "slice": 9},
+      {"type": "edges", "color": "#182c5c", "size": 1},
+      {"type": "fill", "texture": "minecraft:textures/block/snow.png", "region": [0, 0, 16, 5], "side": "top", "size": 5, "inset": -2},
+      {"type": "fill", "texture": "talkbox:textures/gui/theme/snow_fringe.png", "texture_size": [16, 9], "side": "top", "size": 9, "inset": -2}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/packed_ice.png", "inset": 2, "tint": "#4a535c"},
+      {"type": "edges", "texture": "minecraft:textures/block/packed_ice.png", "region": [2, 0, 3, 16], "tint": "#b8ccea"},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#182c5c", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 34,
+    "layers": [
+      {"type": "picture", "texture": "minecraft:textures/block/spruce_sapling.png", "position": [90, -17]},
+      {"type": "picture", "texture": "minecraft:textures/block/spruce_sapling.png", "position": [104, -17]},
+      {"type": "picture", "texture": "#item_1", "anchor": "bottom_right", "position": [14, 9], "shadow": true}
+    ]
+  },
+  "padding": [13, 13],
+  "name_color": "#d8f0ff",
+  "choice_colors": {"normal": "#f8ead2", "hover": "#d8f0ff", "locked": "#b8c6dc", "dimmed": "#dcc6a8"},
+  "palette": {"accent": "#8fe8ff"}
+}

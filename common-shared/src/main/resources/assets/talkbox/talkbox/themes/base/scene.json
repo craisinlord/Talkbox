@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "abstract": true,
+  "continue_indicator": {"texture": "talkbox:textures/gui/theme/wood/continue_light.png", "animation": "bob", "period_ms": 900},
+  "text_color": "#fff3dc",
+  "name_color": "#ffd88a",
+  "choice_colors": {"normal": "#f8ead2", "hover": "#ffe29c", "locked": "#cdb69a", "dimmed": "#dcc6a8"},
+  "box_opacity": 1.0,
+  "open_animation": {"type": "slide", "duration_ms": 200},
+  "close_animation": {"type": "slide", "duration_ms": 140},
+  "portrait": "left",
+  "max_text_width": 320,
+  "palette": {"accent": "#a6e4ff", "muted": "#dcc6a8", "danger": "#ffaa9a", "success": "#b4f08a", "warning": "#ffc45c"}
+}

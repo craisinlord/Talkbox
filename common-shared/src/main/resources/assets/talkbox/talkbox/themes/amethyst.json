@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "box": {
+    "slice": 6,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/amethyst_block.png", "inset": 6, "tint": "#716a7e"},
+      {"type": "edges", "texture": "minecraft:textures/block/smooth_basalt.png", "size": 6, "turn": false},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_6.png", "texture_size": 19, "slice": 9},
+      {"type": "edges", "color": "#141417", "size": 1},
+      {"type": "edges", "color": "#aa78dc", "size": 1, "inset": 5},
+      {"type": "edges", "color": "#78000000", "size": 1, "inset": 6}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/amethyst_block.png", "inset": 2, "tint": "#716a7e"},
+      {"type": "edges", "texture": "minecraft:textures/block/smooth_basalt.png", "size": 3, "turn": false},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#141417", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 76,
+    "layers": [
+      {"type": "picture", "texture": "talkbox:textures/gui/theme/glow/corner.png", "anchor": "bottom_right", "position": [7, 7], "texture_size": [96, 42], "tint": "#5abe6eff"},
+      {"type": "picture", "texture": "minecraft:textures/block/amethyst_cluster.png", "anchor": "bottom_right", "position": [8, 6]},
+      {"type": "picture", "texture": "minecraft:textures/block/large_amethyst_bud.png", "anchor": "bottom_right", "position": [23, 6]},
+      {"type": "picture", "texture": "minecraft:textures/block/amethyst_cluster.png", "anchor": "bottom_right", "position": [38, 6]},
+      {"type": "picture", "texture": "minecraft:textures/block/medium_amethyst_bud.png", "anchor": "bottom_right", "position": [53, 6]}
+    ]
+  },
+  "padding": [13, 11],
+  "name_color": "#e8c8ff",
+  "choice_colors": {"normal": "#f8ead2", "hover": "#e8c8ff", "locked": "#b9a2c8", "dimmed": "#dcc6a8"},
+  "palette": {"accent": "#f0b8ff"}
+}

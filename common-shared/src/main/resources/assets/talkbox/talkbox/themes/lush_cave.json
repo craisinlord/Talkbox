@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "box": {
+    "slice": 7,
+    "layers": [
+      {"type": "fill", "color": "#1c2610"},
+      {"type": "fill", "texture": "minecraft:textures/block/moss_block.png", "inset": 7, "tint": "#999999"},
+      {"type": "edges", "texture": "minecraft:textures/block/flowering_azalea_leaves.png", "region": [0, 0, 7, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_7.png", "texture_size": 21, "slice": 10},
+      {"type": "edges", "color": "#1c2610", "size": 1}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "color": "#1c2610"},
+      {"type": "fill", "texture": "minecraft:textures/block/moss_block.png", "inset": 2, "tint": "#999999"},
+      {"type": "edges", "texture": "minecraft:textures/block/flowering_azalea_leaves.png", "region": [0, 0, 3, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#1c2610", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 48,
+    "layers": [
+      {"type": "picture", "texture": "minecraft:textures/block/cave_vines_plant_lit.png", "anchor": "top_right", "position": [8, 6]},
+      {"type": "picture", "texture": "minecraft:textures/block/cave_vines_lit.png", "anchor": "top_right", "position": [8, 22]},
+      {"type": "picture", "texture": "minecraft:textures/block/cave_vines_lit.png", "anchor": "top_right", "position": [26, 6]}
+    ]
+  },
+  "padding": [14, 12],
+  "name_color": "#ffb0e0",
+  "choice_colors": {"normal": "#f8ead2", "hover": "#ffb0e0", "locked": "#cdb69a", "dimmed": "#dcc6a8"},
+  "palette": {"accent": "#ffc267"}
+}

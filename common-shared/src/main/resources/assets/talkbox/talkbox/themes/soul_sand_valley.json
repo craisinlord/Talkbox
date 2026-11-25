@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "textures": {"item_1": "minecraft:textures/item/bone.png"},
+  "box": {
+    "slice": 6,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/soul_soil.png", "inset": 6, "tint": "#d6d6d6"},
+      {"type": "fill", "texture": "talkbox:textures/gui/theme/glow/rise.png", "texture_size": [1, 32], "inset": 6, "side": "bottom", "size": 32, "tint": "#3c3cdce6"},
+      {"type": "edges", "texture": "minecraft:textures/block/polished_basalt_side.png", "region": [2, 0, 6, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_6.png", "texture_size": 19, "slice": 9},
+      {"type": "edges", "color": "#18181a", "size": 1},
+      {"type": "corners", "color": "#1a1a1a", "size": 10, "inset": -2},
+      {"type": "corners", "texture": "minecraft:textures/entity/skeleton/skeleton.png", "region": [8, 8, 8, 8], "texture_size": [64, 32], "inset": -1}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/soul_soil.png", "inset": 2, "tint": "#d6d6d6"},
+      {"type": "edges", "texture": "minecraft:textures/block/polished_basalt_side.png", "region": [2, 0, 3, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#18181a", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 50,
+    "layers": [
+      {"type": "picture", "texture": "minecraft:textures/block/soul_torch.png", "anchor": "bottom_right", "position": [12, 6]},
+      {"type": "picture", "texture": "#item_1", "anchor": "bottom_right", "position": [30, 9], "shadow": true}
+    ]
+  },
+  "padding": [14, 12],
+  "name_color": "#8ff2f2",
+  "choice_colors": {"normal": "#f8ead2", "hover": "#8ff2f2", "locked": "#cdb69a", "dimmed": "#dcc6a8"},
+  "palette": {"accent": "#6fe8ee"}
+}

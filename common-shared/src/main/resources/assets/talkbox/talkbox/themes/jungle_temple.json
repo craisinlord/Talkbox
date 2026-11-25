@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "box": {
+    "slice": 7,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/mossy_cobblestone.png", "inset": 7, "tint": "#808080"},
+      {"type": "edges", "texture": "minecraft:textures/block/mossy_stone_bricks.png", "size": 7, "turn": false},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_7.png", "texture_size": 21, "slice": 10},
+      {"type": "edges", "color": "#20221c", "size": 1},
+      {"type": "corners", "color": "#20221c", "size": 10, "inset": -1},
+      {"type": "corners", "texture": "minecraft:textures/block/chiseled_stone_bricks.png", "region": [4, 4, 8, 8]},
+      {"type": "corners", "texture": "talkbox:textures/gui/theme/shade/cap_8.png", "texture_size": 8, "inset": 0}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/mossy_cobblestone.png", "inset": 2, "tint": "#808080"},
+      {"type": "edges", "texture": "minecraft:textures/block/mossy_stone_bricks.png", "size": 3, "turn": false},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#20221c", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 44,
+    "layers": [
+      {"type": "picture", "texture": "minecraft:textures/block/vine.png", "region": [0, 0, 16, 16], "anchor": "top_right", "position": [7, 5], "tint": "#599e2e"},
+      {"type": "picture", "texture": "minecraft:textures/block/vine.png", "region": [0, 0, 16, 16], "anchor": "top_right", "position": [7, 21], "tint": "#599e2e"},
+      {"type": "picture", "texture": "minecraft:textures/block/vine.png", "region": [0, 0, 16, 2], "anchor": "top_right", "position": [7, 37], "tint": "#599e2e"},
+      {"type": "picture", "texture": "minecraft:textures/block/vine.png", "region": [0, 0, 16, 16], "anchor": "top_right", "position": [23, 5], "tint": "#599e2e"},
+      {"type": "picture", "texture": "minecraft:textures/block/vine.png", "region": [0, 0, 16, 8], "anchor": "top_right", "position": [23, 21], "tint": "#599e2e"},
+      {"type": "picture", "texture": "minecraft:textures/block/vine.png", "region": [0, 0, 16, 14], "anchor": "top_right", "position": [39, 5], "tint": "#599e2e"}
+    ]
+  },
+  "padding": [14, 12],
+  "name_color": "#c8f08a",
+  "choice_colors": {"normal": "#f8ead2", "hover": "#c8f08a", "locked": "#cdb69a", "dimmed": "#dcc6a8"}
+}

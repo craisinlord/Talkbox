@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/lantern",
+  "textures": {"lantern": "minecraft:textures/block/lantern.png"},
+  "text_color": "#f7ecd8",
+  "name_color": "#ffcf7d",
+  "choice_colors": {"normal": "#ece2d0", "hover": "#ffcf7d", "locked": "#85879a", "dimmed": "#aaa8b4"},
+  "palette": {"accent": "#ffc867", "glow": "#ffaa46", "haze": "#30ffaa46"}
+}

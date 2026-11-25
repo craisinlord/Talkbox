@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "box": {
+    "slice": 5,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/stone_bricks.png", "inset": 5, "tint": "#808080"},
+      {"type": "edges", "texture": "minecraft:textures/block/polished_andesite.png", "region": [0, 0, 5, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_5.png", "texture_size": 17, "slice": 8},
+      {"type": "edges", "color": "#282829", "size": 1},
+      {"type": "corners", "color": "#282829", "size": 10, "inset": -1},
+      {"type": "corners", "texture": "minecraft:textures/block/chiseled_stone_bricks.png", "region": [4, 4, 8, 8]},
+      {"type": "corners", "texture": "talkbox:textures/gui/theme/shade/cap_8.png", "texture_size": 8, "inset": 0}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/stone_bricks.png", "inset": 2, "tint": "#808080"},
+      {"type": "edges", "texture": "minecraft:textures/block/polished_andesite.png", "region": [0, 0, 3, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#282829", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 24,
+    "layers": [
+      {"type": "picture", "texture": "minecraft:textures/block/torch.png", "anchor": "bottom_right", "position": [8, 8]}
+    ]
+  },
+  "padding": [12, 10]
+}

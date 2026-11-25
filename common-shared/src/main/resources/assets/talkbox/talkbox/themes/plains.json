@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "box": {
+    "slice": 5,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/dirt.png", "inset": 5, "tint": "#949494"},
+      {"type": "edges", "texture": "minecraft:textures/block/rooted_dirt.png", "region": [0, 0, 5, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_5.png", "texture_size": 17, "slice": 8},
+      {"type": "edges", "color": "#2a1d14", "size": 1},
+      {"type": "fill", "texture": "minecraft:textures/block/grass_block_side.png", "side": "top", "size": 6, "region": [0, 0, 16, 6]}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/dirt.png", "inset": 2, "tint": "#949494"},
+      {"type": "edges", "texture": "minecraft:textures/block/rooted_dirt.png", "region": [0, 0, 3, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#2a1d14", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 0,
+    "layers": [
+      {"type": "picture", "texture": "minecraft:textures/block/dandelion.png", "position": [90, -15]},
+      {"type": "picture", "texture": "minecraft:textures/block/poppy.png", "position": [104, -15]},
+      {"type": "picture", "texture": "minecraft:textures/block/oxeye_daisy.png", "position": [118, -15]},
+      {"type": "picture", "texture": "minecraft:textures/block/cornflower.png", "position": [132, -15]},
+      {"type": "picture", "texture": "minecraft:textures/block/dandelion.png", "position": [146, -15]}
+    ]
+  },
+  "padding": [13, 13],
+  "name_color": "#c8f08a",
+  "choice_colors": {"normal": "#f8ead2", "hover": "#c8f08a", "locked": "#cdb69a", "dimmed": "#dcc6a8"},
+  "palette": {"accent": "#f4e27a"}
+}

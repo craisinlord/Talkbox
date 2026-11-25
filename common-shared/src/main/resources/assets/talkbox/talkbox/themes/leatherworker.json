@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "textures": {"item_1": "minecraft:textures/item/leather.png", "item_2": "minecraft:textures/item/saddle.png"},
+  "box": {
+    "slice": 8,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/packed_mud.png", "inset": 5, "tint": "#998273"},
+      {"type": "edges", "texture": "minecraft:textures/block/brown_wool.png", "region": [0, 0, 5, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_5.png", "texture_size": 17, "slice": 8},
+      {"type": "edges", "color": "#1e1108", "size": 1},
+      {"type": "edges", "texture": "talkbox:textures/gui/theme/stitch.png", "texture_size": [1, 12], "inset": 7, "region": [0, 0, 1, 12]}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/packed_mud.png", "inset": 2, "tint": "#998273"},
+      {"type": "edges", "texture": "minecraft:textures/block/brown_wool.png", "region": [0, 0, 3, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#1e1108", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 80,
+    "layers": [
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 16, 16], "anchor": "bottom_right", "position": [12, 11], "tint": "#0e0c0c"},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 16, 16], "anchor": "bottom_right", "position": [12, 13], "tint": "#0e0c0c"},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 16, 16], "anchor": "bottom_right", "position": [14, 11], "tint": "#0e0c0c"},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 16, 16], "anchor": "bottom_right", "position": [14, 13], "tint": "#0e0c0c"},
+      {"type": "picture", "texture": "minecraft:textures/block/cauldron_side.png", "anchor": "bottom_right", "position": [13, 12]},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 14, 2], "anchor": "bottom_right", "position": [14, 26], "tint": "#4076e2"},
+      {"type": "picture", "texture": "#item_1", "anchor": "bottom_right", "position": [34, 12], "shadow": true},
+      {"type": "picture", "texture": "#item_2", "anchor": "bottom_right", "position": [53, 11], "shadow": true}
+    ]
+  },
+  "padding": [15, 14]
+}

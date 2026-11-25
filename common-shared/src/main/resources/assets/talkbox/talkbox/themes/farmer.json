@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "textures": {"item_1": "minecraft:textures/item/carrot.png"},
+  "box": {
+    "slice": 6,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/oak_planks.png", "inset": 6, "tint": "#808080"},
+      {"type": "edges", "texture": "minecraft:textures/block/hay_block_side.png", "region": [1, 0, 6, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_6.png", "texture_size": 19, "slice": 9},
+      {"type": "edges", "color": "#2e2403", "size": 1},
+      {"type": "corners", "color": "#2e2403", "size": 9, "inset": -1},
+      {"type": "corners", "texture": "minecraft:textures/block/hay_block_top.png", "region": [4, 4, 7, 7]},
+      {"type": "corners", "texture": "talkbox:textures/gui/theme/shade/cap_7.png", "texture_size": 7, "inset": 0}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/oak_planks.png", "inset": 2, "tint": "#808080"},
+      {"type": "edges", "texture": "minecraft:textures/block/hay_block_side.png", "region": [1, 0, 3, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#2e2403", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 74,
+    "layers": [
+      {"type": "picture", "texture": "minecraft:textures/block/wheat_stage7.png", "anchor": "bottom_right", "position": [8, 6]},
+      {"type": "picture", "texture": "minecraft:textures/block/wheat_stage7.png", "anchor": "bottom_right", "position": [23, 6]},
+      {"type": "picture", "texture": "minecraft:textures/block/wheat_stage7.png", "anchor": "bottom_right", "position": [38, 6]},
+      {"type": "picture", "texture": "#item_1", "anchor": "bottom_right", "position": [54, 7], "shadow": true}
+    ]
+  },
+  "padding": [13, 11],
+  "name_color": "#ffe08a",
+  "choice_colors": {"normal": "#f8ead2", "hover": "#ffe08a", "locked": "#cdb69a", "dimmed": "#dcc6a8"}
+}

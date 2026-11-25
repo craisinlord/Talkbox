@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "box": {
+    "slice": 7,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/terracotta.png", "inset": 7, "tint": "#949494"},
+      {"type": "edges", "texture": "minecraft:textures/block/cut_red_sandstone.png", "size": 7, "turn": false},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_7.png", "texture_size": 21, "slice": 10},
+      {"type": "edges", "color": "#4a2008", "size": 1},
+      {"type": "corners", "color": "#4a2008", "size": 11, "inset": -1},
+      {"type": "corners", "texture": "minecraft:textures/block/chiseled_red_sandstone.png", "region": [3, 3, 9, 9]},
+      {"type": "corners", "texture": "talkbox:textures/gui/theme/shade/cap_9.png", "texture_size": 9, "inset": 0}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/terracotta.png", "inset": 2, "tint": "#949494"},
+      {"type": "edges", "texture": "minecraft:textures/block/cut_red_sandstone.png", "size": 3, "turn": false},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#4a2008", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 52,
+    "layers": [
+      {"type": "picture", "texture": "minecraft:textures/block/dead_bush.png", "anchor": "bottom_right", "position": [10, 7]},
+      {"type": "picture", "texture": "minecraft:textures/block/cactus_side.png", "region": [1, 0, 14, 16], "anchor": "bottom_right", "position": [29, 7]}
+    ]
+  },
+  "padding": [14, 12],
+  "name_color": "#ffd08a",
+  "choice_colors": {"normal": "#f8ead2", "hover": "#ffd08a", "locked": "#cdb69a", "dimmed": "#dcc6a8"},
+  "palette": {"accent": "#ffe08a"}
+}

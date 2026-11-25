@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "box": {
+    "slice": 6,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/deepslate_bricks.png", "inset": 6, "tint": "#a3a3a3"},
+      {"type": "picture", "texture": "minecraft:textures/block/sculk.png", "anchor": "bottom_left", "position": [6, 6], "frames": true},
+      {"type": "picture", "texture": "minecraft:textures/block/sculk.png", "anchor": "bottom_right", "position": [6, 6], "frames": true},
+      {"type": "edges", "texture": "minecraft:textures/block/polished_deepslate.png", "size": 6, "turn": false},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_6.png", "texture_size": 19, "slice": 9},
+      {"type": "edges", "color": "#0a0a0c", "size": 1},
+      {"type": "corners", "color": "#0a0a0c", "size": 12, "inset": -2},
+      {"type": "corners", "texture": "minecraft:textures/block/chiseled_deepslate.png", "region": [3, 3, 10, 10], "inset": -1},
+      {"type": "corners", "texture": "talkbox:textures/gui/theme/shade/cap_10.png", "texture_size": 10, "inset": -1},
+      {"type": "corners", "color": "#20ffffff", "size": 10, "inset": -1}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/deepslate_bricks.png", "inset": 2, "tint": "#a3a3a3"},
+      {"type": "edges", "texture": "minecraft:textures/block/polished_deepslate.png", "size": 3, "turn": false},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#0a0a0c", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 62,
+    "layers": [
+      {"type": "picture", "texture": "minecraft:textures/block/sculk.png", "anchor": "bottom_left", "position": [22, 6], "frames": true},
+      {"type": "picture", "texture": "minecraft:textures/block/sculk.png", "anchor": "bottom_left", "position": [38, 6], "frames": true},
+      {"type": "picture", "texture": "minecraft:textures/block/sculk.png", "anchor": "bottom_left", "position": [6, 22], "frames": true},
+      {"type": "picture", "texture": "minecraft:textures/block/sculk.png", "anchor": "bottom_left", "position": [86, 6], "frames": true},
+      {"type": "picture", "texture": "minecraft:textures/block/sculk.png", "anchor": "bottom_right", "position": [22, 6], "frames": true},
+      {"type": "picture", "texture": "minecraft:textures/block/sculk.png", "anchor": "bottom_right", "position": [38, 6], "frames": true},
+      {"type": "picture", "texture": "minecraft:textures/block/sculk.png", "anchor": "bottom_right", "position": [54, 6], "frames": true},
+      {"type": "picture", "texture": "minecraft:textures/block/sculk.png", "anchor": "bottom_right", "position": [86, 6], "frames": true},
+      {"type": "picture", "texture": "minecraft:textures/block/sculk.png", "anchor": "bottom_right", "position": [6, 22], "frames": true},
+      {"type": "picture", "texture": "minecraft:textures/block/sculk.png", "anchor": "bottom_right", "position": [102, 6], "frames": true},
+      {"type": "picture", "texture": "minecraft:textures/block/sculk.png", "anchor": "bottom", "position": [-24, 6], "frames": true},
+      {"type": "picture", "texture": "minecraft:textures/block/sculk_shrieker_side.png", "anchor": "bottom_right", "position": [30, 22]},
+      {"type": "picture", "texture": "talkbox:textures/gui/theme/glow/top.png", "anchor": "top_right", "position": [39, 6], "texture_size": [56, 40], "tint": "#5a3cdce6"},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 2, 8], "anchor": "top_right", "position": [66, 5], "tint": "#3c3e4a"},
+      {"type": "picture", "texture": "minecraft:textures/block/soul_lantern.png", "region": [1, 0, 4, 2], "anchor": "top_right", "position": [65, 13], "frames": true},
+      {"type": "picture", "texture": "minecraft:textures/block/soul_lantern.png", "region": [0, 2, 6, 7], "anchor": "top_right", "position": [64, 15], "frames": true}
+    ]
+  },
+  "padding": [13, 11],
+  "name_color": "#7fe8ee",
+  "choice_colors": {"normal": "#f8ead2", "hover": "#7fe8ee", "locked": "#cdb69a", "dimmed": "#dcc6a8"},
+  "palette": {"accent": "#4fd8e0"}
+}

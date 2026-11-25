@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "textures": {"item_1": "minecraft:textures/item/blaze_powder.png", "item_2": "minecraft:textures/item/blaze_rod.png"},
+  "box": {
+    "slice": 7,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/nether_bricks.png", "inset": 7},
+      {"type": "fill", "texture": "talkbox:textures/gui/theme/glow/rise.png", "texture_size": [1, 32], "inset": 7, "side": "bottom", "size": 32, "tint": "#46ff5a14"},
+      {"type": "edges", "texture": "minecraft:textures/block/red_nether_bricks.png", "size": 7, "turn": false},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_7.png", "texture_size": 21, "slice": 10},
+      {"type": "edges", "color": "#1a0405", "size": 1},
+      {"type": "corners", "color": "#0e0406", "size": 13, "inset": -2},
+      {"type": "corners", "texture": "minecraft:textures/block/chiseled_nether_bricks.png", "region": [2, 2, 11, 11], "inset": -1},
+      {"type": "corners", "texture": "talkbox:textures/gui/theme/shade/cap_11.png", "texture_size": 11, "inset": -1},
+      {"type": "corners", "color": "#38c86464", "size": 11, "inset": -1}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/nether_bricks.png", "inset": 2},
+      {"type": "edges", "texture": "minecraft:textures/block/red_nether_bricks.png", "size": 3, "turn": false},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#1a0405", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 56,
+    "layers": [
+      {"type": "picture", "texture": "#item_1", "anchor": "bottom_right", "position": [17, 11], "shadow": true},
+      {"type": "picture", "texture": "#item_2", "anchor": "bottom_right", "position": [35, 11], "shadow": true}
+    ]
+  },
+  "padding": [15, 13],
+  "name_color": "#ffb070",
+  "choice_colors": {"normal": "#f8ead2", "hover": "#ffb070", "locked": "#cdb69a", "dimmed": "#dcc6a8"},
+  "palette": {"accent": "#ffae4a"}
+}

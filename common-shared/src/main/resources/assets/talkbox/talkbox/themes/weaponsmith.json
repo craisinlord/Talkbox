@@ -1,0 +1,42 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "textures": {"item_1": "minecraft:textures/item/iron_sword.png", "item_2": "minecraft:textures/item/iron_axe.png"},
+  "box": {
+    "slice": 7,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/stone_bricks.png", "inset": 7, "tint": "#6e7482"},
+      {"type": "edges", "texture": "minecraft:textures/block/stripped_dark_oak_log.png", "region": [5, 0, 5, 16]},
+      {"type": "edges", "texture": "minecraft:textures/block/iron_block.png", "region": [5, 0, 2, 16], "tint": "#9e9e9e", "inset": 5},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_7.png", "texture_size": 21, "slice": 10},
+      {"type": "edges", "color": "#16110a", "size": 1},
+      {"type": "corners", "color": "#1e1a16", "size": 12, "inset": -2},
+      {"type": "corners", "texture": "minecraft:textures/block/grindstone_side.png", "region": [1, 1, 10, 10], "inset": -1}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/stone_bricks.png", "inset": 2, "tint": "#6e7482"},
+      {"type": "edges", "texture": "minecraft:textures/block/stripped_dark_oak_log.png", "region": [5, 0, 3, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#16110a", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 82,
+    "layers": [
+      {"type": "picture", "texture": "#item_1", "anchor": "bottom_right", "position": [15, 11], "shadow": true},
+      {"type": "picture", "texture": "#item_1", "anchor": "bottom_right", "position": [13, 11], "flip": true, "shadow": true},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 8, 14], "anchor": "bottom_right", "position": [39, 10], "tint": "#18181a"},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 14, 8], "anchor": "bottom_right", "position": [36, 13], "tint": "#18181a"},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 12, 12], "anchor": "bottom_right", "position": [37, 11], "tint": "#18181a"},
+      {"type": "picture", "texture": "minecraft:textures/block/grindstone_side.png", "region": [3, 0, 6, 12], "anchor": "bottom_right", "position": [40, 11]},
+      {"type": "picture", "texture": "minecraft:textures/block/grindstone_side.png", "region": [0, 3, 12, 6], "anchor": "bottom_right", "position": [37, 14]},
+      {"type": "picture", "texture": "minecraft:textures/block/grindstone_side.png", "region": [1, 1, 10, 10], "anchor": "bottom_right", "position": [38, 12]},
+      {"type": "picture", "texture": "minecraft:textures/block/grindstone_pivot.png", "region": [1, 1, 2, 2], "anchor": "bottom_right", "position": [42, 16]},
+      {"type": "picture", "texture": "#item_2", "anchor": "bottom_right", "position": [56, 10], "shadow": true}
+    ]
+  },
+  "padding": [15, 13]
+}

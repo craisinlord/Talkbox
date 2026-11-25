@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "box": {
+    "slice": 6,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/mud.png", "inset": 6, "tint": "#f5f5f5"},
+      {"type": "edges", "texture": "minecraft:textures/block/muddy_mangrove_roots_side.png", "region": [2, 0, 6, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_6.png", "texture_size": 19, "slice": 9},
+      {"type": "edges", "color": "#14110e", "size": 1}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/mud.png", "inset": 2, "tint": "#f5f5f5"},
+      {"type": "edges", "texture": "minecraft:textures/block/muddy_mangrove_roots_side.png", "region": [2, 0, 3, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#14110e", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 34,
+    "layers": [
+      {"type": "picture", "texture": "minecraft:textures/block/red_mushroom.png", "position": [90, -15]},
+      {"type": "picture", "texture": "minecraft:textures/block/blue_orchid.png", "position": [105, -15]},
+      {"type": "picture", "texture": "minecraft:textures/block/brown_mushroom.png", "position": [120, -15]},
+      {"type": "picture", "texture": "minecraft:textures/block/lily_pad.png", "anchor": "bottom_right", "position": [10, 7], "tint": "#59993f"}
+    ]
+  },
+  "padding": [13, 11],
+  "name_color": "#b8e08a",
+  "choice_colors": {"normal": "#f8ead2", "hover": "#b8e08a", "locked": "#cdb69a", "dimmed": "#dcc6a8"},
+  "palette": {"accent": "#9fd8ff"}
+}

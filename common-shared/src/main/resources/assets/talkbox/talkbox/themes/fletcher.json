@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene_dark",
+  "textures": {"item_1": "minecraft:textures/item/bow.png", "item_2": "minecraft:textures/item/feather.png"},
+  "box": {
+    "slice": 7,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/birch_planks.png", "inset": 7},
+      {"type": "edges", "texture": "minecraft:textures/block/stripped_dark_oak_log.png", "region": [5, 0, 5, 16]},
+      {"type": "edges", "texture": "minecraft:textures/block/birch_planks.png", "region": [1, 0, 2, 16], "tint": "#dbdbdb", "inset": 5},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_7.png", "texture_size": 21, "slice": 10},
+      {"type": "edges", "color": "#140f08", "size": 1},
+      {"type": "corners", "color": "#3c2210", "size": 11, "inset": -2},
+      {"type": "corners", "texture": "minecraft:textures/block/target_side.png", "region": [3, 3, 9, 9], "inset": -1}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/birch_planks.png", "inset": 2},
+      {"type": "edges", "texture": "minecraft:textures/block/stripped_dark_oak_log.png", "region": [5, 0, 3, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#140f08", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 56,
+    "layers": [
+      {"type": "picture", "texture": "minecraft:textures/entity/projectiles/arrow.png", "region": [0, 0, 13, 5], "anchor": "top_right", "position": [-8, 13], "flip": true, "texture_size": 32},
+      {"type": "picture", "texture": "minecraft:textures/entity/projectiles/arrow.png", "region": [0, 0, 13, 5], "anchor": "top_right", "position": [-6, 24], "flip": true, "texture_size": 32},
+      {"type": "picture", "texture": "minecraft:textures/entity/projectiles/arrow.png", "region": [0, 0, 13, 5], "anchor": "top_right", "position": [-8, 35], "flip": true, "texture_size": 32},
+      {"type": "picture", "texture": "minecraft:textures/entity/projectiles/arrow.png", "region": [0, 0, 13, 5], "anchor": "top_right", "position": [-5, 43], "flip": true, "texture_size": 32},
+      {"type": "picture", "texture": "#item_1", "anchor": "bottom_right", "position": [17, 9], "shadow": true},
+      {"type": "picture", "texture": "#item_2", "anchor": "bottom_right", "position": [34, 8], "shadow": true}
+    ]
+  },
+  "padding": [15, 13],
+  "palette": {"danger": "#7a0808"}
+}

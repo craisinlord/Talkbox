@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene_dark",
+  "textures": {"item_1": "minecraft:textures/item/ender_eye.png"},
+  "box": {
+    "slice": 7,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/end_stone_bricks.png", "inset": 7, "tint": "#f5f5f5"},
+      {"type": "edges", "texture": "minecraft:textures/block/purpur_block.png", "size": 7, "turn": false},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_7.png", "texture_size": 21, "slice": 10},
+      {"type": "edges", "color": "#332533", "size": 1},
+      {"type": "corners", "color": "#3c243c", "size": 13, "inset": -2},
+      {"type": "corners", "texture": "minecraft:textures/block/purpur_pillar_top.png", "region": [2, 2, 11, 11], "inset": -1, "tint": "#ebebeb"},
+      {"type": "corners", "texture": "talkbox:textures/gui/theme/shade/cap_11.png", "texture_size": 11, "inset": -1}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/end_stone_bricks.png", "inset": 2, "tint": "#f5f5f5"},
+      {"type": "edges", "texture": "minecraft:textures/block/purpur_block.png", "size": 3, "turn": false},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#332533", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 38,
+    "layers": [
+      {"type": "picture", "texture": "#item_1", "anchor": "bottom_right", "position": [17, 11], "shadow": true}
+    ]
+  },
+  "padding": [15, 12]
+}

@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "textures": {"item_1": "minecraft:textures/item/iron_chestplate.png", "item_2": "minecraft:textures/item/iron_helmet.png"},
+  "box": {
+    "slice": 6,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/blast_furnace_top.png", "inset": 6, "tint": "#a3a3a3"},
+      {"type": "fill", "texture": "talkbox:textures/gui/theme/glow/rise.png", "texture_size": [1, 32], "inset": 6, "side": "bottom", "size": 32, "tint": "#40ff781e"},
+      {"type": "edges", "texture": "minecraft:textures/block/blast_furnace_side.png", "region": [0, 9, 16, 6], "size": 6, "turn": false},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_6.png", "texture_size": 19, "slice": 9},
+      {"type": "edges", "color": "#1e1e1f", "size": 1},
+      {"type": "corners", "color": "#1c1c1e", "size": 9, "inset": -1},
+      {"type": "corners", "texture": "minecraft:textures/block/iron_block.png", "region": [4, 4, 7, 7], "tint": "#9e9e9e"},
+      {"type": "corners", "texture": "talkbox:textures/gui/theme/shade/rivets.png", "texture_size": 7}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/blast_furnace_top.png", "inset": 2, "tint": "#a3a3a3"},
+      {"type": "edges", "texture": "minecraft:textures/block/blast_furnace_side.png", "region": [0, 9, 16, 6], "size": 3, "turn": false},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#1e1e1f", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 76,
+    "layers": [
+      {"type": "picture", "texture": "talkbox:textures/gui/theme/glow/corner.png", "anchor": "bottom_right", "position": [6, 6], "texture_size": [96, 42], "tint": "#80ff781e"},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 16, 16], "anchor": "bottom_right", "position": [9, 6], "tint": "#0e0c0c"},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 16, 16], "anchor": "bottom_right", "position": [9, 8], "tint": "#0e0c0c"},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 16, 16], "anchor": "bottom_right", "position": [11, 6], "tint": "#0e0c0c"},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 16, 16], "anchor": "bottom_right", "position": [11, 8], "tint": "#0e0c0c"},
+      {"type": "picture", "texture": "minecraft:textures/block/blast_furnace_front_on.png", "anchor": "bottom_right", "position": [10, 7], "frames": true},
+      {"type": "picture", "texture": "#item_1", "anchor": "bottom_right", "position": [31, 8], "shadow": true},
+      {"type": "picture", "texture": "#item_2", "anchor": "bottom_right", "position": [50, 9], "shadow": true}
+    ]
+  },
+  "padding": [13, 11],
+  "name_color": "#ffcf8a",
+  "choice_colors": {"normal": "#f8ead2", "hover": "#ffcf8a", "locked": "#cdb69a", "dimmed": "#dcc6a8"},
+  "palette": {"accent": "#ffc06a"}
+}

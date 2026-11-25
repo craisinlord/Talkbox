@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "textures": {"item_1": "minecraft:textures/item/emerald.png", "item_2": "minecraft:textures/item/lead.png"},
+  "box": {
+    "slice": 6,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/blue_wool.png", "inset": 6, "tint": "#939c93"},
+      {"type": "edges", "texture": "minecraft:textures/block/red_wool.png", "region": [0, 0, 5, 16], "tint": "#cccccc"},
+      {"type": "edges", "texture": "minecraft:textures/block/yellow_wool.png", "region": [0, 0, 1, 16], "inset": 5},
+      {"type": "edges", "color": "#280808", "size": 1},
+      {"type": "corners", "color": "#3a2206", "size": 7, "inset": 0},
+      {"type": "corners", "texture": "minecraft:textures/block/gold_block.png", "region": [5, 5, 5, 5], "inset": 1},
+      {"type": "corners", "texture": "talkbox:textures/gui/theme/shade/cap_5.png", "texture_size": 5, "inset": 1}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/blue_wool.png", "inset": 2, "tint": "#939c93"},
+      {"type": "edges", "texture": "minecraft:textures/block/red_wool.png", "region": [0, 0, 3, 16], "tint": "#cccccc"},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#280808", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 52,
+    "layers": [
+      {"type": "picture", "texture": "#item_1", "anchor": "bottom_right", "position": [14, 10], "shadow": true},
+      {"type": "picture", "texture": "#item_2", "anchor": "bottom_right", "position": [32, 10], "shadow": true}
+    ]
+  },
+  "padding": [13, 11],
+  "name_color": "#ffd76a",
+  "choice_colors": {"normal": "#f8ead2", "hover": "#ffd76a", "locked": "#cdb69a", "dimmed": "#dcc6a8"}
+}

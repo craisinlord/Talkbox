@@ -1,0 +1,45 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "textures": {"item_1": "minecraft:textures/item/cod.png", "item_2": "minecraft:textures/item/salmon.png", "item_3": "minecraft:textures/item/tropical_fish.png"},
+  "box": {
+    "slice": 7,
+    "layers": [
+      {"type": "fill", "color": "#14264c"},
+      {"type": "fill", "texture": "minecraft:textures/block/water_still.png", "inset": 7, "tint": "#2a4f97", "frames": true},
+      {"type": "edges", "texture": "minecraft:textures/block/barrel_top.png", "region": [0, 2, 4, 12]},
+      {"type": "edges", "texture": "minecraft:textures/block/barrel_bottom.png", "region": [2, 0, 3, 16], "inset": 4, "tint": "#b0b0b0"},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_7.png", "texture_size": 21, "slice": 10},
+      {"type": "edges", "color": "#1e1208", "size": 1},
+      {"type": "corners", "color": "#1e1208", "size": 11, "inset": -2},
+      {"type": "corners", "texture": "minecraft:textures/block/spruce_log_top.png", "region": [3, 3, 9, 9], "inset": -1},
+      {"type": "corners", "texture": "talkbox:textures/gui/theme/shade/cap_9.png", "texture_size": 9, "inset": -1}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "color": "#14264c"},
+      {"type": "fill", "texture": "minecraft:textures/block/water_still.png", "inset": 2, "tint": "#2a4f97", "frames": true},
+      {"type": "edges", "texture": "minecraft:textures/block/barrel_top.png", "region": [0, 2, 3, 12]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#1e1208", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 76,
+    "layers": [
+      {"type": "picture", "texture": "#item_1", "anchor": "bottom_right", "position": [13, 9], "shadow": true},
+      {"type": "picture", "texture": "#item_2", "anchor": "bottom_right", "position": [33, 15], "shadow": true},
+      {"type": "picture", "texture": "#item_3", "anchor": "bottom_right", "position": [50, 8], "flip": true, "shadow": true},
+      {"type": "picture", "texture": "minecraft:textures/particle/bubble.png", "anchor": "bottom_right", "position": [46, 30], "texture_size": 8},
+      {"type": "picture", "texture": "minecraft:textures/particle/bubble.png", "anchor": "bottom_right", "position": [41, 36], "texture_size": 8},
+      {"type": "picture", "texture": "minecraft:textures/particle/bubble.png", "anchor": "bottom_right", "position": [22, 25], "texture_size": 8},
+      {"type": "picture", "texture": "minecraft:textures/particle/bubble.png", "anchor": "bottom_right", "position": [18, 31], "texture_size": 8}
+    ]
+  },
+  "padding": [16, 13],
+  "name_color": "#ffe0a8",
+  "choice_colors": {"normal": "#f8ead2", "hover": "#ffe0a8", "locked": "#b4c2d8", "dimmed": "#dcc6a8"},
+  "palette": {"accent": "#8fe8ff"}
+}

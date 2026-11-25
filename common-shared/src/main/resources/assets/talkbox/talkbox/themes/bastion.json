@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "textures": {"item_1": "minecraft:textures/item/gold_ingot.png"},
+  "box": {
+    "slice": 7,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/polished_blackstone_bricks.png", "inset": 7, "tint": "#ebebeb"},
+      {"type": "edges", "texture": "minecraft:textures/block/gilded_blackstone.png", "region": [2, 0, 7, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_7.png", "texture_size": 21, "slice": 10},
+      {"type": "edges", "color": "#100c0c", "size": 1},
+      {"type": "corners", "color": "#0a080c", "size": 14, "inset": -2},
+      {"type": "corners", "texture": "minecraft:textures/block/chiseled_polished_blackstone.png", "region": [2, 2, 12, 12], "inset": -1},
+      {"type": "corners", "texture": "talkbox:textures/gui/theme/shade/cap_12.png", "texture_size": 12, "inset": -1},
+      {"type": "corners", "color": "#24ffffff", "size": 12, "inset": -1}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/polished_blackstone_bricks.png", "inset": 2, "tint": "#ebebeb"},
+      {"type": "edges", "texture": "minecraft:textures/block/gilded_blackstone.png", "region": [2, 0, 3, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#100c0c", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 38,
+    "layers": [
+      {"type": "picture", "texture": "#item_1", "anchor": "bottom_right", "position": [17, 9], "shadow": true}
+    ]
+  },
+  "padding": [15, 13],
+  "name_color": "#ffd24a",
+  "choice_colors": {"normal": "#f8ead2", "hover": "#ffd24a", "locked": "#cdb69a", "dimmed": "#dcc6a8"},
+  "palette": {"accent": "#ffc93a"}
+}

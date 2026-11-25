@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "box": {
+    "slice": 7,
+    "layers": [
+      {"type": "nine_slice", "texture": "minecraft:textures/map/map_background.png", "texture_size": 128, "slice": 10}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "nine_slice", "texture": "minecraft:textures/map/map_background.png", "texture_size": 64, "slice": 4, "tint": "#ede0cc"}
+    ]
+  },
+  "padding": [16, 13],
+  "continue_indicator": {"texture": "minecraft:textures/map/decorations/red_x.png", "animation": "bob", "period_ms": 1000},
+  "text_color": "#33220f",
+  "name_color": "#5a1e0a",
+  "choice_colors": {"normal": "#33210f", "hover": "#7c1f06", "locked": "#7c6740", "dimmed": "#5c4a2e"},
+  "box_opacity": 1.0,
+  "open_animation": {"type": "pop", "duration_ms": 200},
+  "close_animation": {"type": "fade", "duration_ms": 140},
+  "portrait": "left",
+  "max_text_width": 320,
+  "palette": {"accent": "#18497a", "muted": "#5c4a2e", "danger": "#9c1414", "success": "#2a5f1a", "warning": "#8a4a00"}
+}

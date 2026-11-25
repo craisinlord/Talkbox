@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "requires": ["minecraft:textures/block/chiseled_resin_bricks.png", "minecraft:textures/block/open_eyeblossom.png"],
+  "box": {
+    "slice": 6,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/pale_oak_log.png", "inset": 6, "tint": "#adadad"},
+      {"type": "edges", "texture": "minecraft:textures/block/pale_moss_block.png", "region": [0, 0, 6, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_6.png", "texture_size": 19, "slice": 9},
+      {"type": "edges", "color": "#1f2220", "size": 1},
+      {"type": "corners", "color": "#3a1206", "size": 9, "inset": -1},
+      {"type": "corners", "texture": "minecraft:textures/block/chiseled_resin_bricks.png", "region": [4, 4, 7, 7]},
+      {"type": "corners", "texture": "talkbox:textures/gui/theme/shade/cap_7.png", "texture_size": 7, "inset": 0}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/pale_oak_log.png", "inset": 2, "tint": "#adadad"},
+      {"type": "edges", "texture": "minecraft:textures/block/pale_moss_block.png", "region": [0, 0, 3, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#1f2220", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 48,
+    "layers": [
+      {"type": "picture", "texture": "minecraft:textures/block/pale_hanging_moss.png", "anchor": "top_right", "position": [7, 5]},
+      {"type": "picture", "texture": "minecraft:textures/block/pale_hanging_moss.png", "anchor": "top_right", "position": [22, 5]},
+      {"type": "picture", "texture": "minecraft:textures/block/open_eyeblossom.png", "anchor": "bottom_right", "position": [9, 6]}
+    ]
+  },
+  "padding": [13, 11],
+  "name_color": "#ffb070",
+  "choice_colors": {"normal": "#f8ead2", "hover": "#ffb070", "locked": "#cdb69a", "dimmed": "#dcc6a8"},
+  "palette": {"accent": "#ff9a4a"}
+}

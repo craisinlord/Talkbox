@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "requires": ["minecraft:textures/block/copper_bulb_lit.png", "minecraft:textures/block/tuff_bricks.png"],
+  "box": {
+    "slice": 6,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/tuff_bricks.png", "inset": 6, "tint": "#949494"},
+      {"type": "edges", "texture": "minecraft:textures/block/cut_copper.png", "size": 6, "turn": false},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_6.png", "texture_size": 19, "slice": 9},
+      {"type": "edges", "color": "#3a1f17", "size": 1},
+      {"type": "corners", "color": "#3a1f17", "size": 10, "inset": -1},
+      {"type": "corners", "texture": "minecraft:textures/block/copper_bulb_lit.png", "region": [4, 4, 8, 8]},
+      {"type": "corners", "texture": "talkbox:textures/gui/theme/shade/cap_8.png", "texture_size": 8, "inset": 0}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/tuff_bricks.png", "inset": 2, "tint": "#949494"},
+      {"type": "edges", "texture": "minecraft:textures/block/cut_copper.png", "size": 3, "turn": false},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#3a1f17", "size": 1}
+    ]
+  },
+  "padding": [13, 11],
+  "name_color": "#ffc09a",
+  "choice_colors": {"normal": "#f8ead2", "hover": "#ffc09a", "locked": "#cdb69a", "dimmed": "#dcc6a8"},
+  "palette": {"accent": "#8fe8c8"}
+}

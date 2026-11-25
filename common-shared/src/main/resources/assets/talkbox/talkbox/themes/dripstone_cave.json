@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "box": {
+    "slice": 5,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/dripstone_block.png", "inset": 5, "tint": "#8a8a8a"},
+      {"type": "edges", "texture": "minecraft:textures/block/dripstone_block.png", "region": [0, 0, 5, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_5.png", "texture_size": 17, "slice": 8},
+      {"type": "edges", "color": "#271f1c", "size": 1}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/dripstone_block.png", "inset": 2, "tint": "#8a8a8a"},
+      {"type": "edges", "texture": "minecraft:textures/block/dripstone_block.png", "region": [0, 0, 3, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#271f1c", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 46,
+    "layers": [
+      {"type": "picture", "texture": "minecraft:textures/block/pointed_dripstone_down_frustum.png", "anchor": "top_right", "position": [8, 5]},
+      {"type": "picture", "texture": "minecraft:textures/block/pointed_dripstone_down_tip.png", "anchor": "top_right", "position": [8, 21]},
+      {"type": "picture", "texture": "minecraft:textures/block/pointed_dripstone_down_tip.png", "anchor": "top_right", "position": [22, 5]},
+      {"type": "picture", "texture": "minecraft:textures/block/pointed_dripstone_up_tip.png", "anchor": "bottom_right", "position": [24, 5]}
+    ]
+  },
+  "padding": [12, 10]
+}

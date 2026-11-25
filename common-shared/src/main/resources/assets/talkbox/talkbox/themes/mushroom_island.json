@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene_dark",
+  "box": {
+    "slice": 7,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/mushroom_stem.png", "inset": 7},
+      {"type": "edges", "texture": "minecraft:textures/block/red_mushroom_block.png", "region": [0, 0, 7, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_7.png", "texture_size": 21, "slice": 10},
+      {"type": "edges", "color": "#3c0c0a", "size": 1}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/mushroom_stem.png", "inset": 2},
+      {"type": "edges", "texture": "minecraft:textures/block/red_mushroom_block.png", "region": [0, 0, 3, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#3c0c0a", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 0,
+    "layers": [
+      {"type": "picture", "texture": "minecraft:textures/block/red_mushroom.png", "position": [90, -15]},
+      {"type": "picture", "texture": "minecraft:textures/block/brown_mushroom.png", "position": [105, -15]},
+      {"type": "picture", "texture": "minecraft:textures/block/red_mushroom.png", "position": [120, -15]}
+    ]
+  },
+  "padding": [14, 12]
+}

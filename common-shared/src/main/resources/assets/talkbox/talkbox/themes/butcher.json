@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "textures": {"item_1": "minecraft:textures/item/porkchop.png", "item_2": "minecraft:textures/item/beef.png"},
+  "box": {
+    "slice": [6, 12, 6, 6],
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/smoker_bottom.png", "inset": 6, "tint": "#757575", "region": [3, 3, 10, 10]},
+      {"type": "edges", "texture": "minecraft:textures/block/spruce_log.png", "region": [4, 0, 6, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_6.png", "texture_size": 19, "slice": 9},
+      {"type": "edges", "color": "#150c04", "size": 1},
+      {"type": "fill", "texture": "minecraft:textures/block/red_wool.png", "side": "top", "size": 7, "region": [0, 0, 16, 7]},
+      {"type": "fill", "texture": "talkbox:textures/gui/theme/awning.png", "texture_size": [16, 12], "side": "top", "size": 12},
+      {"type": "edges", "color": "#1e100c", "size": 1}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/smoker_bottom.png", "inset": 2, "tint": "#757575", "region": [3, 3, 10, 10]},
+      {"type": "edges", "texture": "minecraft:textures/block/spruce_log.png", "region": [4, 0, 3, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#150c04", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 70,
+    "layers": [
+      {"type": "picture", "texture": "talkbox:textures/gui/theme/glow/corner.png", "anchor": "bottom_right", "position": [6, 6], "texture_size": [96, 42], "tint": "#70ff821e"},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 16, 16], "anchor": "bottom_right", "position": [8, 6], "tint": "#0e0c0c"},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 16, 16], "anchor": "bottom_right", "position": [8, 8], "tint": "#0e0c0c"},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 16, 16], "anchor": "bottom_right", "position": [10, 6], "tint": "#0e0c0c"},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 16, 16], "anchor": "bottom_right", "position": [10, 8], "tint": "#0e0c0c"},
+      {"type": "picture", "texture": "minecraft:textures/block/smoker_front_on.png", "anchor": "bottom_right", "position": [9, 7], "frames": true},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 2, 9], "anchor": "top_right", "position": [37, 9], "tint": "#3c3c46"},
+      {"type": "picture", "texture": "#item_1", "anchor": "top_right", "position": [31, 17], "shadow": true},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 2, 9], "anchor": "top_right", "position": [56, 9], "tint": "#3c3c46"},
+      {"type": "picture", "texture": "#item_2", "anchor": "top_right", "position": [50, 17], "shadow": true}
+    ]
+  },
+  "padding": [13, 16],
+  "palette": {"accent": "#ffd08a"}
+}

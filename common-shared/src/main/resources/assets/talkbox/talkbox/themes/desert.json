@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene_dark",
+  "box": {
+    "slice": 6,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/sandstone_top.png", "inset": 6},
+      {"type": "edges", "texture": "minecraft:textures/block/cut_sandstone.png", "size": 6, "turn": false},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_6.png", "texture_size": 19, "slice": 9},
+      {"type": "edges", "color": "#423e2e", "size": 1},
+      {"type": "corners", "color": "#423e2e", "size": 10, "inset": -1},
+      {"type": "corners", "texture": "minecraft:textures/block/chiseled_sandstone.png", "region": [4, 4, 8, 8]},
+      {"type": "corners", "texture": "talkbox:textures/gui/theme/shade/cap_8.png", "texture_size": 8, "inset": 0}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/sandstone_top.png", "inset": 2},
+      {"type": "edges", "texture": "minecraft:textures/block/cut_sandstone.png", "size": 3, "turn": false},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#423e2e", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 50,
+    "layers": [
+      {"type": "picture", "texture": "minecraft:textures/block/cactus_side.png", "region": [1, 0, 14, 16], "anchor": "bottom_right", "position": [10, 6]},
+      {"type": "picture", "texture": "minecraft:textures/block/dead_bush.png", "anchor": "bottom_right", "position": [26, 6]}
+    ]
+  },
+  "padding": [13, 11]
+}

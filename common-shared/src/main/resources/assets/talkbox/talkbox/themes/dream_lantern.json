@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/lantern",
+  "textures": {"lantern": "minecraft:textures/block/lantern.png", "glass": "talkbox:textures/gui/theme/dream_lantern/glass.png"},
+  "box": {
+    "slice": 5,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/polished_blackstone_bricks.png", "inset": 2, "tint": "#9e9e9e"},
+      {"type": "fill", "color": "#5a000000", "inset": 4, "side": "top", "size": 2},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/lantern/glow.png", "texture_size": [128, 256], "slice": [52, 0, 52, 0], "inset": 4, "tint": "glow"},
+      {"type": "edges", "texture": "minecraft:textures/block/lantern.png", "region": [0, 9, 4, 6], "texture_size": 16, "frames": true},
+      {"type": "fill", "color": "#28ffffff", "inset": 1, "side": "top", "size": 1},
+      {"type": "fill", "color": "#3c000000", "inset": 1, "side": "bottom", "size": 1},
+      {"type": "edges", "color": "#12141a", "size": 1},
+      {"type": "edges", "color": "#96000000", "size": 1, "inset": 4},
+      {"type": "corners", "color": "#12141a", "size": 8, "inset": -1},
+      {"type": "corners", "texture": "minecraft:textures/block/lantern.png", "region": [0, 9, 6, 6], "texture_size": 16, "frames": true},
+      {"type": "corners", "texture": "#glass", "texture_size": [4, 5], "region": [0, 0, 4, 4], "inset": 1}
+    ]
+  },
+  "continue_indicator": {
+    "layers": [
+      {"type": "picture", "texture": "#lantern", "region": [1, 0, 4, 2], "position": [2, -1], "texture_size": 16, "frames": true},
+      {"type": "picture", "texture": "#lantern", "region": [0, 9, 6, 6], "position": [1, 1], "texture_size": 16, "frames": true},
+      {"type": "picture", "texture": "#lantern", "region": [0, 9, 6, 1], "position": [1, 7], "texture_size": 16, "frames": true},
+      {"type": "picture", "texture": "#glass", "texture_size": [4, 5], "position": [2, 2]}
+    ]
+  },
+  "text_color": "#f1ecff",
+  "name_color": "#c9bcff",
+  "choice_colors": {"normal": "#e2dcf4", "hover": "#c9bcff", "locked": "#85879a", "dimmed": "#aaa8b4"},
+  "palette": {"accent": "#b8a9ff", "glow": "#a092ff", "haze": "#30a092ff"}
+}

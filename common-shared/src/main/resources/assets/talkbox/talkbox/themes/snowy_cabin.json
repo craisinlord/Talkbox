@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "box": {
+    "slice": [7, 11, 7, 7],
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/spruce_planks.png", "inset": 7, "tint": "#adadad"},
+      {"type": "edges", "texture": "minecraft:textures/block/spruce_log.png", "region": [4, 0, 7, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_7.png", "texture_size": 21, "slice": 10},
+      {"type": "edges", "color": "#150c04", "size": 1},
+      {"type": "corners", "color": "#1e1208", "size": 10, "inset": -1},
+      {"type": "corners", "texture": "minecraft:textures/block/spruce_log_top.png", "region": [4, 4, 8, 8]},
+      {"type": "corners", "texture": "talkbox:textures/gui/theme/shade/cap_8.png", "texture_size": 8, "inset": 0},
+      {"type": "fill", "texture": "minecraft:textures/block/snow.png", "region": [0, 0, 16, 5], "side": "top", "size": 5, "inset": -2},
+      {"type": "fill", "texture": "talkbox:textures/gui/theme/snow_fringe.png", "texture_size": [16, 9], "side": "top", "size": 9, "inset": -2},
+      {"type": "fill", "texture": "talkbox:textures/gui/theme/icicles.png", "texture_size": [64, 14], "side": "top", "size": 14, "inset": -2}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/spruce_planks.png", "inset": 2, "tint": "#adadad"},
+      {"type": "edges", "texture": "minecraft:textures/block/spruce_log.png", "region": [4, 0, 3, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#150c04", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 26,
+    "layers": [
+      {"type": "picture", "texture": "minecraft:textures/block/spruce_sapling.png", "position": [90, -17]},
+      {"type": "picture", "texture": "minecraft:textures/block/spruce_sapling.png", "position": [104, -17]},
+      {"type": "picture", "texture": "talkbox:textures/gui/theme/glow/top.png", "anchor": "top_right", "position": [7, 7], "texture_size": [56, 40], "tint": "#60ffb450"},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 2, 8], "anchor": "top_right", "position": [22, 7], "tint": "#3c3e4a"},
+      {"type": "picture", "texture": "minecraft:textures/block/lantern.png", "region": [1, 0, 4, 2], "anchor": "top_right", "position": [21, 15], "frames": true},
+      {"type": "picture", "texture": "minecraft:textures/block/lantern.png", "region": [0, 2, 6, 7], "anchor": "top_right", "position": [20, 17], "frames": true}
+    ]
+  },
+  "padding": [14, 14]
+}

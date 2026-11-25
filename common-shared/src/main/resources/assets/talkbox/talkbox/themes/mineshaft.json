@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "box": {
+    "slice": 5,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/deepslate.png", "inset": 5, "tint": "#adadad"},
+      {"type": "edges", "texture": "minecraft:textures/block/stripped_oak_log.png", "region": [5, 0, 5, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_5.png", "texture_size": 17, "slice": 8},
+      {"type": "edges", "color": "#352814", "size": 1},
+      {"type": "corners", "color": "#352814", "size": 9, "inset": -1},
+      {"type": "corners", "texture": "minecraft:textures/block/oak_log_top.png", "region": [4, 4, 7, 7]},
+      {"type": "corners", "texture": "talkbox:textures/gui/theme/shade/cap_7.png", "texture_size": 7, "inset": 0}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/deepslate.png", "inset": 2, "tint": "#adadad"},
+      {"type": "edges", "texture": "minecraft:textures/block/stripped_oak_log.png", "region": [5, 0, 3, 16]},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#352814", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 24,
+    "layers": [
+      {"type": "picture", "texture": "minecraft:textures/block/cobweb.png", "anchor": "top_right", "position": [3, 3]},
+      {"type": "picture", "texture": "minecraft:textures/block/torch.png", "anchor": "bottom_right", "position": [8, 6]}
+    ]
+  },
+  "padding": [12, 10]
+}

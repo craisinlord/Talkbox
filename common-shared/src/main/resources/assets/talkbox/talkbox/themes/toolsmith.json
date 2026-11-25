@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "parent": "talkbox:base/scene",
+  "textures": {"item_1": "minecraft:textures/item/iron_pickaxe.png", "item_2": "minecraft:textures/item/iron_shovel.png"},
+  "box": {
+    "slice": 7,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/dark_oak_planks.png", "inset": 7, "tint": "#ff9e8a"},
+      {"type": "fill", "color": "#46600800", "inset": 7},
+      {"type": "edges", "texture": "minecraft:textures/block/smithing_table_top.png", "size": 7, "turn": false},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/shade/frame_7.png", "texture_size": 21, "slice": 10},
+      {"type": "edges", "color": "#12141a", "size": 1},
+      {"type": "corners", "color": "#141418", "size": 8, "inset": -1},
+      {"type": "corners", "texture": "minecraft:textures/block/iron_block.png", "region": [5, 5, 6, 6], "tint": "#cccccc"},
+      {"type": "corners", "texture": "talkbox:textures/gui/theme/shade/cap_6.png", "texture_size": 6, "inset": 0},
+      {"type": "corners", "texture": "talkbox:textures/gui/theme/shade/rivet.png", "texture_size": 6}
+    ]
+  },
+  "name_plate": {
+    "slice": 4,
+    "layers": [
+      {"type": "fill", "texture": "minecraft:textures/block/dark_oak_planks.png", "inset": 2, "tint": "#ff9e8a"},
+      {"type": "edges", "texture": "minecraft:textures/block/smithing_table_top.png", "size": 3, "turn": false},
+      {"type": "nine_slice", "texture": "talkbox:textures/gui/theme/wood/plate.png", "texture_size": 9, "slice": 4},
+      {"type": "edges", "color": "#12141a", "size": 1}
+    ]
+  },
+  "decoration": {
+    "room": 76,
+    "layers": [
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 16, 8], "anchor": "bottom_right", "position": [12, 15], "tint": "#121214"},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 1, 6], "anchor": "bottom_right", "position": [11, 16], "tint": "#121214"},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 1, 6], "anchor": "bottom_right", "position": [28, 16], "tint": "#121214"},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 10, 7], "anchor": "bottom_right", "position": [15, 10], "tint": "#121214"},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 12, 3], "anchor": "bottom_right", "position": [14, 9], "tint": "#121214"},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 16, 5], "anchor": "bottom_right", "position": [12, 6], "tint": "#121214"},
+      {"type": "picture", "texture": "minecraft:textures/block/anvil.png", "region": [0, 0, 16, 6], "anchor": "bottom_right", "position": [12, 16]},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 16, 1], "anchor": "bottom_right", "position": [12, 21], "tint": "#46ffffff"},
+      {"type": "picture", "texture": "minecraft:textures/block/anvil.png", "region": [0, 6, 8, 5], "anchor": "bottom_right", "position": [16, 11]},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 8, 1], "anchor": "bottom_right", "position": [16, 15], "tint": "#46ffffff"},
+      {"type": "picture", "texture": "minecraft:textures/block/anvil.png", "region": [0, 11, 10, 1], "anchor": "bottom_right", "position": [15, 10]},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 10, 1], "anchor": "bottom_right", "position": [15, 10], "tint": "#46ffffff"},
+      {"type": "picture", "texture": "minecraft:textures/block/anvil.png", "region": [0, 12, 14, 3], "anchor": "bottom_right", "position": [13, 7]},
+      {"type": "picture", "texture": "talkbox:textures/gui/white.png", "region": [0, 0, 14, 1], "anchor": "bottom_right", "position": [13, 9], "tint": "#46ffffff"},
+      {"type": "picture", "texture": "#item_1", "anchor": "bottom_right", "position": [34, 9], "shadow": true},
+      {"type": "picture", "texture": "#item_2", "anchor": "bottom_right", "position": [52, 9], "shadow": true}
+    ]
+  },
+  "padding": [14, 12]
+}
