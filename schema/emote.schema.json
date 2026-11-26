@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Talkbox emote",
+  "description": "An icon over an NPC's head, in a resource pack: assets/<namespace>/talkbox/emotes/<path>.json.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "format": {
+      "description": "File format version, required.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1
+    },
+    "glyph": {
+      "description": "Up to 8 characters of text.",
+      "type": "string",
+      "pattern": "^\\s*\\S(.{0,6}\\S)?\\s*$"
+    },
+    "color": {
+      "description": "Color of the glyph. Default white.",
+      "$ref": "style.schema.json#/$defs/color"
+    },
+    "texture": {
+      "description": "Picture instead of a glyph, like mypack:textures/emote/gift.png.",
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "size": {
+      "description": "Height in text pixels, or [width, height]. Default 9, the height of a line.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/length"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/length"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      ]
+    },
+    "frames": {
+      "description": "Animation frames, stacked from top to bottom in the texture.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64,
+      "default": 1
+    },
+    "frame_time": {
+      "description": "Seconds per frame.",
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 30,
+      "default": 0.1
+    },
+    "loop": {
+      "description": "Play the frames again and again. false stays on the last one.",
+      "type": "boolean",
+      "default": true
+    },
+    "duration": {
+      "description": "Seconds, when the tag or action names none.",
+      "type": "number",
+      "minimum": 0.05,
+      "maximum": 30,
+      "default": 2.5
+    },
+    "bubble": {
+      "description": "Draw the theme's box behind it.",
+      "type": "boolean",
+      "default": true
+    },
+    "sound": {
+      "description": "Sound at the NPC when the emote appears.",
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "sound": {
+              "$ref": "common.schema.json#/$defs/id"
+            },
+            "volume": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 4,
+              "default": 1
+            },
+            "pitch": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 2,
+              "default": 1
+            }
+          },
+          "required": [
+            "sound"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "required": [
+    "format"
+  ],
+  "anyOf": [
+    {
+      "required": [
+        "glyph"
+      ]
+    },
+    {
+      "required": [
+        "texture"
+      ]
+    }
+  ],
+  "not": {
+    "required": [
+      "glyph",
+      "texture"
+    ]
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "length": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 64
+    }
+  }
+}
