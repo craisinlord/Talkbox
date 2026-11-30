@@ -1,0 +1,6 @@
+Talkbox
+Copyright (c) 2026 CraisinLord
+All Rights Reserved.
+
+Talkbox is not an official Minecraft product. It is not approved by or
+associated with Mojang or Microsoft.
