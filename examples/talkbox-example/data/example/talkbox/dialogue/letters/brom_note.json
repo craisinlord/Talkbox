@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../../../../../schema/dialogue.schema.json",
+  "format": 1,
+  "speaker": "example:brom",
+  "entries": [{ "goto": "note" }],
+  "nodes": {
+    "note": {
+      "lines": [
+        { "id": "scrawl", "text": "[i]The note is covered in soot.[/i]" },
+        { "id": "body", "text": "If you find my hammer by the river, bring it back. There's iron in it for you." }
+      ]
+    }
+  }
+}

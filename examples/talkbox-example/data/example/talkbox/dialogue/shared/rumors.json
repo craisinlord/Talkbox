@@ -1,0 +1,48 @@
+{
+  "$schema": "../../../../../../../schema/dialogue.schema.json",
+  "format": 1,
+  "entries": [
+    {
+      "id": "bridge",
+      "when": { "not": { "type": "talkbox:flag", "flag": "global.bridge_repaired" } },
+      "priority": 5,
+      "goto": "bridge"
+    },
+    { "id": "any", "goto": "pick" }
+  ],
+  "nodes": {
+    "pick": {
+      "mode": "shuffle",
+      "lines": [
+        {
+          "id": "wolves",
+          "translate": "dialogue.example.rumors.wolves",
+          "fallback": "They say wolves have been seen near the old mill.",
+          "weight": 2
+        },
+        {
+          "id": "merchant",
+          "translate": "dialogue.example.rumors.merchant",
+          "fallback": "A merchant from the east is due any day now."
+        },
+        {
+          "id": "night",
+          "translate": "dialogue.example.rumors.night",
+          "fallback": "[i]Something[/i] moves in the forest at night.",
+          "if": { "type": "talkbox:flag", "flag": "player.hammer_quest" }
+        }
+      ],
+      "then": "@return"
+    },
+    "bridge": {
+      "lines": [
+        {
+          "id": "bridge_out",
+          "translate": "dialogue.example.rumors.bridge",
+          "fallback": "The east bridge is still out. Nobody's fixing it."
+        }
+      ],
+      "then": "@return"
+    }
+  }
+}

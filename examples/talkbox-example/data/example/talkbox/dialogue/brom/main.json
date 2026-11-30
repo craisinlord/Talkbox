@@ -1,0 +1,216 @@
+{
+  "$schema": "../../../../../../../schema/dialogue.schema.json",
+  "format": 1,
+  "speaker": "example:brom",
+  "cast": ["example:pip"],
+  "entries": [
+    { "id": "intro", "when": "talkbox:first_meeting", "priority": 5, "goto": "intro" },
+    {
+      "id": "diamonds",
+      "when": { "type": "talkbox:has_item", "item": "minecraft:diamond", "count": 3 },
+      "priority": 10,
+      "goto": "diamonds_spotted"
+    },
+    { "id": "greeting", "goto": "greeting" }
+  ],
+  "nodes": {
+    "intro": {
+      "lines": [
+        { "id": "hello", "text": "Well now. [shake]Another[/shake] adventurer." },
+        { "id": "name", "text": "[speed=0.5]Name's Brom.[/speed][pause=0.4/] I fix what you break.", "mood": "smug" }
+      ],
+      "actions": [{ "type": "talkbox:set_flag", "flag": "player.met_brom" }],
+      "then": "flyover"
+    },
+    "flyover": {
+      "type": "call",
+      "dialogue": "example:brom/main",
+      "node": "play_flyover",
+      "then": "apprentice"
+    },
+    "play_flyover": { "type": "jump", "goto": "@sequence:example:intro_flyover" },
+    "greeting": {
+      "mode": "cycle",
+      "lines": [
+        { "id": "back", "text": "Back again?" },
+        { "id": "busy", "text": "Make it quick,[gesture=beckon/] the forge is hot." },
+        { "id": "you", "text": "Ah, it's [player/].[gesture=wave/] What do you need?" }
+      ],
+      "then": "menu"
+    },
+    "diamonds_spotted": {
+      "lines": [{ "id": "eyes", "text": "Is that... [color=#55ffff]diamonds[/color] I see in your pack?" }],
+      "then": "menu"
+    },
+    "menu": {
+      "type": "choice",
+      "prompt": "What'll it be?",
+      "choices": [
+        { "id": "wares", "text": "Show me your wares.", "goto": "@trade:example:brom_smithing" },
+        {
+          "id": "work",
+          "text": "Got any work?",
+          "if": { "not": { "type": "talkbox:flag", "flag": "player.hammer_returned" } },
+          "goto": "work"
+        },
+        {
+          "id": "give_diamonds",
+          "text": "\\[Give 3 diamonds\\]",
+          "if": { "type": "talkbox:has_item", "item": "minecraft:diamond", "count": 3 },
+          "show_locked": true,
+          "locked_hint": "Requires 3 Diamonds",
+          "goto": "hand_in"
+        },
+        { "id": "rumors", "text": "Heard any rumors?", "goto": "rumors", "dim_when_taken": false },
+        { "id": "apprentice", "text": "Who's the kid?", "goto": "apprentice", "once": true },
+        { "id": "fancy", "text": "Say something fancy.", "goto": "showcase" },
+        {
+          "id": "river",
+          "text": "Show me where you lost the hammer.",
+          "if": [
+            { "type": "talkbox:flag", "flag": "player.hammer_quest" },
+            { "not": { "type": "talkbox:flag", "flag": "player.hammer_found" } }
+          ],
+          "goto": "lead_river"
+        },
+        { "id": "gift", "text": "I brought you something.", "if": { "not": { "type": "talkbox:gifted_today" } }, "goto": "gift" },
+        { "id": "bye", "text": "Bye.", "goto": "@end", "dim_when_taken": false }
+      ]
+    },
+    "work": {
+      "type": "branch",
+      "branches": [
+        { "if": { "type": "talkbox:flag", "flag": "player.hammer_found" }, "goto": "work_done" },
+        { "if": { "type": "talkbox:flag", "flag": "player.hammer_quest" }, "goto": "work_waiting" }
+      ],
+      "else": "work_offer"
+    },
+    "work_offer": {
+      "lines": [
+        { "id": "lost", "text": "Lost my good hammer down by the river. Bring it back and I'll make it worth your while." }
+      ],
+      "actions": [{ "type": "talkbox:set_flag", "flag": "player.hammer_quest" }],
+      "then": "menu"
+    },
+    "work_waiting": {
+      "lines": [{ "id": "still", "text": "Still no hammer? The river won't search itself." }],
+      "then": "menu"
+    },
+    "work_done": {
+      "lines": [
+        { "id": "thanks", "text": "My hammer! [wave]Wonderful![/wave] Here, take this." },
+        { "id": "bridge", "text": "Now I can finally mend that east bridge. Give me an hour." }
+      ],
+      "then": "reward"
+    },
+    "reward": {
+      "type": "action",
+      "actions": [
+        { "type": "talkbox:give_item", "item": "minecraft:iron_sword", "count": 1 },
+        { "type": "talkbox:set_flag", "flag": "player.hammer_returned" },
+        { "type": "talkbox:set_flag", "flag": "global.bridge_repaired" }
+      ],
+      "then": "menu"
+    },
+    "hand_in": {
+      "type": "hand_in",
+      "prompt": "Hand over three diamonds?",
+      "item": "minecraft:diamond",
+      "count": 3,
+      "consume": true,
+      "on_success": "diamonds_thanks",
+      "on_cancel": "menu"
+    },
+    "diamonds_thanks": {
+      "lines": [{ "id": "deal", "text": "[b]Now[/b] we're talking. I'll forge you something special." }],
+      "actions": [{ "type": "talkbox:give_item", "item": "minecraft:diamond_sword", "count": 1 }],
+      "then": "menu"
+    },
+    "rumors": {
+      "type": "call",
+      "dialogue": "example:shared/rumors",
+      "then": "menu"
+    },
+    "apprentice": {
+      "lines": [
+        { "id": "pip_intro", "text": "That's Pip. Clumsy, but he's got the hands for it." },
+        { "id": "pip_reply", "speaker": "example:pip", "text": "I [i]heard[/i] that!", "mood": "annoyed" },
+        { "id": "brom_reply", "text": "You were meant to.", "mood": "smug" },
+        { "id": "you_pip", "speaker": "talkbox:player", "text": "Don't mind him, Pip." },
+        { "id": "pip_sulk", "speaker": "example:pip", "text": "[small]One day I'll make a better sword than you.[/small]" }
+      ],
+      "then": "menu"
+    },
+    "showcase": {
+      "lines": [
+        {
+          "id": "fancy",
+          "text": "[wave a=2 s=1]Steel[/wave] sings, [shake]fire[/shake] roars, and [gradient=#ff8800,#ffee00]gold[/gradient] gleams.[pause=short/] [rainbow]Magic[/rainbow]? [color=red]Bah.[/color]"
+        }
+      ],
+      "then": "menu"
+    },
+    "gift": {
+      "type": "gift",
+      "on_loved": "gift_loved",
+      "on_liked": "gift_liked",
+      "on_neutral": "gift_neutral",
+      "on_disliked": "gift_disliked",
+      "on_hated": "gift_disliked",
+      "on_refused": "gift_refused",
+      "on_empty": "gift_empty",
+      "on_limit": "gift_limit",
+      "then": "menu"
+    },
+    "gift_loved": {
+      "lines": [
+        { "id": "loved", "text": "For me? [wave]Now that's a gift![/wave]" },
+        { "id": "loved_close", "if": { "type": "talkbox:affinity_tier", "tier": "close_friend" }, "text": "You know me too well, [player/]." },
+        { "id": "loved_standing", "text": "[small]Where you stand with me? [affinity_tier/].[/small]" }
+      ],
+      "then": "menu"
+    },
+    "gift_liked": {
+      "lines": [{ "id": "liked", "text": "Useful. I'll put it to work. [small]([affinity_tier/], [affinity/])[/small]" }],
+      "then": "menu"
+    },
+    "gift_neutral": {
+      "lines": [{ "id": "neutral", "text": "Er... thanks, I suppose." }],
+      "then": "menu"
+    },
+    "gift_disliked": {
+      "lines": [{ "id": "disliked", "text": "[shake]What[/shake] am I supposed to do with this?" }],
+      "then": "menu"
+    },
+    "gift_refused": {
+      "lines": [{ "id": "refused", "text": "That's one of my own axes. Keep it, I've got plenty." }],
+      "then": "menu"
+    },
+    "gift_empty": {
+      "lines": [{ "id": "empty", "text": "Your hands are empty. Hold the gift in your main hand." }],
+      "then": "menu"
+    },
+    "gift_limit": {
+      "lines": [{ "id": "limit", "text": "One gift a day is plenty. Come back tomorrow." }],
+      "then": "menu"
+    },
+    "lead_river": {
+      "lines": [{ "id": "follow", "text": "Fine, follow me. Keep up!" }],
+      "actions": [
+        {
+          "type": "talkbox:lead",
+          "to": { "relative_to": "npc", "offset": [12, 0, 6] },
+          "wait_distance": 8,
+          "resume_distance": 4,
+          "give_up": 300,
+          "on_arrive": {
+            "start": "@dialogue:example:brom/river",
+            "actions": [{ "type": "talkbox:set_flag", "flag": "player.saw_river" }]
+          },
+          "then": "home"
+        }
+      ],
+      "then": "@end"
+    }
+  }
+}

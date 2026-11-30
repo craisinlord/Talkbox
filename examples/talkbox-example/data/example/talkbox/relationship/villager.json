@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../../../../schema/relationship.schema.json",
+  "format": 1,
+  "min": -100,
+  "max": 100,
+  "start": 0,
+  "tiers": [
+    { "id": "hostile", "name": "Hostile", "from": -100 },
+    { "id": "unfriendly", "name": "Unfriendly", "from": -40 },
+    { "id": "stranger", "name": "Stranger", "from": -10 },
+    { "id": "acquaintance", "name": "Acquaintance", "from": 10 },
+    { "id": "friend", "name": { "translate": "example.tier.friend", "fallback": "Friend" }, "from": 30 },
+    { "id": "close_friend", "name": "Close Friend", "from": 60 },
+    { "id": "confidant", "name": "Confidant", "from": 90 }
+  ],
+  "gifts": { "per_day": 1, "per_week": 0, "values": { "loved": 12, "liked": 6, "neutral": 1, "disliked": -5, "hated": -10 } },
+  "notify": "tier",
+  "journal": true
+}

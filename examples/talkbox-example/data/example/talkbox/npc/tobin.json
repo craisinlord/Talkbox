@@ -1,0 +1,9 @@
+{
+  "$schema": "../../../../../../schema/npc.schema.json",
+  "format": 1,
+  "name": "Tobin",
+  "title": "Fletcher",
+  "speaker": "example:tobin",
+  "dialogue": "example:tobin/main",
+  "appearance": { "equipment": { "mainhand": "minecraft:bow" } }
+}

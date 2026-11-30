@@ -1,0 +1,18 @@
+{
+  "parent": "example:heard_about_hammer",
+  "display": {
+    "icon": {
+      "item": "minecraft:smithing_table"
+    },
+    "title": "Good as New",
+    "description": "Bring Brom his hammer back"
+  },
+  "criteria": {
+    "returned": {
+      "trigger": "talkbox:flag_set",
+      "conditions": {
+        "flag": "player.hammer_returned"
+      }
+    }
+  }
+}

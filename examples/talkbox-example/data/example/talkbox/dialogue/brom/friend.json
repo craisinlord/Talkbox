@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../../../../../schema/dialogue.schema.json",
+  "format": 1,
+  "speaker": "example:brom",
+  "entries": [{ "goto": "friend" }],
+  "nodes": {
+    "friend": {
+      "lines": [
+        { "id": "noticed", "text": "Oi, [player/]. You've been decent to me. [pause=0.3/]More than decent." },
+        { "id": "discount", "text": "Friends get a [color=#55ff55]better price[/color] at my anvil. Don't tell Pip." }
+      ]
+    }
+  }
+}

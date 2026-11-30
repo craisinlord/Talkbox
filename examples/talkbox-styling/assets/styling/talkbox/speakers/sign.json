@@ -1,0 +1,7 @@
+{
+  "$schema": "../../../../../../schema/speaker.schema.json",
+  "format": 1,
+  "display_name": "Old Sign",
+  "theme": "styling:ember",
+  "font": "minecraft:uniform"
+}

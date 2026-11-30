@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../../../../schema/trade.schema.json",
+  "format": 1,
+  "title": "Mira's Bakery",
+  "offers": [
+    {
+      "key": "bread",
+      "costs": [{ "item": "minecraft:emerald", "count": 1 }],
+      "results": [{ "item": "minecraft:bread", "count": 6 }]
+    },
+    {
+      "key": "cookies",
+      "costs": [{ "item": "minecraft:emerald", "count": 1 }],
+      "results": [{ "item": "minecraft:cookie", "count": 12 }]
+    }
+  ]
+}

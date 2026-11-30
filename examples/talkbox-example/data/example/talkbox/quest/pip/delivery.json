@@ -1,0 +1,36 @@
+{
+  "$schema": "../../../../../../../schema/quest.schema.json",
+  "format": 1,
+  "title": "Bread for Brom",
+  "description": "Pip baked bread for Brom. Bring it to the forge while it's still warm.",
+  "category": "errands",
+  "icon": "bread",
+  "giver": "example:pip",
+  "time_limit": "5m",
+  "on_fail": [{ "type": "talkbox:set_flag", "flag": "player.bread_went_cold" }],
+  "auto_complete": true,
+  "stages": [
+    {
+      "key": "deliver",
+      "journal": "Take the warm bread to Brom at the forge before it goes cold.",
+      "objectives": [
+        {
+          "key": "brom",
+          "type": "talk_to",
+          "npc": "example:brom",
+          "label": "Bring the bread to Brom",
+          "waypoint": { "npc": "example:brom", "label": "Brom" }
+        },
+        {
+          "key": "poppies",
+          "type": "collect",
+          "item": "poppy",
+          "count": 3,
+          "label": "Pick 3 poppies for Brom's table",
+          "bonus": [{ "type": "talkbox:give_item", "item": "minecraft:emerald", "count": 2 }]
+        }
+      ]
+    }
+  ],
+  "rewards": [{ "type": "talkbox:give_item", "item": "minecraft:cookie", "count": 4 }]
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../../../../schema/trade.schema.json",
+  "format": 1,
+  "title": "Tobin's Fletching",
+  "offers": [
+    {
+      "key": "arrows",
+      "costs": [{ "item": "minecraft:emerald", "count": 1 }],
+      "results": [{ "item": "minecraft:arrow", "count": 16 }]
+    },
+    {
+      "key": "bow",
+      "costs": [{ "item": "minecraft:emerald", "count": 1 }],
+      "results": [{ "item": "minecraft:bow", "count": 1 }]
+    }
+  ]
+}

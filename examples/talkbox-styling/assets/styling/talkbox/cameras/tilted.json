@@ -1,0 +1,9 @@
+{
+  "$schema": "../../../../../../schema/camera.schema.json",
+  "format": 1,
+  "base": "face",
+  "zoom": 1.2,
+  "roll": 8,
+  "duration": 0.8,
+  "ease": "smooth"
+}

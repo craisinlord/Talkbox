@@ -1,0 +1,8 @@
+{
+  "$schema": "../../../../../../schema/emote.schema.json",
+  "format": 1,
+  "texture": "minecraft:textures/item/lantern.png",
+  "size": 16,
+  "duration": 3,
+  "sound": { "sound": "minecraft:block.lantern.place", "volume": 0.6 }
+}

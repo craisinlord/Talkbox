@@ -1,0 +1,7 @@
+{
+  "$schema": "../../../../../../schema/speaker.schema.json",
+  "format": 1,
+  "display_name": "Mira",
+  "name_color": "#ffc98a",
+  "voice": { "sound": "minecraft:block.note_block.bit", "pitch": 1.2, "variance": 0.1, "min_interval_ms": 60, "volume": 0.45 }
+}

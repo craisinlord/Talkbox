@@ -1,0 +1,18 @@
+{
+  "parent": "example:met_brom",
+  "display": {
+    "icon": {
+      "id": "minecraft:bread"
+    },
+    "title": "Still Warm",
+    "description": "Deliver Pip's bread in time"
+  },
+  "criteria": {
+    "delivered": {
+      "trigger": "talkbox:quest_completed",
+      "conditions": {
+        "quest": "example:pip/delivery"
+      }
+    }
+  }
+}

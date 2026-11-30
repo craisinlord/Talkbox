@@ -1,0 +1,62 @@
+{
+  "$schema": "../../../../../../schema/sequence.schema.json",
+  "format": 1,
+  "skippable": true,
+  "lock_player": true,
+  "hide_hud": true,
+  "letterbox": { "size": 0.12 },
+  "participants": { "brom": "example:brom" },
+  "tracks": {
+    "audio": [
+      { "type": "music", "track": "minecraft:music.creative", "fade": 2, "volume": 0.6 }
+    ],
+    "camera": [
+      { "type": "camera_key", "position": { "relative_to": "brom", "offset": [8, 16, -12] }, "look_at": "brom", "fov": 60 },
+      {
+        "type": "camera_key",
+        "position": { "relative_to": "brom", "offset": [5, 8, -8] },
+        "look_at": "brom",
+        "fov": 65,
+        "duration": 2,
+        "easing": "ease_in"
+      },
+      {
+        "type": "camera_key",
+        "position": { "relative_to": "brom", "offset": [1.5, 2.2, -3] },
+        "look_at": "brom",
+        "fov": 70,
+        "duration": 2,
+        "easing": "ease_out"
+      },
+      { "type": "wait_for_tracks", "tracks": ["story"] },
+      { "type": "camera_release" },
+      { "type": "fade", "color": "black", "from": 1, "to": 0, "duration": 0.5 }
+    ],
+    "screen": [
+      { "type": "fade", "color": "black", "from": 1, "to": 0, "duration": 1.5 },
+      {
+        "type": "title",
+        "at": 0.5,
+        "title": "[b]The Forge[/b]",
+        "subtitle": "[i]Brom's workshop[/i]",
+        "fade_in": 0.75,
+        "hold": 2,
+        "fade_out": 0.75
+      }
+    ],
+    "story": [
+      { "type": "npc_look", "npc": "brom", "target": "player" },
+      { "type": "npc_gesture", "at": 4, "npc": "brom", "gesture": "wave" },
+      {
+        "type": "particles",
+        "particle": "minecraft:lava",
+        "position": { "relative_to": "brom", "offset": [1, 1, 0] },
+        "count": 8,
+        "spread": [0.3, 0.2, 0.3]
+      },
+      { "type": "sound", "sound": "minecraft:block.anvil.use", "position": "brom", "volume": 0.8 },
+      { "type": "line", "text": "The hammer rings before dawn in this village, and [i]always[/i] has.", "duration": 3.5 },
+      { "type": "fade", "color": "black", "to": 1, "duration": 1 }
+    ]
+  }
+}

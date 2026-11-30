@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../../../../../schema/dialogue.schema.json",
+  "format": 1,
+  "speaker": "styling:ivy",
+  "entries": [{ "goto": "hello" }],
+  "nodes": {
+    "hello": {
+      "lines": [
+        { "id": "box", "text": "This box is the [color=accent]lantern[/color] theme, and the picture is me, live." },
+        { "id": "color", "text": "My speaker file adds a color of its own, [color=lamplight]lamplight[/color]. The theme brings [color=danger]danger[/color] and [color=success]success[/color]." },
+        { "id": "font", "text": "One word can use [font=styling:large]Another Font[/font] and the line makes room for it." },
+        { "id": "icons", "text": "Icons are letters too: [font=styling:icons]\ue000 \ue001[/font]" },
+        { "id": "gesture", "text": "My [gesture=styling:present/]gestures and [emote=styling:lantern/]emotes are files too, even from Blockbench.[gesture=styling:curtsy/]" },
+        { "id": "sign", "speaker": "styling:sign", "text": "A speaker can have its own font and theme. This theme is the lantern with two colors changed." },
+        { "id": "camera", "text": "[camera=styling:tilted/]A camera can be part of the pack too. This one is tilted. [pause=long/][camera=default/]" }
+      ],
+      "then": "pick"
+    },
+    "pick": {
+      "type": "choice",
+      "prompt": "Choices take their colors from the theme.",
+      "choices": [
+        { "id": "again", "text": "Show me again.", "goto": "hello" },
+        { "id": "locked", "text": "A locked choice.", "if": { "type": "talkbox:flag", "flag": "player.styling_never_set" }, "show_locked": true, "locked_hint": "This one never unlocks", "goto": "@end" },
+        { "id": "bye", "text": "Goodbye.", "goto": "@end" }
+      ]
+    }
+  }
+}

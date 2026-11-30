@@ -1,0 +1,8 @@
+{
+  "$schema": "../../../../../../schema/npc.schema.json",
+  "format": 1,
+  "name": "Ivy",
+  "title": "Lantern Keeper",
+  "speaker": "styling:ivy",
+  "dialogue": "styling:ivy/main"
+}

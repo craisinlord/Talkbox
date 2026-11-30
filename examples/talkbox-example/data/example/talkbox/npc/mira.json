@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../../../../schema/npc.schema.json",
+  "format": 1,
+  "name": "Mira",
+  "title": "Baker",
+  "speaker": "example:mira",
+  "dialogue": {
+    "template": "example:shopkeeper",
+    "params": {
+      "keeper": "example:mira",
+      "shop": "example:mira_bakery",
+      "welcome": "A new face! [wave]Welcome[/wave] to the bakery.",
+      "met_flag": "met_mira",
+      "pitch": "What's fresh today?",
+      "gift_count": 2
+    }
+  },
+  "appearance": { "equipment": { "mainhand": "minecraft:bread" } }
+}

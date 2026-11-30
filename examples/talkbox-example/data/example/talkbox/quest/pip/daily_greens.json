@@ -1,0 +1,32 @@
+{
+  "$schema": "../../../../../../../schema/quest.schema.json",
+  "format": 1,
+  "title": "Greens for the Stew",
+  "description": "Pip cooks a stew every day and always runs short of greens.",
+  "category": "errands",
+  "icon": "carrot",
+  "giver": "example:pip",
+  "repeatable": "daily",
+  "auto_complete": true,
+  "stages": [
+    {
+      "key": "gather",
+      "journal": "Any one basket will do. Pip says the carrot patch is east of the well.",
+      "groups": [{ "key": "basket", "need": 1, "label": "Fill one basket" }],
+      "objectives": [
+        { "key": "wheat", "type": "collect", "item": "wheat", "count": 6, "consume": true, "group": "basket", "label": "6 wheat" },
+        {
+          "key": "carrots",
+          "type": "collect",
+          "item": "carrot",
+          "count": 4,
+          "consume": true,
+          "group": "basket",
+          "label": "4 carrots",
+          "waypoint": { "pos": [12, 64, -8], "dimension": "minecraft:overworld", "label": "Carrot patch" }
+        }
+      ]
+    }
+  ],
+  "rewards": [{ "type": "talkbox:give_item", "item": "minecraft:bread", "count": 2 }]
+}

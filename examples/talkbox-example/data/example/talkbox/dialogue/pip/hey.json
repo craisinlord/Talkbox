@@ -1,0 +1,9 @@
+{
+  "$schema": "../../../../../../../schema/dialogue.schema.json",
+  "format": 1,
+  "speaker": "example:pip",
+  "entries": [{ "goto": "wave" }],
+  "nodes": {
+    "wave": "Hey! Over here!"
+  }
+}

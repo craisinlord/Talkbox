@@ -1,0 +1,64 @@
+{
+  "$schema": "../../../../../../../schema/dialogue.schema.json",
+  "format": 1,
+  "speaker": "example:pip",
+  "entries": [
+    { "id": "named", "when": { "type": "talkbox:flag", "flag": "player.nickname" }, "goto": "greet_named" },
+    { "id": "default", "goto": "ask_name" }
+  ],
+  "nodes": {
+    "ask_name": {
+      "lines": ["Oh! Hi. I'm Pip.", "Sorry, I didn't catch your name?"],
+      "then": "name_input"
+    },
+    "name_input": {
+      "type": "input",
+      "prompt": "Tell Pip your name",
+      "variable": "player.nickname",
+      "max_length": 16,
+      "then": "nice_to_meet"
+    },
+    "nice_to_meet": {
+      "lines": ["Nice to meet you, [var=player.nickname/]!"],
+      "then": "gossip"
+    },
+    "greet_named": {
+      "lines": ["Hey, [var=player.nickname/]! Brom's in a mood today."],
+      "then": "errands"
+    },
+    "errands": {
+      "type": "choice",
+      "choices": [
+        {
+          "id": "bread",
+          "text": "Need anything taken to Brom?",
+          "if": { "type": "talkbox:quest_available", "quest": "example:pip/delivery" },
+          "actions": [{ "type": "talkbox:start_quest", "quest": "example:pip/delivery" }],
+          "goto": "bread_given"
+        },
+        {
+          "id": "greens",
+          "text": "Short of greens again?",
+          "if": { "type": "talkbox:quest_available", "quest": "example:pip/daily_greens" },
+          "actions": [{ "type": "talkbox:start_quest", "quest": "example:pip/daily_greens" }],
+          "goto": "greens_given"
+        },
+        { "id": "bye", "text": "Just saying hi.", "goto": "wave_again" }
+      ]
+    },
+    "bread_given": {
+      "lines": ["Warm bread for Brom! Hurry, it goes cold in a few minutes.", "Poppies for his table would cheer him up, if you see any."]
+    },
+    "greens_given": {
+      "lines": ["Wheat or carrots, whichever is easier. Same deal as yesterday!"]
+    },
+    "gossip": {
+      "type": "call",
+      "dialogue": "example:shared/rumors#pick"
+    },
+    "wave_again": {
+      "type": "jump",
+      "goto": "@dialogue:example:pip/hey"
+    }
+  }
+}

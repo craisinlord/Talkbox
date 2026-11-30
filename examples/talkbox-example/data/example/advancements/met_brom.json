@@ -1,0 +1,18 @@
+{
+  "parent": "minecraft:adventure/root",
+  "display": {
+    "icon": {
+      "item": "minecraft:anvil"
+    },
+    "title": "Gruff Welcome",
+    "description": "Talk to Brom the smith"
+  },
+  "criteria": {
+    "talked": {
+      "trigger": "talkbox:talked_to",
+      "conditions": {
+        "npc": "example:brom"
+      }
+    }
+  }
+}

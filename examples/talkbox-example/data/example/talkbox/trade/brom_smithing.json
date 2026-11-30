@@ -1,0 +1,61 @@
+{
+  "$schema": "../../../../../../schema/trade.schema.json",
+  "format": 1,
+  "title": "Brom's Smithy",
+  "affinity_prices": { "hostile": 1.5, "unfriendly": 1.25, "friend": 0.9, "close_friend": 0.85, "confidant": 0.75 },
+  "offers": [
+    {
+      "key": "iron_pickaxe",
+      "costs": [{ "item": "minecraft:emerald", "count": 3 }],
+      "results": ["minecraft:iron_pickaxe"],
+      "price_modifiers": [
+        { "if": { "type": "talkbox:flag", "flag": "player.hammer_returned" }, "multiplier": 0.5 }
+      ]
+    },
+    {
+      "key": "iron_sword",
+      "costs": [{ "item": "minecraft:emerald", "count": 2 }],
+      "results": ["minecraft:iron_sword"],
+      "price_modifiers": [
+        { "if": { "type": "talkbox:flag", "flag": "player.hammer_returned" }, "add": -1 }
+      ]
+    },
+    {
+      "key": "iron_axe",
+      "costs": [{ "item": "minecraft:emerald", "count": 3 }, { "item": "minecraft:stick", "count": 2 }],
+      "results": [{ "item": "minecraft:iron_axe", "count": 1 }]
+    },
+    {
+      "key": "sell_coal",
+      "kind": "sell",
+      "costs": [{ "tag": "minecraft:coals", "count": 16 }],
+      "results": [{ "item": "minecraft:emerald", "count": 1 }],
+      "description": "Brom always needs fuel for the forge."
+    },
+    {
+      "key": "masterwork_blade",
+      "costs": [{ "item": "minecraft:emerald", "count": 8 }, { "item": "minecraft:diamond", "count": 2 }],
+      "results": [{ "item": "minecraft:diamond_sword", "components": { "minecraft:custom_name": "\"Brom's Masterwork\"" } }],
+      "actions": [{ "type": "talkbox:set_flag", "flag": "player.owns_masterwork" }],
+      "if": { "type": "talkbox:flag", "flag": "player.hammer_returned" },
+      "show_locked": true,
+      "locked_hint": "Return Brom's hammer first.",
+      "stock": 1
+    },
+    {
+      "key": "fresh_ingots",
+      "costs": [{ "item": "minecraft:emerald", "count": 1 }],
+      "results": [{ "item": "minecraft:iron_ingot", "count": 4 }],
+      "description": "Today's batch. Only a few to go around.",
+      "stock": { "limit": 3, "scope": "per_player" },
+      "restock": "daily"
+    },
+    {
+      "key": "weekly_special",
+      "costs": [{ "item": "minecraft:emerald", "count": 5 }],
+      "results": [{ "item": "minecraft:anvil", "count": 1 }],
+      "stock": { "limit": 2, "scope": "global" },
+      "restock": "weekly"
+    }
+  ]
+}

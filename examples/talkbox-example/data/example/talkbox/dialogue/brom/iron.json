@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../../../../../schema/dialogue.schema.json",
+  "format": 1,
+  "speaker": "example:brom",
+  "entries": [{ "goto": "iron" }],
+  "nodes": {
+    "iron": {
+      "lines": [
+        { "id": "smelted", "text": "Smelted your first iron, eh? [pause=0.3/]Not bad." },
+        { "id": "offer", "text": "Bring me more and I'll make something worth carrying." }
+      ]
+    }
+  }
+}

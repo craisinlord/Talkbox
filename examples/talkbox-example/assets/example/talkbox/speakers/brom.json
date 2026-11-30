@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../../../../schema/speaker.schema.json",
+  "format": 1,
+  "display_name": "Brom",
+  "name_color": "#e0a050",
+  "text_speed": 32,
+  "voice": {
+    "sound": "minecraft:block.note_block.bass",
+    "pitch": 0.8,
+    "variance": 0.08,
+    "per_word_pitch": true,
+    "min_interval_ms": 85,
+    "volume": 0.7,
+    "end_sound": "minecraft:entity.villager.ambient",
+    "moods": {
+      "angry": { "pitch": 0.65, "variance": 0.16, "min_interval_ms": 65, "volume": 0.9 },
+      "annoyed": { "pitch": 0.72, "variance": 0.05, "min_interval_ms": 100 },
+      "smug": { "pitch": 0.9, "variance": 0.04, "min_interval_ms": 95, "end_sound": "minecraft:entity.villager.yes" }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "parent": "example:met_brom",
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_pickaxe"
+    },
+    "title": "A Missing Hammer",
+    "description": "Ask Brom for work"
+  },
+  "criteria": {
+    "asked": {
+      "trigger": "talkbox:node_reached",
+      "conditions": {
+        "dialogue": "example:brom/main",
+        "node": "work_offer"
+      }
+    }
+  }
+}

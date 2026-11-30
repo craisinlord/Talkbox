@@ -1,0 +1,47 @@
+{
+  "$schema": "../../../../../../schema/trigger.schema.json",
+  "format": 1,
+  "triggers": [
+    {
+      "id": "welcome",
+      "event": "first_join",
+      "delay": 3,
+      "start": "@dialogue:example:narrator/welcome"
+    },
+    {
+      "id": "village_gate",
+      "event": {
+        "type": "region",
+        "on": "enter",
+        "dimension": "minecraft:overworld",
+        "box": { "from": [-32, 40, -32], "to": [32, 160, 32] }
+      },
+      "if": { "not": { "type": "talkbox:flag", "flag": "player.met_brom" } },
+      "once": true,
+      "priority": 5,
+      "start": "@dialogue:example:narrator/village",
+      "actions": [{ "type": "talkbox:set_flag", "flag": "player.saw_village" }]
+    },
+    {
+      "id": "brom_note",
+      "event": { "type": "item_use", "item": "minecraft:paper", "sneaking": true },
+      "if": { "type": "talkbox:flag", "flag": "player.hammer_quest" },
+      "cooldown": 5,
+      "start": "@dialogue:example:letters/brom_note"
+    },
+    {
+      "id": "first_iron",
+      "event": { "type": "advancement", "advancement": "minecraft:story/smelt_iron" },
+      "once": true,
+      "npc": "example:brom",
+      "start": "@dialogue:example:brom/iron"
+    },
+    {
+      "id": "brom_friend",
+      "event": { "type": "affinity_tier", "npc": "example:brom", "tier": "friend", "direction": "up" },
+      "once": true,
+      "npc": "example:brom",
+      "start": "@dialogue:example:brom/friend"
+    }
+  ]
+}

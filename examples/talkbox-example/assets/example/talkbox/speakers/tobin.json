@@ -1,0 +1,7 @@
+{
+  "$schema": "../../../../../../schema/speaker.schema.json",
+  "format": 1,
+  "display_name": "Tobin",
+  "name_color": "#a8d08d",
+  "voice": { "sound": "minecraft:block.note_block.bit", "pitch": 0.85, "variance": 0.1, "min_interval_ms": 60, "volume": 0.45 }
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../../../../schema/speaker.schema.json",
+  "format": 1,
+  "display_name": "Pip",
+  "name_color": "#7fd4ff",
+  "font": "minecraft:uniform",
+  "text_speed": 55,
+  "voice": {
+    "sound": "minecraft:block.note_block.bit",
+    "pitch": 1.5,
+    "variance": 0.12,
+    "min_interval_ms": 55,
+    "volume": 0.45,
+    "moods": {
+      "annoyed": { "sound": "minecraft:block.note_block.hat", "pitch": 1.25, "variance": 0.2, "min_interval_ms": 70, "volume": 0.6 }
+    }
+  }
+}

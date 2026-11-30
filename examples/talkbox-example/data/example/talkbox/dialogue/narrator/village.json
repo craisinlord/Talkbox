@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../../../../../schema/dialogue.schema.json",
+  "format": 1,
+  "speaker": "talkbox:narrator",
+  "entries": [{ "goto": "gate" }],
+  "nodes": {
+    "gate": {
+      "lines": [
+        { "id": "hammering", "text": "You hear hammering. [pause=0.3/]The smith is at work." },
+        { "id": "hint", "text": "A gruff voice calls out from the forge." }
+      ]
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "$schema": "../../../../../../schema/faction.schema.json",
+  "format": 1,
+  "name": "Oakridge Village",
+  "description": "The smithy, the well and everyone who calls them home.",
+  "start": 0,
+  "spill": 0.5,
+  "journal": true
+}

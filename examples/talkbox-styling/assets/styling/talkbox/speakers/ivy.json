@@ -1,0 +1,11 @@
+{
+  "$schema": "../../../../../../schema/speaker.schema.json",
+  "format": 1,
+  "display_name": "Ivy",
+  "name_color": "lamplight",
+  "theme": "talkbox:lantern",
+  "text_speed": 38,
+  "palette": { "lamplight": "#ffe29a" },
+  "portraits": { "live": true },
+  "voice": { "sound": "minecraft:block.note_block.harp", "pitch": 1.2, "variance": 0.06, "min_interval_ms": 75, "volume": 0.5 }
+}

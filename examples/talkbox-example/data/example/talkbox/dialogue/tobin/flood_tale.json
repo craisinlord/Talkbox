@@ -1,0 +1,46 @@
+{
+  "$schema": "../../../../../../../schema/dialogue.schema.json",
+  "format": 1,
+  "speaker": "example:tobin",
+  "resumable": true,
+  "resume": {
+    "from": "line",
+    "mode": "auto",
+    "expires": "3d",
+    "bridge": { "id": "bridge", "text": "Where was I? [pause=0.4/]Ah, yes, the flood." }
+  },
+  "entries": [{ "id": "start", "goto": "rain" }],
+  "nodes": {
+    "rain": {
+      "lines": [
+        { "id": "years", "text": "Twelve years back, this was." },
+        { "id": "rained", "text": "It rained for nine days. [pause=0.3/]The river went the color of tea." },
+        { "id": "mill", "text": "On the tenth, the old mill wheel [shake]snapped[/shake] like a twig." },
+        { "id": "bridge", "text": "And then the water reached the bridge." }
+      ],
+      "then": "ask"
+    },
+    "ask": {
+      "type": "choice",
+      "choices": [
+        { "id": "who", "text": "Was anyone on it?", "goto": "people", "dim_when_taken": false },
+        { "id": "after", "text": "What happened next?", "goto": "night", "dim_when_taken": false }
+      ]
+    },
+    "people": {
+      "lines": [
+        { "id": "brom", "text": "Brom was. Younger then, and twice as stubborn." },
+        { "id": "rope", "text": "He held the rope until the last cart was across." }
+      ],
+      "then": "night"
+    },
+    "night": {
+      "lines": [
+        { "id": "dark", "text": "That night nobody lit a lamp. We just [i]listened[/i]." },
+        { "id": "gone", "text": "By morning the bridge was gone, and the water with it." },
+        { "id": "end", "text": "So now you know why he's so particular about that hammer." }
+      ],
+      "then": "@return"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "$schema": "../../../../../../../schema/dialogue.schema.json",
+  "format": 1,
+  "speaker": "example:brom",
+  "entries": [{ "goto": "here" }],
+  "nodes": {
+    "here": {
+      "lines": [
+        { "id": "spot", "text": "This is the spot. It slipped right off the bank." },
+        { "id": "look", "text": "Keep your eyes open. I'll head back to the forge." }
+      ],
+      "then": "search"
+    },
+    "search": {
+      "type": "choice",
+      "choices": [
+        { "id": "reeds", "text": "Search the reeds.", "goto": "found" },
+        { "id": "later", "text": "Not now.", "goto": "@end" }
+      ]
+    },
+    "found": {
+      "lines": [
+        { "id": "mud", "speaker": "talkbox:narrator", "text": "You reach into the cold mud. [pause=0.4/]Your fingers close around a worn handle." },
+        {
+          "id": "hammer",
+          "speaker": "talkbox:narrator",
+          "text": "Brom's hammer! He's already halfway up the bank. Bring it to him at the forge.",
+          "actions": [{ "type": "talkbox:set_flag", "flag": "player.hammer_found" }]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../../../../../schema/dialogue.schema.json",
+  "format": 1,
+  "speaker": "talkbox:narrator",
+  "entries": [{ "goto": "welcome" }],
+  "nodes": {
+    "welcome": {
+      "lines": [
+        { "id": "arrive", "text": "The road ends at a small village by the river." },
+        { "id": "smoke", "text": "Smoke rises from the forge. [pause=0.3/]Someone there might know where you are." }
+      ]
+    }
+  }
+}

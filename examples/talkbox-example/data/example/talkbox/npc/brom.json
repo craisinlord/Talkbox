@@ -1,0 +1,47 @@
+{
+  "$schema": "../../../../../../schema/npc.schema.json",
+  "format": 1,
+  "name": "Brom",
+  "title": "Village Smith",
+  "unknown_name": "Gruff Smith",
+  "name_known": { "type": "talkbox:flag", "flag": "player.met_brom" },
+  "speaker": "example:brom",
+  "dialogue": "example:brom/main",
+  "barks": "example:brom/barks",
+  "behavior": {
+    "invulnerable": true,
+    "persistent": true,
+    "freeze_ai_while_talking": true,
+    "look_at_player": true,
+    "interaction_range": 4.0,
+    "idle": "stand"
+  },
+  "appearance": {
+    "skin": "example:textures/entity/brom.png",
+    "pose": "arms_crossed",
+    "equipment": {
+      "mainhand": "minecraft:iron_axe",
+      "chest": { "item": "minecraft:leather_chestplate", "count": 1 }
+    }
+  },
+  "variants": [
+    {
+      "id": "after_bridge",
+      "when": { "type": "talkbox:flag", "flag": "global.bridge_repaired" },
+      "priority": 10,
+      "title": "Master Smith",
+      "appearance": { "pose": "stand" }
+    }
+  ],
+  "auto_bind": { "entity_type": "minecraft:villager", "tag": "example_brom" },
+  "relationship": {
+    "profile": "example:villager",
+    "factions": ["example:village"],
+    "gifts": {
+      "loved": ["minecraft:cake", "minecraft:diamond"],
+      "liked": ["minecraft:bread", "minecraft:iron_ingot", "#minecraft:coals"],
+      "disliked": ["minecraft:rotten_flesh", "minecraft:poisonous_potato"],
+      "refused": ["minecraft:iron_axe"]
+    }
+  }
+}

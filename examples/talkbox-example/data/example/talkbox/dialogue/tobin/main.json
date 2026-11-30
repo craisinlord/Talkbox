@@ -1,0 +1,26 @@
+{
+  "$schema": "../../../../../../../schema/dialogue.schema.json",
+  "format": 1,
+  "extends": "example:shopkeeper",
+  "params": {
+    "keeper": "example:tobin",
+    "shop": "example:tobin_fletching",
+    "welcome": "Mind the shavings. Name's Tobin, I make the arrows.",
+    "met_flag": "met_tobin",
+    "gift": "minecraft:arrow",
+    "gift_count": 8,
+    "gossips": false
+  },
+  "nodes": {
+    "menu": {
+      "type": "choice",
+      "choices": [
+        { "id": "wares", "text": "{param.pitch}", "goto": "@trade:{param.shop}" },
+        { "id": "rumors", "text": "Heard any rumors?", "if": "{param.gossips}", "goto": "rumors", "dim_when_taken": false },
+        { "id": "flood", "text": "Tell me about the flood.", "goto": "flood" },
+        { "id": "bye", "text": "Bye.", "goto": "@end", "dim_when_taken": false }
+      ]
+    },
+    "flood": { "type": "call", "dialogue": "example:tobin/flood_tale", "then": "menu" }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "$schema": "../../../../../../../schema/bark.schema.json",
+  "format": 1,
+  "speaker": "example:brom",
+  "global_cooldown": 6,
+  "barks": [
+    {
+      "id": "greet_first",
+      "trigger": { "type": "proximity", "radius": 6 },
+      "priority": 10,
+      "once": true,
+      "lines": ["[wave]Oi![/wave] New face. Mind the anvil, it bites."]
+    },
+    {
+      "id": "greet_repeat",
+      "trigger": { "type": "proximity", "radius": 6 },
+      "cooldown": 120,
+      "lines": [
+        { "id": "again", "text": "Back again, [player/]?" },
+        { "id": "hmph", "text": "[i]Hmph.[/i] You again." }
+      ]
+    },
+    {
+      "id": "hit_grumble",
+      "trigger": "hit",
+      "priority": 20,
+      "interrupt": true,
+      "cooldown": 3,
+      "style": "shout",
+      "lines": [
+        { "id": "watch_it", "text": "[shake]Oi![/shake] Watch it!", "mood": "angry" },
+        { "id": "repairs", "text": "Do that again and you're paying for repairs.", "mood": "angry" }
+      ],
+      "actions": [{ "type": "talkbox:set_flag", "flag": "player.annoyed_brom" }]
+    },
+    {
+      "id": "diamond",
+      "trigger": { "type": "item", "item": "minecraft:diamond", "mode": "held" },
+      "priority": 5,
+      "cooldown": 300,
+      "lines": ["Is that a [color=aqua]diamond[/color]? Bring me three and we'll talk."]
+    },
+    {
+      "id": "rain",
+      "trigger": { "type": "weather", "to": "rain" },
+      "audience": { "type": "nearby", "radius": 16 },
+      "max_per_day": 1,
+      "lines": ["Rain again. Good for the quench tub, bad for my knees."]
+    },
+    {
+      "id": "night",
+      "trigger": { "type": "time", "phase": "night" },
+      "max_per_day": 1,
+      "lines": ["Forge stays lit till midnight. Don't touch it."]
+    },
+    {
+      "id": "after_talk",
+      "trigger": { "type": "dialogue_end", "outcome": "closed_by_player" },
+      "cooldown": 60,
+      "lines": [{ "id": "busy", "text": "Hmph. Busy, are we?", "mood": "annoyed" }]
+    },
+    {
+      "id": "hammering",
+      "trigger": { "type": "idle", "radius": 10, "interval": [20, 45] },
+      "cooldown": 15,
+      "audience": "nearby",
+      "style": "no_voice",
+      "lines": [
+        { "id": "clang", "text": "*clang* *clang*" },
+        { "id": "heave", "text": "[speed=0.5]Hnngh...[/speed] *CLANG*" },
+        { "id": "steel", "translate": "example.bark.brom.steel", "fallback": "Steel doesn't shape itself." }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "../../../../../../schema/npc.schema.json",
+  "format": 1,
+  "name": "Pip",
+  "title": "Apprentice",
+  "speaker": "example:pip",
+  "dialogue": "example:pip/main",
+  "behavior": {
+    "idle": "wander",
+    "wander_radius": 6,
+    "proximity_trigger_range": 3,
+    "proximity_dialogue": "example:pip/hey",
+    "places": {
+      "well": { "relative_to": "home", "offset": [5, 0, 0] },
+      "forge": { "relative_to": "home", "offset": [-4, 0, 3] },
+      "bed": { "relative_to": "home", "offset": [0, 0, -3] }
+    },
+    "patrol": { "points": ["well", "forge", "home"], "mode": "loop", "pause": [2, 4] },
+    "schedule": [
+      { "id": "chores", "from": "07:00", "to": "11:00", "idle": "patrol" },
+      { "id": "lunch", "from": "12:00", "to": "13:00", "at": "well", "idle": "stand" }
+    ],
+    "sleep_at_night": true
+  },
+  "appearance": {
+    "entity_type": "minecraft:villager",
+    "scale": 0.8,
+    "show_marker": true
+  },
+  "visible_to": { "type": "talkbox:flag", "flag": "player.met_brom" },
+  "relationship": { "profile": "example:villager", "start": 15, "factions": [{ "faction": "example:village", "weight": 0.5 }] }
+}

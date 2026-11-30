@@ -1,0 +1,5 @@
+{
+  "$schema": "../../../../../../schema/gesture.schema.json",
+  "format": 1,
+  "animation": "ivy#animation.ivy.curtsy"
+}
