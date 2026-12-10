@@ -11,6 +11,7 @@ import com.craisinlord.talkbox.core.net.wire.TextValues;
 import com.craisinlord.talkbox.core.sequence.Easing;
 import com.craisinlord.talkbox.core.sequence.SequenceEnums.CameraPath;
 import com.craisinlord.talkbox.core.sequence.SequenceEnums.LineDisplay;
+import com.craisinlord.talkbox.core.sequence.Vec3;
 import com.craisinlord.talkbox.core.text.Localized;
 import com.craisinlord.talkbox.core.text.TextValue;
 import java.util.List;
@@ -27,6 +28,7 @@ public record Cue(int atMs, Body body) {
     private static final int TITLE = 5;
     private static final int LETTERBOX = 6;
     private static final int LINE = 7;
+    private static final int CAMERA_ORBIT = 8;
 
     public Cue {
         if (atMs < 0 || atMs > SequenceNetLimits.MAX_TIME_MS) {
@@ -108,6 +110,24 @@ public record Cue(int atMs, Body body) {
 
         public boolean hasAngles() {
             return yaw != null;
+        }
+    }
+
+    public record CameraOrbit(WireAnchor center, Vec3 axisX, Vec3 axisZ, float fromDegrees, float toDegrees, float fromHeight, float toHeight,
+            WireAnchor lookAt, Float fov, int durationMs, Easing easing) implements Body {
+        public CameraOrbit {
+            Objects.requireNonNull(center, "center");
+            Objects.requireNonNull(axisX, "axisX");
+            Objects.requireNonNull(axisZ, "axisZ");
+            easing = easing == null ? Easing.EASE_IN_OUT : easing;
+            durationMs = duration(durationMs);
+            fov = fov == null ? null : Math.max(1f, Math.min(SequenceNetLimits.MAX_FOV, fov));
+        }
+
+        public Vec3 offsetAt(double progress) {
+            double angle = Math.toRadians(fromDegrees + (toDegrees - fromDegrees) * progress);
+            double height = fromHeight + (toHeight - fromHeight) * progress;
+            return axisX.scale(Math.sin(angle)).add(axisZ.scale(-Math.cos(angle))).add(new Vec3(0, height, 0));
         }
     }
 
@@ -218,6 +238,19 @@ public record Cue(int atMs, Body body) {
             case CAMERA_RELEASE:
                 body = new CameraRelease();
                 break;
+            case CAMERA_ORBIT: {
+                WireAnchor center = WireAnchor.read(in);
+                Vec3 axisX = readVec(in);
+                Vec3 axisZ = readVec(in);
+                float from = SequencePayload.readRange(in, -100_000f, 100_000f);
+                float to = SequencePayload.readRange(in, -100_000f, 100_000f);
+                float fromHeight = SequencePayload.readRange(in, -4_096f, 4_096f);
+                float toHeight = SequencePayload.readRange(in, -4_096f, 4_096f);
+                WireAnchor look = in.readBoolean() ? WireAnchor.read(in) : null;
+                Float fov = in.readBoolean() ? SequencePayload.readRange(in, 1f, SequenceNetLimits.MAX_FOV) : null;
+                body = new CameraOrbit(center, axisX, axisZ, from, to, fromHeight, toHeight, look, fov, readDuration(in), in.readEnum(Easing.class));
+                break;
+            }
             case FADE: {
                 int color = in.readInt();
                 Float from = in.readBoolean() ? SequencePayload.readUnit(in) : null;
@@ -247,6 +280,16 @@ public record Cue(int atMs, Body body) {
                 throw new MalformedMessageException("Unknown cue type " + type);
         }
         return new Cue(at, body);
+    }
+
+    private static Vec3 readVec(ByteReader in) throws MalformedMessageException {
+        return new Vec3(SequencePayload.readCoordinate(in), SequencePayload.readCoordinate(in), SequencePayload.readCoordinate(in));
+    }
+
+    private static void writeVec(ByteWriter out, Vec3 value) {
+        out.writeDouble(value.x());
+        out.writeDouble(value.y());
+        out.writeDouble(value.z());
     }
 
     private static int readDuration(ByteReader in) throws MalformedMessageException {
@@ -280,6 +323,25 @@ public record Cue(int atMs, Body body) {
             out.writeVarInt(key.durationMs());
             out.writeEnum(key.easing());
             out.writeEnum(key.path());
+        } else if (body instanceof CameraOrbit orbit) {
+            out.writeByte(CAMERA_ORBIT);
+            orbit.center().write(out);
+            writeVec(out, orbit.axisX());
+            writeVec(out, orbit.axisZ());
+            out.writeFloat(orbit.fromDegrees());
+            out.writeFloat(orbit.toDegrees());
+            out.writeFloat(orbit.fromHeight());
+            out.writeFloat(orbit.toHeight());
+            out.writeBoolean(orbit.lookAt() != null);
+            if (orbit.lookAt() != null) {
+                orbit.lookAt().write(out);
+            }
+            out.writeBoolean(orbit.fov() != null);
+            if (orbit.fov() != null) {
+                out.writeFloat(orbit.fov());
+            }
+            out.writeVarInt(orbit.durationMs());
+            out.writeEnum(orbit.easing());
         } else if (body instanceof CameraRelease) {
             out.writeByte(CAMERA_RELEASE);
         } else if (body instanceof Fade fade) {

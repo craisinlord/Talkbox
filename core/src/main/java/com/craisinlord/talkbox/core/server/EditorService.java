@@ -118,6 +118,15 @@ final class EditorService implements ServerService {
         return reload(DatapackPatch.with(server.datapackJson(), datapackFiles));
     }
 
+    void assetsSaved(UUID player, String name, List<EditorWorkspace.Written> written) {
+        for (EditorWorkspace.Written file : written) {
+            if (file.copiedFrom() != null) {
+                copies().copied(file.target().key(), file.copiedFrom(), file.original());
+            }
+            changed(player, name, "page saved", file.target(), file.revisionBefore(), file.revision());
+        }
+    }
+
     ReloadReport reload(Map<String, Map<TbId, String>> json) {
         ReloadReport report;
         applying = true;

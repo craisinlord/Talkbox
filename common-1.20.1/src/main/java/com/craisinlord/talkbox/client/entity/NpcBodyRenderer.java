@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.layers.CustomHeadLayer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.resources.ResourceLocation;
 
 public final class NpcBodyRenderer extends LivingEntityRenderer<TalkboxNpcEntity, NpcPlayerModel> {
@@ -39,6 +40,11 @@ public final class NpcBodyRenderer extends LivingEntityRenderer<TalkboxNpcEntity
                 context.getModelManager()));
         addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
         addLayer(new CustomHeadLayer<>(this, context.getModelSet(), context.getItemInHandRenderer()));
+        NpcBodyLayers.applyTo(this);
+    }
+
+    void addExtraLayer(RenderLayer<TalkboxNpcEntity, NpcPlayerModel> layer) {
+        addLayer(layer);
     }
 
     @Override
@@ -56,7 +62,11 @@ public final class NpcBodyRenderer extends LivingEntityRenderer<TalkboxNpcEntity
     protected void setupRotations(TalkboxNpcEntity entity, PoseStack pose, float bob, float bodyYaw, float partialTick) {
         super.setupRotations(entity, pose, bob, bodyYaw, partialTick);
         switch (NpcPose.parse(entity.effectivePose())) {
-            case SIT -> pose.translate(0f, -SIT_DROP, 0f);
+            case SIT -> {
+                if (!entity.isPassenger()) {
+                    pose.translate(0f, -SIT_DROP, 0f);
+                }
+            }
             case KNEEL -> pose.translate(0f, -KNEEL_DROP, 0f);
             case LEAN -> pose.mulPose(Axis.XP.rotationDegrees(-LEAN_DEGREES));
             case SLEEP -> {

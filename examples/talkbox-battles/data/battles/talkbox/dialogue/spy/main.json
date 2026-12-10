@@ -1,0 +1,35 @@
+{
+  "$schema": "../../../../../../../schema/dialogue.schema.json",
+  "format": 1,
+  "speaker": "battles:spy",
+  "entries": [
+    { "id": "escaped", "when": { "type": "talkbox:npc_escaped" }, "goto": "back" },
+    { "id": "hostile", "when": { "type": "talkbox:npc_side", "side": "hostile" }, "goto": "angry" },
+    { "id": "default", "goto": "greet" }
+  ],
+  "nodes": {
+    "greet": {
+      "lines": ["Fine wares, fair prices."],
+      "then": "options"
+    },
+    "options": {
+      "type": "choice",
+      "choices": [
+        { "id": "unmask", "text": "You were at the bandit camp.", "actions": [{ "type": "talkbox:set_side", "side": "hostile" }], "goto": "@end" },
+        { "id": "leave", "text": "Just looking.", "goto": "@end" }
+      ]
+    },
+    "angry": "You should have kept walking.",
+    "back": {
+      "lines": ["You again."],
+      "then": "truce"
+    },
+    "truce": {
+      "type": "choice",
+      "choices": [
+        { "id": "forgive", "text": "Let's call it even.", "actions": [{ "type": "talkbox:set_side", "side": "default" }, { "type": "talkbox:set_flag", "flag": "player.spy_forgiven" }], "goto": "@end" },
+        { "id": "walk_away", "text": "Stay out of my way.", "goto": "@end" }
+      ]
+    }
+  }
+}

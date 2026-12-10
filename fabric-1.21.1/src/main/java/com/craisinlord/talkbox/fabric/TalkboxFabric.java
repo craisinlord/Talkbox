@@ -1,6 +1,8 @@
 package com.craisinlord.talkbox.fabric;
 
 import com.craisinlord.talkbox.Talkbox;
+import com.craisinlord.talkbox.core.integration.Integrations;
+import com.craisinlord.talkbox.mc.Slf4jTbLog;
 import com.craisinlord.talkbox.mc.command.TalkboxCommands;
 import com.craisinlord.talkbox.mc.content.TalkboxContentReloader;
 import com.craisinlord.talkbox.mc.interact.InteractStage;
@@ -27,6 +29,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -39,6 +42,7 @@ public final class TalkboxFabric implements ModInitializer {
     public void onInitialize() {
         FabricContent content = FabricContent.register();
         Talkbox.init(new FabricLoaderPlatform(new FabricBindingStore(content.bindingAttachment())));
+        Integrations.GLOBAL.load(FabricIntegrations.ABILITIES, modId -> FabricLoader.getInstance().isModLoaded(modId), new Slf4jTbLog(Talkbox.LOGGER));
         registerNetworking();
         registerEvents();
         registerReloadListener();

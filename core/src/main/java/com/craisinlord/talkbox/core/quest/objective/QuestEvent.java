@@ -1,6 +1,7 @@
 package com.craisinlord.talkbox.core.quest.objective;
 
 import com.craisinlord.talkbox.core.api.TbId;
+import com.craisinlord.talkbox.core.world.PieceLookup;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -57,6 +58,7 @@ public sealed interface QuestEvent {
         private final double z;
         private final TbId biome;
         private final Supplier<Set<TbId>> lookup;
+        private final PieceLookup pieces;
         private Set<TbId> structures;
 
         public Move(TbId dimension, double x, double y, double z, TbId biome, Set<TbId> structures) {
@@ -64,6 +66,11 @@ public sealed interface QuestEvent {
         }
 
         public Move(TbId dimension, double x, double y, double z, TbId biome, Supplier<Set<TbId>> lookup) {
+            this(dimension, x, y, z, biome, lookup, PieceLookup.NONE);
+        }
+
+        public Move(TbId dimension, double x, double y, double z, TbId biome, Supplier<Set<TbId>> lookup, PieceLookup pieces) {
+            this.pieces = pieces == null ? PieceLookup.NONE : pieces;
             this.dimension = Objects.requireNonNull(dimension, "dimension");
             this.x = x;
             this.y = y;
@@ -90,6 +97,10 @@ public sealed interface QuestEvent {
 
         public TbId biome() {
             return biome;
+        }
+
+        public PieceLookup pieces() {
+            return pieces;
         }
 
         public Set<TbId> structures() {

@@ -1,0 +1,8 @@
+{
+  "$schema": "../../../../../../schema/npc.schema.json",
+  "format": 1,
+  "name": "Tamsin",
+  "title": "Herbalist",
+  "behavior": { "invulnerable": false, "idle": "stand" },
+  "combat": { "role": "support", "health": 30, "downed": true }
+}

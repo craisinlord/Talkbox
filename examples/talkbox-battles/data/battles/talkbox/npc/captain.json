@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../../../../schema/npc.schema.json",
+  "format": 1,
+  "name": "Captain Rowan",
+  "title": "Castle Guard",
+  "dialogue": "battles:captain/main",
+  "barks": "battles:captain",
+  "behavior": { "invulnerable": false, "idle": "stand" },
+  "appearance": { "equipment": { "mainhand": "minecraft:iron_sword", "chest": "minecraft:iron_chestplate" } },
+  "combat": {
+    "role": "guard",
+    "attack_damage": 7,
+    "health": 60,
+    "armor": 10,
+    "avoid": ["minecraft:enderman"],
+    "downed": { "at": 0.15, "recover_after": "30s" }
+  }
+}

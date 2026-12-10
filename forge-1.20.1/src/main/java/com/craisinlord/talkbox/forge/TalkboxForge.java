@@ -2,7 +2,9 @@ package com.craisinlord.talkbox.forge;
 
 import com.craisinlord.talkbox.Talkbox;
 import com.craisinlord.talkbox.compat.kubejs.TalkboxKubeJS;
+import com.craisinlord.talkbox.core.integration.Integrations;
 import com.craisinlord.talkbox.forge.client.TalkboxForgeClient;
+import com.craisinlord.talkbox.mc.Slf4jTbLog;
 import com.craisinlord.talkbox.mc.command.TalkboxCommands;
 import com.craisinlord.talkbox.mc.content.TalkboxContentReloader;
 import com.craisinlord.talkbox.mc.interact.InteractStage;
@@ -32,6 +34,7 @@ import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
@@ -45,6 +48,7 @@ public final class TalkboxForge {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         ForgeContent.register(modBus);
         Talkbox.init(new ForgeLoaderPlatform(ForgeContent.bindingStore()));
+        Integrations.GLOBAL.load(ForgeIntegrations.ABILITIES, modId -> ModList.get().isLoaded(modId), new Slf4jTbLog(Talkbox.LOGGER));
         modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(ForgeNetwork::register));
         modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(ForgeContent::registerCriteria));
         modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(TalkboxForge::setupKubeJs));

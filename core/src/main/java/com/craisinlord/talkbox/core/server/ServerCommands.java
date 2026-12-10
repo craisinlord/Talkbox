@@ -3,6 +3,7 @@ package com.craisinlord.talkbox.core.server;
 import com.craisinlord.talkbox.core.api.ContentProblems;
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.authoring.AssetFiles;
+import com.craisinlord.talkbox.core.battle.load.BattleCategoryLoader;
 import com.craisinlord.talkbox.core.content.DialogueDefinition;
 import com.craisinlord.talkbox.core.content.NpcDefinition;
 import com.craisinlord.talkbox.core.emote.EmoteCatalog;
@@ -58,6 +59,7 @@ public final class ServerCommands {
                 lines.add(problem.toString());
             }
         }
+        lines.addAll(server.triggers().unknownStructures());
         return lines;
     }
 
@@ -366,6 +368,15 @@ public final class ServerCommands {
     public List<String> resumePoints(UUID player, String action, TbId id) {
         server.requireStarted();
         return server.resumes().command(player, action, id);
+    }
+
+    public List<String> battle(String action, UUID player, TbId battle) {
+        server.requireStarted();
+        return server.battles().command(action, player, battle);
+    }
+
+    public List<String> battleSuggestions() {
+        return ids(server.content().content().ids(BattleCategoryLoader.CATEGORY));
     }
 
     public List<String> factionSuggestions() {

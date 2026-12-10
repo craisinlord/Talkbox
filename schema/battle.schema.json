@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Talkbox battle",
+  "description": "A fight where NPC allies arrive to help the player: data/<namespace>/talkbox/battle/<path>.json.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "$ref": "common.schema.json#/$defs/format" },
+    "id": { "description": "Optional; the file path decides the id.", "$ref": "common.schema.json#/$defs/id" },
+    "start": { "description": "A trigger event that starts the battle, like a trigger file's \"event\". Leave it out to start the battle only with talkbox:start_battle.", "$ref": "trigger.schema.json#/$defs/event" },
+    "if": { "description": "Checked when the start event happens.", "$ref": "common.schema.json#/$defs/condition" },
+    "where": {
+      "type": "object",
+      "properties": {
+        "anchor": { "description": "player: allies gather around the player. pos: around a fixed point.", "enum": ["player", "pos"] },
+        "pos": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+        "dimension": { "description": "Allies arrive once the player is in this dimension.", "$ref": "common.schema.json#/$defs/itemId" },
+        "structure": { "description": "A structure id or #tag. Allies arrive once the player stands inside one of its pieces, around the player. Not with anchor pos.", "type": "string", "pattern": "^#?[a-z0-9_.-]+:[a-z0-9_./-]+$" },
+        "radius": { "description": "Blocks around the anchor and the player in which the battle looks for its boss.", "type": "number", "minimum": 8, "maximum": 256, "default": 64 }
+      },
+      "additionalProperties": false
+    },
+    "arrive": {
+      "type": "object",
+      "properties": {
+        "style": { "enum": ["portal", "walk", "waystone", "instant"], "default": "portal" },
+        "spread": { "description": "Blocks around the anchor allies arrive in.", "type": "number", "minimum": 0, "maximum": 64, "default": 6 },
+        "delay_each": { "description": "Seconds between arrivals.", "type": "number", "minimum": 0, "maximum": 60, "default": 0.4 },
+        "sequence": { "description": "Started when allies begin to arrive.", "$ref": "#/$defs/start" }
+      },
+      "additionalProperties": false
+    },
+    "allies": { "type": "array", "maxItems": 64, "items": { "$ref": "#/$defs/ally" } },
+    "max_allies": { "type": "integer", "minimum": 0, "maximum": 32, "default": 16 },
+    "boss": { "description": "Entity ids or #tags of the boss. Allies focus it, and boss_dead ends the battle when it dies.", "$ref": "npc.schema.json#/$defs/entityFilter" },
+    "end_when": { "description": "Defaults to boss_dead with a boss, else enemies_dead.", "enum": ["boss_dead", "enemies_dead", "manual"] },
+    "time_limit": { "description": "Seconds or \"5m\"; the battle is lost when time runs out (won for manual).", "$ref": "npc.schema.json#/$defs/duration" },
+    "on_start": { "$ref": "#/$defs/start" },
+    "on_win": { "$ref": "#/$defs/start" },
+    "on_lose": { "$ref": "#/$defs/start" },
+    "on_player_death": { "description": "hold: allies keep fighting. retreat: the battle is lost.", "enum": ["hold", "retreat"], "default": "hold" },
+    "after": { "enum": ["return_home"], "default": "return_home" },
+    "enemies": { "description": "Entities every ally fights during this battle, even ones their combat block avoids.", "$ref": "npc.schema.json#/$defs/entityFilter" },
+    "enemies_spawn": { "description": "Spawned on the hostile side when the battle starts and removed when it ends.", "type": "array", "maxItems": 64, "items": { "$ref": "#/$defs/enemy" } },
+    "boss_health_per_ally": { "description": "The boss gets this share of extra max health for each ally that arrived.", "type": "number", "minimum": 0, "maximum": 1, "default": 0 }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "start": {
+      "type": "string",
+      "pattern": "^(@dialogue:\\S+|@sequence:\\S+)$",
+      "examples": ["@dialogue:mypack:battle/won", "@sequence:mypack:allies_arrive"]
+    },
+    "count": {
+      "description": "A number, or an expression such as \"min(player.villages_signed, 6)\".",
+      "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 64 }, { "type": "string" }]
+    },
+    "ally": {
+      "type": "object",
+      "properties": {
+        "npc": { "description": "The real character, stood in while the home entity is hidden.", "$ref": "common.schema.json#/$defs/id" },
+        "template": { "description": "An NPC definition spawned count times.", "$ref": "common.schema.json#/$defs/id" },
+        "entity": { "description": "Any entity type, like minecraft:iron_golem.", "$ref": "common.schema.json#/$defs/itemId" },
+        "count": { "$ref": "#/$defs/count" },
+        "max": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "if": { "$ref": "common.schema.json#/$defs/condition" },
+        "role": { "enum": ["melee", "ranged", "caster", "guard", "support"] }
+      },
+      "oneOf": [{ "required": ["npc"] }, { "required": ["template"] }, { "required": ["entity"] }],
+      "additionalProperties": false
+    },
+    "enemy": {
+      "type": "object",
+      "properties": {
+        "npc": { "description": "An NPC definition spawned on the hostile side.", "$ref": "common.schema.json#/$defs/id" },
+        "entity": { "$ref": "common.schema.json#/$defs/itemId" },
+        "count": { "$ref": "#/$defs/count" },
+        "max": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "if": { "$ref": "common.schema.json#/$defs/condition" },
+        "spread": { "type": "number", "minimum": 0, "maximum": 64, "default": 12 }
+      },
+      "oneOf": [{ "required": ["npc"] }, { "required": ["entity"] }],
+      "additionalProperties": false
+    }
+  }
+}

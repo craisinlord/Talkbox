@@ -59,6 +59,7 @@
   "talkbox.compat.trade.npc_title": "%s: %s",
   "talkbox.hand_in.request": "%s \u00d7 %s",
   "talkbox.hand_in.have": "You have %s",
+  "talkbox.hand_in.progress": "%s / %s",
   "talkbox.hand_in.offer": "Offer",
   "talkbox.hand_in.cancel": "Cancel",
   "talkbox.hand_in.hint": "Enter: offer, Esc: cancel",

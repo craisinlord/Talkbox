@@ -15,7 +15,7 @@ data/<namespace>/talkbox/dialogue/<path>.json   dialogues
 data/<namespace>/talkbox/template/<path>.json   dialogue templates
 ```
 
-Other categories (`trade/`, `sequence/`, `bark/`, `trigger/`, `relationship/`, `faction/`, ...) sit next to these; see [More formats](#more-formats).
+Other categories (`trade/`, `sequence/`, `bark/`, `trigger/`, `relationship/`, `faction/`, `battle/`, ...) sit next to these; see [More formats](#more-formats).
 
 Speakers (name color, font, voice blips, portraits) are client-side and go in a resource pack instead: `assets/<namespace>/talkbox/speakers/<path>.json`. See [Speakers](format/speakers.md). Themes (`talkbox/themes/`, see the [Styling guide](format/styling.md)) and camera presets (`talkbox/cameras/`, see [Conversation camera](format/camera.md#your-own-presets)) go there too. [NPC models](format/models.md) go there too: `assets/<namespace>/talkbox/models/<path>.json`.
 
@@ -214,6 +214,7 @@ When a conversation starts, Talkbox keeps the entries whose `when` passes and pi
 | `priority` | `0` | Higher wins. |
 | `weight` | `1` | Relative chance when several entries tie. |
 | `id` | made from `goto` | Stable name for seen-tracking (see §4.3). |
+| `marker` | `none` | `quest` shows `!` over the NPC while `when` passes; `turn_in` shows `?`. Use it to point at an NPC who has something for the player, such as a quest from another mod. Needs the `questMarkers` feature. |
 
 A dialogue with entries must have a fallback, so an NPC always has something to say. Leaving it out is an error. A conditional entry whose priority is below a fallback's can never win, which gets a warning.
 
@@ -304,12 +305,29 @@ Asks the player to hand over items.
 
 | Field | Default | Meaning |
 |---|---|---|
-| `item` | **required** | Item id, `#tag`, or `{ "item" or "tag": ..., "components": ... }`. |
-| `count` | `1` | How many. |
-| `consume` | `true` | Remove the items on success. |
+| `item` | one of `item` or `items` | Item id, `#tag`, or `{ "item" or "tag": ..., "components": ... }`. |
+| `count` | `1` | How many. Only with `item`. |
+| `items` | one of `item` or `items` | List of up to 32 entries to ask for at once. Each entry is `{ "item": ..., "count": ... }`. |
+| `consume` | `true` | Remove the items on success. With `false` the player only shows them. |
 | `prompt` | none | Text shown in the hand-in screen. |
 | `on_success` | **required** | Target when the player hands them over. |
 | `on_cancel` | end | Target when the player backs out. |
+
+An `items` entry takes the same `item` as above, or a plain id or `#tag` for one of it. `count` defaults to `1`. The screen shows one row per entry with what the player holds. The player can offer only when every row is met. On success all entries are taken.
+
+```json
+"gear_check": {
+  "type": "hand_in",
+  "prompt": "Show me your kit.",
+  "items": [
+    { "item": "minecraft:crossbow" },
+    { "item": "#c:ingots/iron", "count": 3 }
+  ],
+  "consume": false,
+  "on_success": "ready",
+  "on_cancel": "menu"
+}
+```
 
 #### `input`
 
@@ -459,6 +477,7 @@ Besides parse errors, Talkbox checks every loaded file:
 | A disguise next to a `model`, or a `model` on an auto-bound mob, see [Models](format/models.md#when-something-is-wrong) | info, warning |
 | Behavior problems (unknown places, bad times, shadowed schedule blocks, poses on disguised NPCs, …), listed in [Behaviors](format/behaviors.md#lint) | error to info |
 | Trigger problems (unknown event, bad region, unknown start or NPC, limits that cancel out, …), listed in [Triggers](format/triggers.md#lint) | error to info |
+| Combat and battle problems (unknown roles, unknown allies, an `end_when` that cannot happen, …), listed in [Allies and battles](format/battles.md#lint) | error to info |
 | Relationship problems (unknown profile or faction, bad ranges, duplicate tiers, unknown tier names, bad gift items, …), listed in [Relationships](format/relationships.md#lint) | error to info |
 | Template problems (unknown template, missing, unknown or mistyped parameters, `extends` cycles, unused parameters, …), listed in [Templates](format/templates.md#lint) | error to info |
 | Unknown `resume` nodes; `resume` options that have no effect, see [Resumable conversations](format/resume.md#lint) | error, warning |
@@ -476,10 +495,12 @@ NPCs whose definition is gone are shown to operators in the world, see [Missing 
 - [Resumable conversations](format/resume.md)
 - [Quests (stages, objectives, groups, bonuses, failure and timers, repeatable and daily quests, waypoints)](format/quests.md)
 - [Trades](format/trades.md)
-- [Sequences (cutscenes)](format/sequences.md)
+- [Sequences (cutscenes, actors)](format/sequences.md)
 - [Barks](format/barks.md)
 - [NPC behaviors (wander, patrol, schedules, follow and lead)](format/behaviors.md)
 - [Respawning NPCs](format/respawning.md)
+- [Mounts, pets, spells and curios (riding, dragons, Iron's Spells, Ars Nouveau, Better Combat, Create seats, Familiars, Waystones, Curios)](format/abilities.md)
+- [Allies and battles (combat blocks, the ally action, battle files, structure battles, turning hostile, escaping, the Ender Dragon, commands)](format/battles.md)
 - [Triggers (regions, item use, joins, deaths, advancements, flags and custom events)](format/triggers.md)
 - [Relationships (affinity, tiers, gifts, factions, tier prices)](format/relationships.md)
 - [Speakers and voices (resource pack)](format/speakers.md)

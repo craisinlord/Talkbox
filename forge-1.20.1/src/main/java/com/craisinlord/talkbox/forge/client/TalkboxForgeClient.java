@@ -1,6 +1,7 @@
 package com.craisinlord.talkbox.forge.client;
 
 import com.craisinlord.talkbox.client.TalkboxClient;
+import com.craisinlord.talkbox.client.EditorResourceReload;
 import com.craisinlord.talkbox.client.camera.CameraTilt;
 import com.craisinlord.talkbox.client.cinematic.McCinematicView;
 import com.craisinlord.talkbox.client.entity.TalkboxNpcRenderer;
@@ -34,6 +35,7 @@ public final class TalkboxForgeClient {
     private TalkboxForgeClient() {}
 
     public static void init(IEventBus modBus) {
+        EditorResourceReload.install();
         TalkboxClient.initClient();
         TalkboxClient.state().platform().setServerSender(frame -> ForgeNetwork.sendToServer(new TalkboxPayload(frame)));
         ModLoadingContext.get().registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,

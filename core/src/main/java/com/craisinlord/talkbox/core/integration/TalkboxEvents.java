@@ -14,6 +14,7 @@ import com.craisinlord.talkbox.core.api.event.GiftGivenEvent;
 import com.craisinlord.talkbox.core.api.event.ItemsReceivedEvent;
 import com.craisinlord.talkbox.core.api.event.LineShownEvent;
 import com.craisinlord.talkbox.core.api.event.NodeReachedEvent;
+import com.craisinlord.talkbox.core.api.event.NpcAttackEvent;
 import com.craisinlord.talkbox.core.api.event.QuestChangedEvent;
 import com.craisinlord.talkbox.core.api.event.ReceivedItem;
 import com.craisinlord.talkbox.core.api.event.ReputationChangedEvent;
@@ -155,6 +156,15 @@ public final class TalkboxEvents {
             SequenceEndedEvent event = new EventObjects.SequenceEnded(player, run, sequence, kind);
             fire("sequenceEnded", listener -> listener.sequenceEnded(event));
         }
+    }
+
+    public boolean npcAttack(TbId event, TbId npc, UUID attacker, UUID target, TbId targetType, String role, String side, UUID leader, TbId battle) {
+        if (listeners.isEmpty()) {
+            return false;
+        }
+        NpcAttackEvent attack = new EventObjects.NpcAttack(event, npc, attacker, target, targetType, role, side, leader, battle);
+        fire("npcAttack", listener -> listener.npcAttack(attack));
+        return attack.handled();
     }
 
     private void fire(String event, Consumer<TalkboxListener> call) {

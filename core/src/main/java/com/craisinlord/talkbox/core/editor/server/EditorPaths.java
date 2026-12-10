@@ -11,12 +11,16 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 public final class EditorPaths {
     public static final String EDITOR_PACK = "editor";
-    private static final String DATA = "data";
+    private static final Set<String> ASSET_FOLDERS = Set.of("speakers", "themes", "cameras", "gestures", "emotes", "models", "styles");
     private static final String EXTENSION = ".json";
+    public static final String PICTURES = "media:textures";
+    public static final String SOUNDS = "media:sounds";
+    public static final String SOUND_EVENTS = "media:events";
     private static final int MAX_SEGMENT = 100;
     private static final Pattern DEVICE = Pattern.compile("(con|prn|aux|nul|conin\\$|conout\\$|com[0-9¹²³]|lpt[0-9¹²³])(\\..*)?");
     private static final Pattern PLAIN = Pattern.compile("[a-z0-9_.-]+");
@@ -51,18 +55,49 @@ public final class EditorPaths {
         return file;
     }
 
+    public static String extension(ContentKey key) {
+        return switch (key.category()) {
+            case PICTURES -> ".png";
+            case SOUNDS -> ".ogg";
+            default -> EXTENSION;
+        };
+    }
+
+    public static boolean isMedia(ContentKey key) {
+        return key.category().startsWith("media:");
+    }
+
     public static boolean isPackName(String pack) {
         return PACK.matcher(pack).matches() && !isUnsafe(pack);
     }
 
     static List<String> segments(ContentKey key) throws EditorFileException {
-        if (!ContentCategories.ALL.contains(key.category())) {
+        boolean asset = key.category().startsWith("asset:");
+        String folder = asset ? key.category().substring("asset:".length()) : "";
+        List<String> segments;
+        if (!asset && ContentCategories.ALL.contains(key.category())) {
+            segments = new ArrayList<>(List.of("data", key.id().namespace(), DirectoryContentSource.CONTENT_ROOT, key.category()));
+        } else if (asset && ASSET_FOLDERS.contains(folder)) {
+            segments = new ArrayList<>(List.of("assets", key.id().namespace(), DirectoryContentSource.CONTENT_ROOT, folder));
+        } else if (key.category().equals(SOUND_EVENTS)) {
+            if (!key.id().path().equals("sounds")) {
+                throw new EditorFileException("'" + key.id() + "' is not a file name Talkbox writes to");
+            }
+            segments = new ArrayList<>(List.of("assets", key.id().namespace()));
+        } else if (key.category().equals(PICTURES) || key.category().equals(SOUNDS)) {
+            segments = new ArrayList<>(List.of("assets", key.id().namespace(), key.category().equals(PICTURES) ? "textures" : "sounds"));
+        } else if (asset && folder.equals("lang")) {
+            String locale = key.id().path();
+            if (!locale.matches("[a-z]{2,3}_[a-z]{2,4}")) {
+                throw new EditorFileException("Use a language name like en_us");
+            }
+            segments = new ArrayList<>(List.of("assets", key.id().namespace(), "lang"));
+        } else {
             throw new EditorFileException("The editor cannot change " + key.category() + " files");
         }
-        List<String> segments = new ArrayList<>(List.of(DATA, key.id().namespace(), DirectoryContentSource.CONTENT_ROOT, key.category()));
         String[] path = key.id().path().split("/", -1);
         for (int i = 0; i < path.length; i++) {
-            segments.add(i == path.length - 1 ? path[i] + EXTENSION : path[i]);
+            segments.add(i == path.length - 1 ? path[i] + extension(key) : path[i]);
         }
         if (path[path.length - 1].isEmpty()) {
             throw new EditorFileException("'" + key.id() + "' is not a file name Talkbox writes to");

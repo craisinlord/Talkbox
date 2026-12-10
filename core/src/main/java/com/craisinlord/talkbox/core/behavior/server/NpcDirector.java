@@ -4,6 +4,7 @@ import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.behavior.LeadRequest;
 import com.craisinlord.talkbox.core.behavior.PlaceRef;
 import com.craisinlord.talkbox.core.behavior.Then;
+import com.craisinlord.talkbox.core.ship.PilotOrder;
 import java.util.Optional;
 
 public interface NpcDirector {
@@ -14,6 +15,10 @@ public interface NpcDirector {
     }
 
     default boolean follow(TbId npc, double distance, double speed, double teleportDistance, int durationTicks) {
+        return false;
+    }
+
+    default boolean ally(TbId npc, double distance, double speed, double teleportDistance, int durationTicks, boolean crossDimensions) {
         return false;
     }
 
@@ -34,6 +39,10 @@ public interface NpcDirector {
     }
 
     default boolean setIdle(TbId npc, String idle, PlaceRef at, int durationTicks) {
+        return false;
+    }
+
+    default boolean pilot(TbId npc, PlaceRef to, PilotOrder order, boolean playerShip) {
         return false;
     }
 }

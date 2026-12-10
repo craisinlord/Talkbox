@@ -1,0 +1,5 @@
+{
+  "replace": false,
+  "entities": ["talkbox:npc"],
+  "slots": ["hat", "face", "necklace", "cape", "back", "hand", "ring", "wrist", "belt", "anklet", "shoes", "charm"]
+}

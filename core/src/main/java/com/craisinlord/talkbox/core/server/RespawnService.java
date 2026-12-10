@@ -4,9 +4,10 @@ import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.behavior.BehaviorPlan;
 import com.craisinlord.talkbox.core.behavior.PlaceRef;
 import com.craisinlord.talkbox.core.behavior.RespawnRule;
+import com.craisinlord.talkbox.core.behavior.ShipFrames;
 import com.craisinlord.talkbox.core.behavior.server.BehaviorMemory;
-import com.craisinlord.talkbox.core.load.ContentSet;
 import com.craisinlord.talkbox.core.content.NpcDefinition;
+import com.craisinlord.talkbox.core.load.ContentSet;
 import com.craisinlord.talkbox.core.logic.ActionContext;
 import com.craisinlord.talkbox.core.platform.NpcHandle;
 import com.craisinlord.talkbox.core.respawn.NpcDeath;
@@ -225,6 +226,10 @@ final class RespawnService implements ServerService {
             found = home(dead, plan);
         }
         TbId fallback = dead.spawnHome() != null && dead.spawnHome().dimension() != null ? dead.spawnHome().dimension() : dead.place().dimension();
+        if (found.onShip()) {
+            PlaceRef.Point onShip = found;
+            found = ShipFrames.resolve(onShip, fallback).map(pos -> new PlaceRef.Point(pos, onShip.dimension())).orElse(dead.place());
+        }
         return found.dimension() == null ? new PlaceRef.Point(found.pos(), fallback) : found;
     }
 

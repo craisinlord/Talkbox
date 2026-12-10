@@ -17,6 +17,8 @@ import com.craisinlord.talkbox.core.load.parse.Keys;
 import com.craisinlord.talkbox.core.load.parse.LogicReader;
 import com.craisinlord.talkbox.core.logic.Condition;
 import com.craisinlord.talkbox.core.logic.builtin.TimeCondition;
+import com.craisinlord.talkbox.core.ship.VoyageParser;
+import com.craisinlord.talkbox.core.ship.VoyageSpec;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -29,7 +31,7 @@ import java.util.Set;
 
 public final class BehaviorParser {
     public static final List<String> KEYS = List.of("wander_speed", "speed", "home", "home_radius", "places", "idle_at", "patrol",
-            "sleep_at_night", "schedule");
+            "sleep_at_night", "schedule", "voyage");
     public static final int TICKS_PER_SECOND = 20;
     public static final int DEFAULT_SLEEP_FROM = 12_500;
     public static final int DEFAULT_SLEEP_TO = 23_500;
@@ -77,7 +79,8 @@ public final class BehaviorParser {
                 sleepAtNight = true;
             }
         }
-        return new BehaviorPlan(idle, idleExplicit, home, homeRadius, places, idleAt, patrol, schedule, speed, wanderSpeed, sleepAtNight);
+        VoyageSpec voyage = JsonFields.has(obj, "voyage") ? VoyageParser.parse(obj.get("voyage"), ctx.at("voyage")) : null;
+        return new BehaviorPlan(idle, idleExplicit, home, homeRadius, places, idleAt, patrol, schedule, speed, wanderSpeed, sleepAtNight, voyage);
     }
 
     public static Activity activity(String name, double radius, double wanderSpeed, PatrolSpec patrol, String pose, ParseContext ctx) {

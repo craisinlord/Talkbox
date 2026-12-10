@@ -61,6 +61,9 @@ public final class PowerfulContent {
     }
 
     static Map<String, Integer> of(ContentKey key, JsonObject json) {
+        if (key.category().startsWith("asset:")) {
+            return Map.of();
+        }
         PowerfulContent content = new PowerfulContent();
         if (key.category().equals(ContentCategories.DIALOGUE)) {
             content.dialogue(json);

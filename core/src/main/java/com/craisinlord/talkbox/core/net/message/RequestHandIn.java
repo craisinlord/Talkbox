@@ -11,28 +11,28 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-public record RequestHandIn(UUID sessionId, int seq, String prompt, TbId itemId, boolean isTag, int count, String promptKey,
+public record RequestHandIn(UUID sessionId, int seq, String prompt, List<Item> items, String promptKey,
         TbId speakerId, String speakerName, String speakerNameKey, List<TextValue> values)
         implements ClientboundMessage, Prompt {
     public RequestHandIn {
         Objects.requireNonNull(sessionId, "sessionId");
         Checks.seq(seq);
         Objects.requireNonNull(prompt, "prompt");
-        Objects.requireNonNull(itemId, "itemId");
-        Checks.range(count, 1, NetLimits.MAX_HAND_IN_COUNT, "count");
+        items = List.copyOf(Objects.requireNonNull(items, "items"));
+        Checks.range(items.size(), 1, NetLimits.MAX_HAND_IN_ITEMS, "items");
         values = TextValues.checked(values);
     }
 
     public RequestHandIn(UUID sessionId, int seq, String prompt, TbId itemId, boolean isTag, int count) {
-        this(sessionId, seq, prompt, itemId, isTag, count, null, null, null, null, List.of());
+        this(sessionId, seq, prompt, List.of(new Item(itemId, isTag, count)), null, null, null, null, List.of());
     }
 
     public RequestHandIn(UUID sessionId, int seq, String prompt, TbId itemId, boolean isTag, int count, String promptKey) {
-        this(sessionId, seq, prompt, itemId, isTag, count, promptKey, null, null, null, List.of());
+        this(sessionId, seq, prompt, List.of(new Item(itemId, isTag, count)), promptKey, null, null, null, List.of());
     }
 
     public RequestHandIn(UUID sessionId, int seq, String prompt, TbId itemId, boolean isTag, int count, String promptKey, TbId speakerId) {
-        this(sessionId, seq, prompt, itemId, isTag, count, promptKey, speakerId, null, null, List.of());
+        this(sessionId, seq, prompt, List.of(new Item(itemId, isTag, count)), promptKey, speakerId, null, null, List.of());
     }
 
     public static RequestHandIn read(ByteReader in) throws MalformedMessageException {
@@ -40,9 +40,7 @@ public record RequestHandIn(UUID sessionId, int seq, String prompt, TbId itemId,
                 in.readUuid(),
                 in.readUnsignedVarInt(Integer.MAX_VALUE),
                 in.readString(NetLimits.MAX_PROMPT_CHARS),
-                in.readId(),
-                in.readBoolean(),
-                in.readUnsignedVarInt(NetLimits.MAX_HAND_IN_COUNT),
+                in.readList(NetLimits.MAX_HAND_IN_ITEMS, Item::read),
                 in.readNullableString(NetLimits.MAX_TRANSLATE_KEY_CHARS),
                 in.readNullableId(),
                 in.readNullableString(NetLimits.MAX_NAME_CHARS),
@@ -55,14 +53,20 @@ public record RequestHandIn(UUID sessionId, int seq, String prompt, TbId itemId,
         out.writeUuid(sessionId);
         out.writeVarInt(seq);
         out.writeString(prompt, NetLimits.MAX_PROMPT_CHARS);
-        out.writeId(itemId);
-        out.writeBoolean(isTag);
-        out.writeVarInt(count);
+        out.writeList(items, NetLimits.MAX_HAND_IN_ITEMS, (o, item) -> item.write(o));
         out.writeNullableString(promptKey, NetLimits.MAX_TRANSLATE_KEY_CHARS);
         out.writeNullableId(speakerId);
         out.writeNullableString(speakerName, NetLimits.MAX_NAME_CHARS);
         out.writeNullableString(speakerNameKey, NetLimits.MAX_TRANSLATE_KEY_CHARS);
         TextValues.write(out, values);
+    }
+
+    public int totalCount() {
+        long total = 0;
+        for (Item item : items) {
+            total += item.count();
+        }
+        return (int) Math.min(NetLimits.MAX_HAND_IN_COUNT, total);
     }
 
     @Override
@@ -73,5 +77,22 @@ public record RequestHandIn(UUID sessionId, int seq, String prompt, TbId itemId,
     @Override
     public void dispatch(ClientboundHandler handler) {
         handler.onRequestHandIn(this);
+    }
+
+    public record Item(TbId itemId, boolean isTag, int count) {
+        public Item {
+            Objects.requireNonNull(itemId, "itemId");
+            Checks.range(count, 1, NetLimits.MAX_HAND_IN_COUNT, "count");
+        }
+
+        static Item read(ByteReader in) throws MalformedMessageException {
+            return new Item(in.readId(), in.readBoolean(), in.readUnsignedVarInt(NetLimits.MAX_HAND_IN_COUNT));
+        }
+
+        void write(ByteWriter out) {
+            out.writeId(itemId);
+            out.writeBoolean(isTag);
+            out.writeVarInt(count);
+        }
     }
 }

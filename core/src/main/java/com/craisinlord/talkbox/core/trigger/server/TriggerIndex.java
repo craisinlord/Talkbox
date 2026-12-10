@@ -7,6 +7,7 @@ import com.craisinlord.talkbox.core.trigger.TriggerEvent;
 import com.craisinlord.talkbox.core.trigger.TriggerEventType;
 import com.craisinlord.talkbox.core.trigger.TriggerSet;
 import com.craisinlord.talkbox.core.world.Area;
+import com.craisinlord.talkbox.core.world.PieceFrame;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -34,6 +35,8 @@ public final class TriggerIndex {
     private final Map<TriggerEventType, List<Entry>> byType;
     private final Map<TbId, Regions> regionsByDimension;
     private final Regions anyDimension;
+    private final List<Entry> pieceRegions;
+    private final Set<String> pieceStructures;
 
     private TriggerIndex(List<Entry> all) {
         this.all = List.copyOf(all);
@@ -41,11 +44,16 @@ public final class TriggerIndex {
         Map<TriggerEventType, List<Entry>> types = new EnumMap<>(TriggerEventType.class);
         Map<TbId, List<Entry>> regionLists = new LinkedHashMap<>();
         List<Entry> anyList = new ArrayList<>();
+        List<Entry> pieces = new ArrayList<>();
+        Set<String> structures = new LinkedHashSet<>();
         for (Entry entry : all) {
             refs.put(entry.ref(), entry);
             types.computeIfAbsent(entry.trigger().type().family(), key -> new ArrayList<>()).add(entry);
             if (entry.trigger().event() instanceof TriggerEvent.Region region) {
-                if (region.dimension() == null) {
+                if (region.inPiece()) {
+                    pieces.add(entry);
+                    structures.add(region.piece().structure().toString());
+                } else if (region.dimension() == null) {
                     anyList.add(entry);
                 } else {
                     regionLists.computeIfAbsent(region.dimension(), key -> new ArrayList<>()).add(entry);
@@ -59,6 +67,8 @@ public final class TriggerIndex {
         regionLists.forEach((dimension, list) -> regions.put(dimension, new Regions(list)));
         this.regionsByDimension = Collections.unmodifiableMap(regions);
         this.anyDimension = new Regions(anyList);
+        this.pieceRegions = List.copyOf(pieces);
+        this.pieceStructures = Collections.unmodifiableSet(structures);
     }
 
     public static TriggerIndex build(Collection<TriggerSet> sets) {
@@ -106,6 +116,22 @@ public final class TriggerIndex {
     }
 
     public Set<String> regionsAt(TbId dimension, double x, double y, double z) {
+        return regionsAt(dimension, x, y, z, List.of());
+    }
+
+    public boolean hasPieceRegions() {
+        return !pieceRegions.isEmpty();
+    }
+
+    public Set<String> pieceStructures() {
+        return pieceStructures;
+    }
+
+    public List<Entry> pieceRegions() {
+        return pieceRegions;
+    }
+
+    public Set<String> regionsAt(TbId dimension, double x, double y, double z, List<PieceFrame> pieces) {
         Set<String> inside = new LinkedHashSet<>();
         Regions regions = dimension == null ? null : regionsByDimension.get(dimension);
         List<Entry> found = new ArrayList<>();
@@ -113,6 +139,20 @@ public final class TriggerIndex {
             regions.collect(x, y, z, found);
         }
         anyDimension.collect(x, y, z, found);
+        if (!pieces.isEmpty()) {
+            for (Entry entry : pieceRegions) {
+                TriggerEvent.Region region = (TriggerEvent.Region) entry.trigger().event();
+                if (region.dimension() != null && !region.dimension().equals(dimension)) {
+                    continue;
+                }
+                for (PieceFrame piece : pieces) {
+                    if (region.piece().contains(piece, x, y, z)) {
+                        found.add(entry);
+                        break;
+                    }
+                }
+            }
+        }
         found.sort(Comparator.comparingInt(Entry::order));
         for (Entry entry : found) {
             inside.add(entry.ref());

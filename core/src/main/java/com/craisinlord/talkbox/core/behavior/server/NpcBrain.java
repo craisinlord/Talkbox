@@ -5,6 +5,7 @@ import com.craisinlord.talkbox.core.behavior.Activity;
 import com.craisinlord.talkbox.core.behavior.BehaviorPlan;
 import com.craisinlord.talkbox.core.behavior.PatrolSpec;
 import com.craisinlord.talkbox.core.behavior.PlaceRef;
+import com.craisinlord.talkbox.core.behavior.ShipFrames;
 import com.craisinlord.talkbox.core.behavior.Then;
 import com.craisinlord.talkbox.core.platform.NpcHandle;
 import com.craisinlord.talkbox.core.sequence.Vec3;
@@ -32,6 +33,7 @@ public final class NpcBrain {
     public static final double CATCH_UP_DISTANCE = 24.0;
     public static final int FOLLOW_OFFLINE_TICKS = 1_200;
     public static final double WAYPOINT_DISTANCE = 1.5;
+    public static final int ALLY_TRAVEL_RETRY_TICKS = 40;
     public static final String SLEEP_EMOTE = "sleep";
     private static final int MAX_PLACE_DEPTH = 8;
 
@@ -71,6 +73,8 @@ public final class NpcBrain {
     private long lastSeen;
     private boolean untracked;
     private boolean dirty;
+    private boolean allyEngaged;
+    private long allyTravelAt = Long.MIN_VALUE / 2;
 
     public NpcBrain(NpcHandle handle, BehaviorPlan plan, MotionStage.NpcBody body) {
         this.handle = Objects.requireNonNull(handle, "handle");
@@ -170,7 +174,7 @@ public final class NpcBrain {
 
     public void captureHome(Vec3 pos, TbId dimension) {
         if (spawnHome == null && pos != null) {
-            spawnHome = new PlaceRef.Point(pos, dimension);
+            spawnHome = ShipFrames.anchor(pos, dimension);
             dirty = true;
         }
     }
@@ -256,7 +260,15 @@ public final class NpcBrain {
 
     public void stop(Then then, long now, BehaviorEnvironment env) {
         MotionStage stage = env.stage();
+        boolean wasAlly = directive instanceof Directive.Ally;
         directive = null;
+        endAlly(env);
+        if (wasAlly && then != Then.STAY && returnAcrossDimensions(env)) {
+            current = null;
+            nextThink = now;
+            dirty = true;
+            return;
+        }
         leaveActivity(stage);
         stage.stopNpc(handle);
         applyThen(then, stage.npcPosition(handle).orElse(null), now, env);
@@ -283,6 +295,18 @@ public final class NpcBrain {
             return;
         }
         Vec3 pos = found.get();
+        if (allyEngaged && !(directive instanceof Directive.Ally)) {
+            endAlly(env);
+        }
+        if (directive == null && (env.isFighting(handle) || stage.npcPiloting(handle))) {
+            if (held || appliedPose != null || wanderApplied) {
+                leaveActivity(stage);
+                current = null;
+                dirty = true;
+            }
+            nextThink = next(now, IDLE_THINK_TICKS);
+            return;
+        }
         if (directive != null) {
             nextThink = next(now, DIRECTIVE_THINK_TICKS);
             if (talking && !(directive instanceof Directive.WalkTo)) {
@@ -332,7 +356,10 @@ public final class NpcBrain {
     public NpcStatus status() {
         String activity;
         UUID player = null;
-        if (directive instanceof Directive.Follow follow) {
+        if (directive instanceof Directive.Ally ally) {
+            activity = NpcStatus.ALLY;
+            player = ally.player();
+        } else if (directive instanceof Directive.Follow follow) {
             activity = NpcStatus.FOLLOW;
             player = follow.player();
         } else if (directive instanceof Directive.Lead lead) {
@@ -366,13 +393,13 @@ public final class NpcBrain {
         }
         MotionStage stage = env.stage();
         if (place instanceof PlaceRef.Point point) {
-            return sameDimension(point.dimension(), stage) ? Optional.of(point.pos()) : Optional.empty();
+            return sameDimension(point.dimension(), stage) ? pointPos(point, stage) : Optional.empty();
         }
         if (place instanceof PlaceRef.Named named) {
             return resolve(plan.places().get(named.name()), player, env, depth + 1);
         }
         if (place instanceof PlaceRef.Home) {
-            return home().filter(home -> sameDimension(home.dimension(), stage)).map(PlaceRef.Point::pos);
+            return home().filter(home -> sameDimension(home.dimension(), stage)).flatMap(home -> pointPos(home, stage));
         }
         if (place instanceof PlaceRef.Here) {
             return stage.npcPosition(handle);
@@ -387,6 +414,10 @@ public final class NpcBrain {
             return resolve(relative.base(), player, env, depth + 1).map(base -> base.add(relative.offset()));
         }
         return Optional.empty();
+    }
+
+    private Optional<Vec3> pointPos(PlaceRef.Point point, MotionStage stage) {
+        return ShipFrames.resolve(point, stage.npcDimension(handle).orElse(null));
     }
 
     public Optional<TbId> dimension(MotionStage stage) {
@@ -679,6 +710,8 @@ public final class NpcBrain {
     private void thinkDirective(long now, Vec3 pos, BehaviorEnvironment env) {
         if (directive instanceof Directive.WalkTo walk) {
             thinkWalk(now, pos, walk, env);
+        } else if (directive instanceof Directive.Ally ally) {
+            thinkAlly(now, pos, ally, env);
         } else if (directive instanceof Directive.Follow follow) {
             thinkFollow(now, pos, follow, env);
         } else if (directive instanceof Directive.Lead lead) {
@@ -735,10 +768,94 @@ public final class NpcBrain {
     }
 
     private void signalLost(Directive.Follow follow, BehaviorEnvironment env) {
+        signalLost(follow.player(), env);
+    }
+
+    private void signalLost(UUID player, BehaviorEnvironment env) {
         if (!lostSignaled) {
             lostSignaled = true;
-            env.signal(new DirectiveSignal(handle, DirectiveSignal.Kind.FOLLOW_LOST, follow.player(), null, null));
+            env.signal(new DirectiveSignal(handle, DirectiveSignal.Kind.FOLLOW_LOST, player, null, null));
         }
+    }
+
+    public boolean allyEngaged() {
+        return allyEngaged;
+    }
+
+    public void endAlly(BehaviorEnvironment env) {
+        if (allyEngaged) {
+            allyEngaged = false;
+            env.allyEnded(handle);
+        }
+    }
+
+    private void thinkAlly(long now, Vec3 pos, Directive.Ally ally, BehaviorEnvironment env) {
+        MotionStage stage = env.stage();
+        if (ally.untilTick() > 0 && now >= ally.untilTick()) {
+            stage.stopNpc(handle);
+            finishDirective(now);
+            endAlly(env);
+            returnAcrossDimensions(env);
+            return;
+        }
+        UUID player = ally.player();
+        if (!env.isOnline(player)) {
+            if (offlineSince < 0) {
+                offlineSince = now;
+                stage.stopNpc(handle);
+                signalLost(player, env);
+            }
+            if (now - offlineSince > FOLLOW_OFFLINE_TICKS) {
+                finishDirective(now);
+                endAlly(env);
+                returnAcrossDimensions(env);
+            }
+            return;
+        }
+        offlineSince = -1;
+        if (!allyEngaged) {
+            allyEngaged = true;
+            env.allyEngaged(handle, player, ally.distance());
+        }
+        Vec3 at = stage.playerPosition(player);
+        if (!samePlayerDimension(player, stage)) {
+            if (!ally.crossDimensions()) {
+                stage.stopNpc(handle);
+                signalLost(player, env);
+                return;
+            }
+            Optional<TbId> theirs = stage.playerDimension(player);
+            if (theirs.isPresent() && now - allyTravelAt >= ALLY_TRAVEL_RETRY_TICKS) {
+                allyTravelAt = now;
+                if (env.travel(handle, theirs.get(), behind(at, at.add(new Vec3(ally.distance(), 0, 0)), ally.distance()))) {
+                    lostSignaled = false;
+                }
+            }
+            return;
+        }
+        lostSignaled = false;
+        double distance = pos.distanceTo(at);
+        if (distance > ally.teleportDistance()) {
+            stage.teleportNpc(handle, behind(at, pos, ally.distance()));
+            return;
+        }
+        if (env.isFighting(handle)) {
+            return;
+        }
+        if (distance > ally.distance() + 1) {
+            move(now, pos, at, ally.speed(), stage);
+        } else if (distance < ally.distance()) {
+            stage.stopNpc(handle);
+        }
+    }
+
+    private boolean returnAcrossDimensions(BehaviorEnvironment env) {
+        Optional<PlaceRef.Point> home = home();
+        Optional<TbId> mine = env.stage().npcDimension(handle);
+        if (home.isEmpty() || home.get().onShip() || home.get().dimension() == null || mine.isEmpty() || mine.get().equals(home.get().dimension())) {
+            return false;
+        }
+        return env.travel(handle, home.get().dimension(), home.get().pos());
     }
 
     static Vec3 behind(Vec3 player, Vec3 npc, double distance) {

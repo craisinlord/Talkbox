@@ -2,6 +2,7 @@ package com.craisinlord.talkbox.fabric.client;
 
 import com.craisinlord.talkbox.Talkbox;
 import com.craisinlord.talkbox.client.TalkboxClient;
+import com.craisinlord.talkbox.client.EditorResourceReload;
 import com.craisinlord.talkbox.client.entity.TalkboxNpcRenderer;
 import com.craisinlord.talkbox.client.input.TalkboxKeyMappings;
 import com.craisinlord.talkbox.mc.net.TalkboxNetwork;
@@ -24,6 +25,7 @@ import net.minecraft.server.packs.PackType;
 public final class TalkboxFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        EditorResourceReload.install();
         TalkboxClient.initClient();
         TalkboxClient.state().platform().setServerSender(TalkboxFabricClient::sendToServer);
         ClientPlayNetworking.registerGlobalReceiver(TalkboxPayload.TYPE,

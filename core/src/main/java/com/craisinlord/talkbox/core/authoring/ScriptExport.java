@@ -211,7 +211,7 @@ public final class ScriptExport {
         } else if (node instanceof Node.HandIn handIn && handIn.prompt() != null && !handIn.prompt().isEmpty()) {
             rows.add(row(dialogue.contentRef(node.id(), "@prompt"), ScriptRow.PROMPT, source, node.id(), dialogue.defaultSpeaker(), handIn.prompt(),
                     "", "", "success → " + target(handIn.onSuccess()) + "; cancel → " + target(handIn.onCancel()), null, null,
-                    joinNotes("hand in " + handIn.count() + " × " + handIn.item().id(), notes)));
+                    joinNotes("hand in " + handIn.describeItems(), notes)));
         } else if (node instanceof Node.Input input && input.prompt() != null && !input.prompt().isEmpty()) {
             rows.add(row(dialogue.contentRef(node.id(), "@prompt"), ScriptRow.PROMPT, source, node.id(), dialogue.defaultSpeaker(), input.prompt(),
                     "", "", target(input.then()), null, null, joinNotes("text input into " + input.variable(), notes)));

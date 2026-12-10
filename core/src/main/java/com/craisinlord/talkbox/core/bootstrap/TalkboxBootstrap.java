@@ -1,5 +1,7 @@
 package com.craisinlord.talkbox.core.bootstrap;
 
+import com.craisinlord.talkbox.core.battle.load.BattleCategoryLoader;
+import com.craisinlord.talkbox.core.battle.logic.BattleLogic;
 import com.craisinlord.talkbox.core.registry.Registry;
 import com.craisinlord.talkbox.core.registry.TalkboxRegistries;
 import com.craisinlord.talkbox.core.addon.AddonTypes;
@@ -31,7 +33,7 @@ import java.util.Objects;
 public final class TalkboxBootstrap {
     static final List<CategoryLoader<?>> CATEGORY_LOADERS = List.of(QuestCategoryLoader.INSTANCE, TradeCategoryLoader.INSTANCE,
             SequenceCategoryLoader.INSTANCE, BarkCategoryLoader.INSTANCE, TriggerCategoryLoader.INSTANCE, RelationshipCategoryLoader.INSTANCE,
-            FactionCategoryLoader.INSTANCE);
+            FactionCategoryLoader.INSTANCE, BattleCategoryLoader.INSTANCE);
     private static boolean initialized;
     private static boolean frozen;
     private static LoadMemo contentMemo = LoadMemo.NONE;
@@ -47,6 +49,7 @@ public final class TalkboxBootstrap {
             IntegrationLogic.registerAll();
             BehaviorLogic.registerAll();
             RelationshipLogic.registerAll();
+            BattleLogic.registerAll();
         }
         if (!QuestObjectives.TYPES.isFrozen() && !TalkboxRegistries.CONDITIONS.isFrozen() && !TalkboxRegistries.ACTIONS.isFrozen()) {
             QuestLogic.registerAll();

@@ -21,16 +21,59 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
 public final class PlayerItems {
+    public interface Slot {
+        ItemStack stack();
+
+        void shrink(int amount);
+    }
+
+    public interface ExtraSlots {
+        List<Slot> slots(ServerPlayer player);
+    }
+
+    private static final List<ExtraSlots> EXTRAS = new CopyOnWriteArrayList<>();
+
     private PlayerItems() {}
 
-    public static int count(ServerPlayer player, Predicate<ItemStack> predicate) {
+    public static void extraSlots(ExtraSlots source) {
+        EXTRAS.add(source);
+    }
+
+    private static List<Slot> slots(ServerPlayer player) {
         Inventory inventory = player.getInventory();
+        List<Slot> slots = new ArrayList<>(inventory.getContainerSize());
+        for (int index = 0; index < inventory.getContainerSize(); index++) {
+            int slot = index;
+            slots.add(new Slot() {
+                @Override
+                public ItemStack stack() {
+                    return inventory.getItem(slot);
+                }
+
+                @Override
+                public void shrink(int amount) {
+                    inventory.getItem(slot).shrink(amount);
+                }
+            });
+        }
+        for (ExtraSlots source : EXTRAS) {
+            try {
+                slots.addAll(source.slots(player));
+            } catch (RuntimeException | LinkageError e) {
+                EXTRAS.remove(source);
+            }
+        }
+        return slots;
+    }
+
+    public static int count(ServerPlayer player, Predicate<ItemStack> predicate) {
         int total = 0;
-        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-            ItemStack stack = inventory.getItem(slot);
+        for (Slot slot : slots(player)) {
+            ItemStack stack = slot.stack();
             if (!stack.isEmpty() && predicate.test(stack)) {
                 total += stack.getCount();
             }
@@ -39,30 +82,32 @@ public final class PlayerItems {
     }
 
     public static int take(ServerPlayer player, Predicate<ItemStack> predicate, int count) {
-        Inventory inventory = player.getInventory();
         int remaining = count;
-        for (int slot = 0; slot < inventory.getContainerSize() && remaining > 0; slot++) {
-            ItemStack stack = inventory.getItem(slot);
+        for (Slot slot : slots(player)) {
+            if (remaining <= 0) {
+                break;
+            }
+            ItemStack stack = slot.stack();
             if (stack.isEmpty() || !predicate.test(stack)) {
                 continue;
             }
             int taken = Math.min(remaining, stack.getCount());
-            stack.shrink(taken);
+            slot.shrink(taken);
             remaining -= taken;
         }
         if (remaining != count) {
-            inventory.setChanged();
+            player.getInventory().setChanged();
             player.containerMenu.broadcastChanges();
         }
         return count - remaining;
     }
 
     public static boolean takeAll(ServerPlayer player, List<Predicate<ItemStack>> predicates, int[] counts) {
-        Inventory inventory = player.getInventory();
-        int[] available = new int[inventory.getContainerSize()];
+        List<Slot> slots = slots(player);
+        int[] available = new int[slots.size()];
         boolean[][] matches = new boolean[predicates.size()][available.length];
         for (int slot = 0; slot < available.length; slot++) {
-            ItemStack stack = inventory.getItem(slot);
+            ItemStack stack = slots.get(slot).stack();
             available[slot] = stack.getCount();
             for (int take = 0; take < matches.length; take++) {
                 matches[take][slot] = !stack.isEmpty() && predicates.get(take).test(stack);
@@ -75,22 +120,24 @@ public final class PlayerItems {
         for (int[] taken : solved.get()) {
             for (int slot = 0; slot < taken.length; slot++) {
                 if (taken[slot] > 0) {
-                    inventory.getItem(slot).shrink(taken[slot]);
+                    slots.get(slot).shrink(taken[slot]);
                 }
             }
         }
-        inventory.setChanged();
+        player.getInventory().setChanged();
         player.containerMenu.broadcastChanges();
         return true;
     }
 
     public static List<ItemGroup> find(ServerPlayer player, Predicate<ItemStack> predicate, int count) {
-        Inventory inventory = player.getInventory();
         Map<Item, Integer> amounts = new LinkedHashMap<>();
         Map<Item, Set<TbId>> tags = new HashMap<>();
         int remaining = count;
-        for (int slot = 0; slot < inventory.getContainerSize() && remaining > 0; slot++) {
-            ItemStack stack = inventory.getItem(slot);
+        for (Slot slot : slots(player)) {
+            if (remaining <= 0) {
+                break;
+            }
+            ItemStack stack = slot.stack();
             if (stack.isEmpty() || !predicate.test(stack)) {
                 continue;
             }

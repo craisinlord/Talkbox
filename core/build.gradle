@@ -9,3 +9,15 @@ tasks.withType(JavaCompile).configureEach {
 dependencies {
     compileOnly 'com.google.code.gson:gson:2.10.1'
 }
+
+tasks.named('processResources') {
+    from(rootProject.file('docs/format')) {
+        include '*.md'
+        into 'talkbox/editor/docs'
+    }
+    from(rootProject.file('schema')) {
+        include '*.schema.json'
+        into 'talkbox/editor'
+        filter { line -> line.replace('https://json-schema.org/draft/2020-12/schema', 'draft-2020-12') }
+    }
+}

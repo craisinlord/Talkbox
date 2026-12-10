@@ -4,7 +4,7 @@ import {moveRow, renderInspector, writeText} from './inspector.js';
 import * as J from './json.js';
 import {highlight} from './markup.js';
 import {render} from './panes.js';
-import {pickerClick, pickerClosed, pickerInput} from './picker.js';
+import {pickerCancel, pickerClick, pickerClosed, pickerInput} from './picker.js';
 import {route} from './route.js';
 import {renderTop, renderTree} from './shell.js';
 import {homeInput} from './start.js';
@@ -228,6 +228,7 @@ document.addEventListener('dragend', () => {
 });
 
 $('#dlg').addEventListener('close', pickerClosed);
+$('#dlg').addEventListener('cancel', pickerCancel);
 $('#box').addEventListener('close', boxClosed);
 
 (() => {

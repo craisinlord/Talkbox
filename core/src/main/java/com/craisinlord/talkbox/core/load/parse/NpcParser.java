@@ -1,11 +1,14 @@
 package com.craisinlord.talkbox.core.load.parse;
 
+import com.craisinlord.talkbox.core.ability.load.AbilityParser;
 import com.craisinlord.talkbox.core.api.ContentException;
 import com.craisinlord.talkbox.core.api.ParseContext;
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.behavior.BehaviorPlan;
 import com.craisinlord.talkbox.core.behavior.load.BehaviorParser;
 import com.craisinlord.talkbox.core.behavior.load.RespawnParser;
+import com.craisinlord.talkbox.core.combat.load.CombatLint;
+import com.craisinlord.talkbox.core.combat.load.CombatParser;
 import com.craisinlord.talkbox.core.content.NpcDefinition;
 import com.craisinlord.talkbox.core.content.TextSource;
 import com.craisinlord.talkbox.core.load.format.FormatChain;
@@ -18,7 +21,8 @@ import java.util.List;
 public final class NpcParser {
     private static final String[] FIELDS = {
         ContentFields.SCHEMA, FormatChain.FIELD, "name", "title", "unknown_name", "name_known", "speaker", "dialogue", "barks",
-        "behavior", "appearance", "variants", "visible_to", "auto_bind", "relationship"
+        "behavior", "appearance", "variants", "visible_to", "auto_bind", "relationship", CombatParser.KEY, AbilityParser.MOUNT, AbilityParser.PET,
+        AbilityParser.CURIOS, AbilityParser.BACKPACK
     };
 
     private final LogicReader logic;
@@ -56,7 +60,10 @@ public final class NpcParser {
                 fields.has("visible_to") ? fields.condition("visible_to", logic) : null,
                 fields.has("auto_bind") ? autoBind(fields.get("auto_bind"), fields.at("auto_bind")) : null,
                 parsed == null ? null : parsed.plan(),
-                fields.has("relationship") ? NpcRelationshipParser.parse(fields.get("relationship"), fields.at("relationship")) : null);
+                fields.has("relationship") ? NpcRelationshipParser.parse(fields.get("relationship"), fields.at("relationship")) : null,
+                fields.has(CombatParser.KEY) ? CombatParser.parse(fields.get(CombatParser.KEY), fields.at(CombatParser.KEY), logic) : null,
+                AbilityParser.npc(fields));
+        CombatLint.checkNpc(npc, fields.at(CombatParser.KEY));
         fields.finish();
         return npc;
     }

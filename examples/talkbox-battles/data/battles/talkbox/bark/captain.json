@@ -1,0 +1,12 @@
+{
+  "$schema": "../../../../../../schema/bark.schema.json",
+  "format": 1,
+  "speaker": "battles:captain",
+  "barks": [
+    { "id": "arrive", "trigger": { "type": "custom", "event": "talkbox:battle_start" }, "lines": ["With you."] },
+    { "id": "down", "trigger": { "type": "custom", "event": "talkbox:ally_downed" }, "lines": ["I'm hit!"] },
+    { "id": "up", "trigger": { "type": "custom", "event": "talkbox:ally_revived" }, "lines": ["On my feet."] },
+    { "id": "perch", "trigger": { "type": "custom", "event": "talkbox:boss_phase" }, "cooldown": 20, "lines": ["It's landing!"] },
+    { "id": "won", "trigger": { "type": "custom", "event": "talkbox:battle_won" }, "lines": ["Well fought."] }
+  ]
+}

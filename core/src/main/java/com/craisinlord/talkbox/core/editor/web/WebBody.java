@@ -55,6 +55,16 @@ record WebBody(JsonObject json) {
         return json.has(name) && json.get(name).isJsonPrimitive() && json.get(name).getAsBoolean();
     }
 
+    int integer(String name) throws WebException {
+        JsonElement value = json.get(name);
+        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) throw strange();
+        try {
+            return value.getAsInt();
+        } catch (RuntimeException e) {
+            throw strange();
+        }
+    }
+
     JsonArray list(String name) throws WebException {
         if (!json.has(name) || !json.get(name).isJsonArray()) {
             throw strange();

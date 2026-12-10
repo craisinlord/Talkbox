@@ -2,12 +2,19 @@ package com.craisinlord.talkbox.compat.jade;
 
 import com.craisinlord.talkbox.client.TalkboxClient;
 import com.craisinlord.talkbox.client.TalkboxClientState;
+import com.craisinlord.talkbox.client.entity.NpcLabelRenderer;
+import com.craisinlord.talkbox.client.platform.McIds;
+import com.craisinlord.talkbox.core.api.TbId;
+import com.craisinlord.talkbox.core.client.journal.RelationshipEntry;
 import com.craisinlord.talkbox.core.client.npc.TooltipText;
+import com.craisinlord.talkbox.core.net.message.MarkerKind;
 import com.craisinlord.talkbox.mc.entity.TalkboxNpcEntity;
 import com.craisinlord.talkbox.mc.text.McText;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -36,6 +43,7 @@ final class NpcJadeTooltip {
                 tooltip.replace(JadeIds.CORE_OBJECT_NAME, IThemeHelper.get().title(name));
             }
             addIfPresent(tooltip, perPlayer(data, NpcJadeData.TAG_TITLE, npc.titleRaw(), accessor.getLevel()), true);
+            addStatus(tooltip, npc);
             if (npc.isTalking()) {
                 return;
             }
@@ -62,6 +70,35 @@ final class NpcJadeTooltip {
         if (talkable && canTalk(accessor.getPlayer())) {
             tooltip.add(Component.translatable(TALK_HINT).withStyle(ChatFormatting.GRAY));
         }
+    }
+
+    private static void addStatus(ITooltip tooltip, TalkboxNpcEntity npc) {
+        if (!TalkboxClient.ready() || !NpcLabelRenderer.showsPlate(npc)) {
+            return;
+        }
+        MutableComponent status = Component.empty();
+        MarkerKind marker = NpcLabelRenderer.markerFor(npc);
+        String symbol = NpcLabelRenderer.symbolFor(marker);
+        if (symbol != null) {
+            status.append(Component.literal(symbol).withStyle(Style.EMPTY.withBold(true).withColor(NpcLabelRenderer.colorFor(marker) & 0xFFFFFF)));
+        }
+        String tier = relationshipTier(npc);
+        if (tier != null) {
+            status.append(symbol == null ? "" : " ").append(IThemeHelper.get().info(tier));
+        }
+        if (!status.getSiblings().isEmpty()) {
+            tooltip.add(status);
+        }
+    }
+
+    private static String relationshipTier(TalkboxNpcEntity npc) {
+        TbId id = McIds.parseId(npc.npcId());
+        for (RelationshipEntry entry : TalkboxClient.state().controller().journal().relationships()) {
+            if (entry.isNpc() && entry.id().equals(id)) {
+                return entry.tierName().isEmpty() ? null : entry.tierName();
+            }
+        }
+        return null;
     }
 
     private static Component text(CompoundTag data, String tag, Level level) {

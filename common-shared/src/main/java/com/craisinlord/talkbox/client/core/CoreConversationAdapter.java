@@ -235,7 +235,7 @@ public final class CoreConversationAdapter implements ConversationView, Conversa
 
     @Override
     public boolean cinematicActive() {
-        return controller.cinematic().isActive();
+        return controller.cinematicHidesConversation();
     }
 
     @Override

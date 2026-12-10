@@ -1,5 +1,8 @@
 package com.craisinlord.talkbox.core.sequence;
 
+import com.craisinlord.talkbox.core.ability.MountSpec;
+import com.craisinlord.talkbox.core.ability.SpellCast;
+import com.craisinlord.talkbox.core.ability.load.AbilityParser;
 import com.craisinlord.talkbox.core.api.ContentException;
 import com.craisinlord.talkbox.core.api.ParseContext;
 import com.craisinlord.talkbox.core.api.TbId;
@@ -19,6 +22,8 @@ import com.craisinlord.talkbox.core.sequence.SequenceEnums.CameraPath;
 import com.craisinlord.talkbox.core.sequence.SequenceEnums.LineDisplay;
 import com.craisinlord.talkbox.core.sequence.SequenceEnums.MusicMode;
 import com.craisinlord.talkbox.core.sequence.net.Cue;
+import com.craisinlord.talkbox.core.ship.PilotOrder;
+import com.craisinlord.talkbox.core.world.PieceMatcher;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import java.util.ArrayList;
@@ -34,6 +39,31 @@ final class StepParsers {
                 optBoxed(f, "yaw"), optBoxed(f, "pitch"), optBoxed(f, "fov"),
                 f.has("roll") ? Double.valueOf(CameraStyleParser.number(f, "roll", 0, -Cue.MAX_ROLL, Cue.MAX_ROLL)) : null,
                 f.optDouble("duration", 0), easing(f, Easing.EASE_IN_OUT), path(f));
+    }
+
+    static StepAction cameraOrbit(JsonFields f, LogicReader logic) throws ContentException {
+        Anchor around = SequenceParser.anchor(f.require("around"), f.at("around"), false);
+        double[] radius = pair(f, "radius", 8);
+        double[] height = pair(f, "height", 0);
+        return new StepAction.CameraOrbit(around, radius[0], radius[1], f.optDouble("from", 0), f.optDouble("to", 360), height[0], height[1],
+                f.has("look_at") ? SequenceParser.anchor(f.get("look_at"), f.at("look_at"), true) : null, optBoxed(f, "fov"),
+                f.optDouble("duration", 8), easing(f, Easing.EASE_IN_OUT));
+    }
+
+    private static double[] pair(JsonFields f, String field, double fallback) throws ContentException {
+        if (!f.has(field)) {
+            return new double[] {fallback, fallback};
+        }
+        JsonElement value = f.get(field);
+        if (value.isJsonArray()) {
+            JsonArray array = value.getAsJsonArray();
+            if (array.size() != 2) {
+                throw f.at(field).fail("Expected a number or [first, second]");
+            }
+            return new double[] {JsonFields.asNumber(array.get(0), f.at(field).at(0)), JsonFields.asNumber(array.get(1), f.at(field).at(1))};
+        }
+        double single = JsonFields.asNumber(value, f.at(field));
+        return new double[] {single, single};
     }
 
     static StepAction cameraRelease(JsonFields f, LogicReader logic) {
@@ -94,6 +124,91 @@ final class StepParsers {
 
     static StepAction npcEmote(JsonFields f, LogicReader logic) throws ContentException {
         return new StepAction.NpcEmote(participant(f), f.requireString("emote").trim(), f.optDouble("duration", 2));
+    }
+
+    static StepAction dialogue(JsonFields f, LogicReader logic) throws ContentException {
+        String node = f.optString("node", null);
+        String speaker = f.has("speaker") ? SequenceParser.participant(f.require("speaker"), f.at("speaker")) : null;
+        return new StepAction.Dialogue(f.requireId("dialogue"), node == null || node.isBlank() ? null : node.trim(), speaker);
+    }
+
+    static StepAction npcPose(JsonFields f, LogicReader logic) throws ContentException {
+        return new StepAction.NpcPose(participant(f), ScenePose.read(f, "pose"));
+    }
+
+    static StepAction npcMount(JsonFields f, LogicReader logic) throws ContentException {
+        MountSpec mount = f.has("mount") ? AbilityParser.mount(f.get("mount"), f.at("mount")) : null;
+        return new StepAction.NpcMount(participant(f), mount);
+    }
+
+    static StepAction npcDismount(JsonFields f, LogicReader logic) throws ContentException {
+        return new StepAction.NpcDismount(participant(f), f.optBool("remove_mount", false));
+    }
+
+    static StepAction npcFly(JsonFields f, LogicReader logic) throws ContentException {
+        double speed = f.optDouble("speed", 1);
+        if (!(speed > 0) || speed > 4) {
+            throw f.at("speed").fail("\"speed\" must be greater than 0 and at most 4");
+        }
+        return new StepAction.NpcFly(participant(f), SequenceParser.anchor(f.require("to"), f.at("to"), false), speed, f.optBool("land", false),
+                f.optBool("wait", true), f.optDouble("timeout", 30));
+    }
+
+    static StepAction npcCircle(JsonFields f, LogicReader logic) throws ContentException {
+        double radius = f.optDouble("radius", 12);
+        if (!(radius >= 2) || radius > 128) {
+            throw f.at("radius").fail("\"radius\" must be between 2 and 128");
+        }
+        double seconds = f.optDouble("duration", 10);
+        if (!(seconds > 0)) {
+            throw f.at("duration").fail("\"duration\" must be greater than 0");
+        }
+        double speed = f.optDouble("speed", 1);
+        if (!(speed > 0) || speed > 4) {
+            throw f.at("speed").fail("\"speed\" must be greater than 0 and at most 4");
+        }
+        return new StepAction.NpcCircle(participant(f), SequenceParser.anchor(f.require("around"), f.at("around"), false), radius,
+                f.optDouble("height", 12), seconds, speed);
+    }
+
+    static StepAction npcCast(JsonFields f, LogicReader logic) throws ContentException {
+        SpellCast cast = AbilityParser.cast(f);
+        Anchor target = f.has("target") ? SequenceParser.anchor(f.get("target"), f.at("target"), true) : Anchor.player(new Vec3(0, Anchor.EYE_HEIGHT, 0));
+        return new StepAction.NpcCast(participant(f), cast, target, f.optBool("cosmetic", false));
+    }
+
+    static StepAction npcBoard(JsonFields f, LogicReader logic) throws ContentException {
+        double radius = f.optDouble("radius", 6);
+        if (!(radius > 0) || radius > 32) {
+            throw f.at("radius").fail("\"radius\" must be greater than 0 and at most 32");
+        }
+        return new StepAction.NpcBoard(participant(f), SequenceParser.anchor(f.require("near"), f.at("near"), false), radius);
+    }
+
+    static StepAction shipAssemble(JsonFields f, LogicReader logic) throws ContentException {
+        String ship = f.requireString("ship").trim();
+        if (ship.isEmpty()) {
+            throw f.at("ship").fail("\"ship\" needs a ship name");
+        }
+        String piece = f.has("piece") ? f.requireString("piece").trim() : null;
+        if (piece != null) {
+            try {
+                PieceMatcher.parse(piece);
+            } catch (IllegalArgumentException e) {
+                throw f.at("piece").fail("Invalid piece: " + e.getMessage() + " (use a template id or a prefix ending in *)");
+            }
+        }
+        return new StepAction.ShipAssemble(piece == null || piece.isEmpty() ? null : piece, ship);
+    }
+
+    static StepAction npcPilot(JsonFields f, LogicReader logic) throws ContentException {
+        double timeout = f.optDouble("timeout", 60);
+        if (!(timeout > 0)) {
+            throw f.at("timeout").fail("\"timeout\" must be greater than 0");
+        }
+        PilotOrder order = PilotOrder.parse(f, f.has("ship") ? f.requireString("ship") : null);
+        return new StepAction.NpcPilot(participant(f), SequenceParser.anchor(f.require("to"), f.at("to"), false), order, f.optBool("wait", true),
+                timeout);
     }
 
     static StepAction particles(JsonFields f, LogicReader logic) throws ContentException {

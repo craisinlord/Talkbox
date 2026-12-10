@@ -25,14 +25,20 @@ ext.talkboxPairs = [
     ['neoforge-1.21.1', 'neoforge-26-shared']
 ]
 ext.talkboxAllowedCopies = [
+    'java/com/craisinlord/talkbox/compat/bettercombat/BetterCombatIntegration.java',
+    'java/com/craisinlord/talkbox/compat/combatroll/CombatRollIntegration.java',
     'java/com/craisinlord/talkbox/compat/controlify/TalkboxControlify.java',
     'java/com/craisinlord/talkbox/compat/controlify/TalkboxScreenProcessor.java',
     'java/com/craisinlord/talkbox/compat/ftbquests/FtbQuestSystem.java',
+    'java/com/craisinlord/talkbox/compat/guards/GuardsIntegration.java',
     'java/com/craisinlord/talkbox/compat/journeymap/JourneyMapWaypoints.java',
+    'java/com/craisinlord/talkbox/compat/waystones/WaystonesIntegration.java',
     'java/com/craisinlord/talkbox/fabric/FabricBindingStore.java',
     'java/com/craisinlord/talkbox/fabric/FabricLoaderPlatform.java',
+    'java/com/craisinlord/talkbox/fabric/TargetVetoes.java',
     'java/com/craisinlord/talkbox/fabric/compat/LuckoPermissions.java',
     'java/com/craisinlord/talkbox/fabric/compat/TalkboxModMenu.java',
+    'java/com/craisinlord/talkbox/fabric/mixin/MobTargetMixin.java',
     'java/com/craisinlord/talkbox/fabric/mixin/PlayerAdvancementsMixin.java',
     'java/com/craisinlord/talkbox/fabric/mixin/PlayerListMixin.java',
     'java/com/craisinlord/talkbox/fabric/mixin/ResultSlotMixin.java',
@@ -45,6 +51,8 @@ ext.talkboxAllowedCopies = [
     'java/com/craisinlord/talkbox/neoforge/NeoForgeLoaderPlatform.java',
     'java/com/craisinlord/talkbox/neoforge/NeoForgePermissions.java',
     'resources/META-INF/services/dev.isxander.controlify.api.entrypoint.ControlifyEntrypoint',
+    'resources/data/carryon/tags/entity_type/entity_blacklist.json',
+    'resources/data/talkbox/curios/entities/npc.json',
     'resources/talkbox.fabric.mixins.json',
     'resources/talkbox.mixins.json'
 ]

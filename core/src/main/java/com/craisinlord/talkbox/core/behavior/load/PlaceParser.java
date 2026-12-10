@@ -33,6 +33,16 @@ public final class PlaceParser {
                 Vec3 offset = JsonFields.has(obj, "offset") ? position(obj.get("offset"), ctx.at("offset")) : Vec3.ZERO;
                 return new PlaceRef.Relative(base, offset);
             }
+            if (JsonFields.has(obj, "ship")) {
+                JsonFields.warnUnknown(obj, ctx, java.util.List.of("ship", "pos", "dimension"));
+                String ship = JsonFields.requireString(obj, "ship", ctx);
+                if (ship.isBlank()) {
+                    throw ctx.at("ship").fail("\"ship\" needs a ship name");
+                }
+                TbId dimension = JsonFields.optId(obj, "dimension", ContextRefs.MINECRAFT, ctx);
+                Vec3 offset = JsonFields.has(obj, "pos") ? position(obj.get("pos"), ctx.at("pos")) : Vec3.ZERO;
+                return new PlaceRef.Point(offset, dimension, ship.trim());
+            }
             if (JsonFields.has(obj, "pos")) {
                 JsonFields.warnUnknown(obj, ctx, java.util.List.of("pos", "dimension"));
                 TbId dimension = JsonFields.optId(obj, "dimension", ContextRefs.MINECRAFT, ctx);

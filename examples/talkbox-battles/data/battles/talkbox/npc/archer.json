@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../../../../schema/npc.schema.json",
+  "format": 1,
+  "name": "Wren",
+  "title": "Archer",
+  "behavior": { "invulnerable": false, "idle": "stand" },
+  "combat": {
+    "role": "ranged",
+    "weapon": "minecraft:bow",
+    "attack_damage": 5,
+    "attack_speed": 1.2,
+    "range": 28,
+    "health": 40,
+    "targets": ["#minecraft:raiders", "minecraft:ender_dragon", "minecraft:end_crystal"],
+    "avoid": ["minecraft:enderman"],
+    "downed": true
+  }
+}

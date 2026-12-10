@@ -25,6 +25,7 @@ How the view is framed while a player talks to an NPC. For cutscenes with free c
 | `low_angle` | From below at the side, looking up at the NPC. |
 | `high_angle` | From above, looking down at the NPC. |
 | `none` | The camera is not touched. |
+| `auto` | A director that picks the shot for every line, see [Auto](#auto). |
 
 Ids without a namespace mean `talkbox`. A pack can add [presets of its own](#your-own-presets), and other mods can add them with the [Java API](../api.md#camera-presets).
 
@@ -33,6 +34,18 @@ Ids without a namespace mean `talkbox`. A pack can add [presets of its own](#you
 - `[camera=none/]` inside a line leaves the camera where it is and stops further moves. `[camera=default/]` returns to the player's own eyes.
 - In a [scene](scenes.md) the preset and its options stay and frame whoever speaks.
 - A conversation with a bound block or without an NPC has no camera until an NPC from its `cast` speaks.
+
+## Auto
+
+With `"camera": "auto"` the camera follows the conversation instead of holding one shot all the way:
+
+- The first line is a `two_shot` that settles in.
+- A shot holds for three lines, then glides (1.4 s) to the next of `over_shoulder`, `two_shot` and `face`.
+- A short line ending in `!` cuts straight to `low_angle`.
+- While the player chooses a reply, the camera glides to `reverse`, looking at the player over the NPC's shoulder. The next line glides back to the shot from before the reply.
+- A hand-in settles on `over_shoulder`.
+
+A `[camera=…/]` tag in a line still wins for that line. The camera stays on one side of the two all conversation, so cuts never flip the picture.
 
 ## Options
 

@@ -1,0 +1,27 @@
+{
+  "$schema": "../../../../../../../schema/dialogue.schema.json",
+  "format": 1,
+  "speaker": "battles:captain",
+  "entries": [
+    { "id": "in_battle", "when": { "type": "talkbox:battle_active" }, "goto": "busy" },
+    { "id": "default", "goto": "offer" }
+  ],
+  "nodes": {
+    "offer": {
+      "lines": ["Need a sword arm?"],
+      "then": "options"
+    },
+    "options": {
+      "type": "choice",
+      "choices": [
+        { "id": "follow", "text": "Walk with me.", "actions": [{ "type": "talkbox:ally", "distance": 3 }], "goto": "@end" },
+        { "id": "raid", "text": "Bandits on the road.", "actions": [{ "type": "talkbox:start_battle", "battle": "battles:bandit_raid" }], "goto": "@end" },
+        { "id": "outpost", "text": "Hold the outpost with me.", "actions": [{ "type": "talkbox:start_battle", "battle": "battles:outpost_ambush" }], "goto": "@end" },
+        { "id": "council", "text": "Call the council.", "goto": "@sequence:battles:council" },
+        { "id": "dragon", "text": "Meet me in the End.", "actions": [{ "type": "talkbox:set_flag", "flag": "player.allies_promised" }], "goto": "@end" },
+        { "id": "stay", "text": "Stay here.", "actions": [{ "type": "talkbox:stop_moving" }], "goto": "@end" }
+      ]
+    },
+    "busy": "Later. Eyes on the fight."
+  }
+}

@@ -32,6 +32,7 @@ public final class EditorFiles {
     private static final String FOLDER_PROBE = "talkbox-probe.json";
     public static final long OWN_WRITE_MILLIS = 30_000L;
     private static final int MAX_OWN_WRITES = 256;
+    public static final int MAX_MEDIA_BYTES = 6 * 1024 * 1024;
 
     public record Target(ContentKey key, String source, Path root, Path file) {
         public Target {
@@ -118,12 +119,28 @@ public final class EditorFiles {
 
     public Content read(Target target) throws EditorFileException {
         EditorPaths.checkReal(target.root(), target.file());
-        return decode(bytes(target.file()));
+        return decode(bytes(target.file(), maxBytes));
     }
 
     public String revision(Target target) throws EditorFileException {
         EditorPaths.checkReal(target.root(), target.file());
-        return Files.exists(target.file(), LinkOption.NOFOLLOW_LINKS) ? revision(bytes(target.file())) : ABSENT;
+        return Files.exists(target.file(), LinkOption.NOFOLLOW_LINKS) ? revision(bytes(target.file(), limit(target))) : ABSENT;
+    }
+
+    public String writeMedia(Target target, byte[] bytes, String expectedRevision, String player, long now) throws EditorFileException {
+        if (!EditorPaths.isMedia(target.key()) || target.key().category().equals(EditorPaths.SOUND_EVENTS)) {
+            throw new EditorFileException("Only pictures and sounds are written this way");
+        }
+        if (bytes.length > MAX_MEDIA_BYTES) {
+            throw new EditorFileException("The file would be larger than " + MAX_MEDIA_BYTES + " bytes");
+        }
+        synchronized (writing) {
+            return write(target, bytes.clone(), expectedRevision, player, now);
+        }
+    }
+
+    private int limit(Target target) {
+        return EditorPaths.isMedia(target.key()) && !target.key().category().equals(EditorPaths.SOUND_EVENTS) ? Math.max(maxBytes, MAX_MEDIA_BYTES) : maxBytes;
     }
 
     public String write(Target target, String text, String expectedRevision, String player, long now) throws EditorFileException {
@@ -204,7 +221,7 @@ public final class EditorFiles {
         String expected = own.revision();
         String actual;
         try {
-            actual = Files.exists(path, LinkOption.NOFOLLOW_LINKS) ? revision(bytes(path)) : ABSENT;
+            actual = Files.exists(path, LinkOption.NOFOLLOW_LINKS) ? revision(bytes(path, Math.max(maxBytes, MAX_MEDIA_BYTES))) : ABSENT;
         } catch (EditorFileException e) {
             actual = "";
         }
@@ -241,7 +258,7 @@ public final class EditorFiles {
             }
             return null;
         }
-        byte[] bytes = bytes(target.file());
+        byte[] bytes = bytes(target.file(), limit(target));
         if (!revision(bytes).equals(revision)) {
             throw EditorFileException.changed();
         }
@@ -281,16 +298,16 @@ public final class EditorFiles {
         }
     }
 
-    private byte[] bytes(Path file) throws EditorFileException {
+    private static byte[] bytes(Path file, int limit) throws EditorFileException {
         try (FileChannel channel = FileChannel.open(file, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)) {
             long size = channel.size();
-            if (size > maxBytes) {
-                throw new EditorFileException("The file is larger than " + maxBytes + " bytes");
+            if (size > limit) {
+                throw new EditorFileException("The file is larger than " + limit + " bytes");
             }
             ByteBuffer buffer = ByteBuffer.allocate((int) size + 1);
             while (buffer.hasRemaining() && channel.read(buffer) >= 0) {
-                if (buffer.position() > maxBytes) {
-                    throw new EditorFileException("The file is larger than " + maxBytes + " bytes");
+                if (buffer.position() > limit) {
+                    throw new EditorFileException("The file is larger than " + limit + " bytes");
                 }
             }
             return Arrays.copyOf(buffer.array(), buffer.position());

@@ -59,31 +59,42 @@ public final class Expression {
         return Collections.unmodifiableSet(refs);
     }
 
+    public Set<String> functions() {
+        Set<String> names = new LinkedHashSet<>();
+        collect(root, new LinkedHashSet<>(), names);
+        return Collections.unmodifiableSet(names);
+    }
+
     private static void collect(Node node, Set<VariableRef> out) {
+        collect(node, out, new LinkedHashSet<>());
+    }
+
+    private static void collect(Node node, Set<VariableRef> out, Set<String> calls) {
         if (node instanceof Node.Variable variable) {
             out.add(variable.ref());
         } else if (node instanceof Node.Not not) {
-            collect(not.operand(), out);
+            collect(not.operand(), out, calls);
         } else if (node instanceof Node.Negate negate) {
-            collect(negate.operand(), out);
+            collect(negate.operand(), out, calls);
         } else if (node instanceof Node.And and) {
-            collect(and.left(), out);
-            collect(and.right(), out);
+            collect(and.left(), out, calls);
+            collect(and.right(), out, calls);
         } else if (node instanceof Node.Or or) {
-            collect(or.left(), out);
-            collect(or.right(), out);
+            collect(or.left(), out, calls);
+            collect(or.right(), out, calls);
         } else if (node instanceof Node.Equality equality) {
-            collect(equality.left(), out);
-            collect(equality.right(), out);
+            collect(equality.left(), out, calls);
+            collect(equality.right(), out, calls);
         } else if (node instanceof Node.Relational relational) {
-            collect(relational.left(), out);
-            collect(relational.right(), out);
+            collect(relational.left(), out, calls);
+            collect(relational.right(), out, calls);
         } else if (node instanceof Node.Arithmetic arithmetic) {
-            collect(arithmetic.left(), out);
-            collect(arithmetic.right(), out);
+            collect(arithmetic.left(), out, calls);
+            collect(arithmetic.right(), out, calls);
         } else if (node instanceof Node.Call call) {
+            calls.add(call.name());
             for (Node argument : call.arguments()) {
-                collect(argument, out);
+                collect(argument, out, calls);
             }
         }
     }

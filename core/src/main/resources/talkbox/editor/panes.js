@@ -6,7 +6,13 @@ import {isForm, setTab, tabOf} from './kinds.js';
 import {highlight} from './markup.js';
 import * as M from './model.js';
 import {liveNames, renderNpc} from './npc.js';
+import {renderTrade, tradeTyped} from './trade.js';
+import {kindTyped, renderKindForm} from './kindforms.js';
+import {questTyped, renderQuest} from './quest.js';
 import {renderPreview} from './preview.js';
+import {renderSequence, sequenceTyped} from './seqform.js';
+import {renderAsset} from './assetform.js';
+import {renderLang} from './langform.js';
 import {route} from './route.js';
 import {renderBanner, renderDrawer, renderNotice, renderPacks, renderStat, renderTabs, renderTop, renderTree, revealInTree, statSoon, treeSoon} from './shell.js';
 import {renderHome} from './start.js';
@@ -14,11 +20,12 @@ import {S, broken, current, file, isDialogue, listen} from './store.js';
 import {$, $$, debounce, h, isObject, keepFocus, make, onSelect, put, toast} from './util.js';
 import * as V from './views.js';
 
-const FORMS = new Map([['npc', {render: renderNpc, typed: liveNames}]]);
+const FORMS = new Map([['npc', {render: renderNpc, typed: liveNames}], ['trade', {render: renderTrade, typed: tradeTyped}], ['quest', {render: renderQuest, typed: questTyped}], ...['bark', 'trigger', 'relationship', 'faction', 'battle'].map(c => [c, {render: renderKindForm, typed: kindTyped}]), ['sequence', {render: renderSequence, typed: sequenceTyped}], ...['asset:speakers', 'asset:themes', 'asset:cameras', 'asset:gestures', 'asset:emotes', 'asset:models', 'asset:styles'].map(c => [c, {render: renderAsset, typed: renderAsset}]), ['asset:lang', {render: renderLang, typed: renderLang}]]);
 const formOf = f => FORMS.get(f.category);
 const pathOf = o => o.node === '@start' ? ['entries'] : ['nodes', o.node];
 
 const VIEWS = {
+  timeline: {layout: 'form', valid: true, render: renderSequence, problems: renderSequence, live: renderSequence},
   graph: {
     layout: 'split', valid: true,
     render: () => {

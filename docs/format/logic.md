@@ -17,7 +17,7 @@ Types without a namespace mean `talkbox`: `"type": "flag"` is `talkbox:flag`.
 
 ## Variables and flags
 
-Names start with where they are kept: `player.` (this player), `npc.` (this player and this NPC), `global.` (the whole world) or `session.` (until the conversation ends). Without one of these, conditions, actions and `[var=…/]` mean `player.`; expressions need it written. A value is a number, text, or true/false. A flag is a variable that is true. A variable that was never set counts as 0, empty and false.
+Names start with where they are kept: `player.` (this player), `npc.` (this player and this NPC), `team.` (the player's [team](integrations.md#teams-embers-claims); the player alone when they have none), `global.` (the whole world) or `session.` (until the conversation ends). Without one of these, conditions, actions and `[var=…/]` mean `player.`; expressions need it written. A value is a number, text, or true/false. A flag is a variable that is true. A variable that was never set counts as 0, empty and false.
 
 ## Comparisons
 
@@ -57,7 +57,7 @@ Where a table says *comparison*, give one or more of `equals`, `not_equals`, `mi
 
 `npc` defaults to the NPC of the conversation and `dialogue` to the current one.
 
-More: `talkbox:npc_activity`, `talkbox:schedule` ([Behaviors](behaviors.md)), `talkbox:npc_alive` ([Respawning](respawning.md)), `talkbox:affinity` (also `talkbox:relationship`), `talkbox:affinity_tier`, `talkbox:reputation`, `talkbox:reputation_tier`, `talkbox:gifted_today` ([Relationships](relationships.md)), `talkbox:quest`, `talkbox:quest_available` ([Quests](quests.md)), and those of other mods ([Integrations](integrations.md)).
+More: `talkbox:npc_activity`, `talkbox:schedule` ([Behaviors](behaviors.md)), `talkbox:voyage`, `talkbox:on_ship`, `talkbox:ship_near`, `talkbox:ship_moving` ([Ships](abilities.md#ships)), `talkbox:npc_alive` ([Respawning](respawning.md)), `talkbox:affinity` (also `talkbox:relationship`), `talkbox:affinity_tier`, `talkbox:reputation`, `talkbox:reputation_tier`, `talkbox:gifted_today` ([Relationships](relationships.md)), `talkbox:quest`, `talkbox:quest_available` ([Quests](quests.md)), `talkbox:battle_active`, `talkbox:battle_started`, `talkbox:battle_won`, `talkbox:battle_lost`, `talkbox:npc_side`, `talkbox:npc_escaped` ([Battles](battles.md)), `talkbox:waystone_activated`, `talkbox:wears_curio`, `talkbox:knows_glyph`, `talkbox:knows_spell`, `talkbox:max_mana` ([Mounts, pets, spells and curios](abilities.md)), `talkbox:in_team` ([Integrations](integrations.md#teams-embers-claims)), `talkbox:world_tier` ([Integrations](integrations.md#world-tiers-apotheosis)), and those of other mods ([Integrations](integrations.md)).
 
 ## Actions
 
@@ -83,7 +83,7 @@ More: `talkbox:npc_activity`, `talkbox:schedule` ([Behaviors](behaviors.md)), `t
 | `talkbox:clear_resume` | `npc`, `dialogue`, or `all` | forgets a [resume point](resume.md) |
 | `talkbox:sequence` | `actions` | runs a list as one action |
 
-More: `talkbox:walk_to`, `talkbox:follow`, `talkbox:lead`, `talkbox:stop_moving` (also `talkbox:stop_following`), `talkbox:go_home`, `talkbox:set_home`, `talkbox:set_idle` ([Behaviors](behaviors.md)), `talkbox:add_affinity`, `talkbox:set_affinity` (also `talkbox:set_relationship`), `talkbox:reset_affinity`, `talkbox:add_reputation`, `talkbox:set_reputation` ([Relationships](relationships.md)), the quest actions ([Quests](quests.md)), and those of other mods ([Integrations](integrations.md)).
+More: `talkbox:walk_to`, `talkbox:follow`, `talkbox:lead`, `talkbox:stop_moving` (also `talkbox:stop_following`), `talkbox:go_home`, `talkbox:set_home`, `talkbox:set_idle`, `talkbox:ally` ([Behaviors](behaviors.md)), `talkbox:pilot_to` ([Ships](abilities.md#ships)), `talkbox:start_battle`, `talkbox:end_battle`, `talkbox:set_side` ([Battles](battles.md)), `talkbox:add_affinity`, `talkbox:set_affinity` (also `talkbox:set_relationship`), `talkbox:reset_affinity`, `talkbox:add_reputation`, `talkbox:set_reputation` ([Relationships](relationships.md)), the quest actions ([Quests](quests.md)), `talkbox:open_book` ([Integrations](integrations.md#books-patchouli)), `talkbox:unlock_glyph`, `talkbox:learn_spell` ([Mounts, pets, spells and curios](abilities.md#teaching-magic)), and those of other mods ([Integrations](integrations.md)).
 
 Item, entity, advancement, sound, loot table, dimension, biome and predicate ids default to `minecraft`; functions and Talkbox ids default to the namespace of the file.
 

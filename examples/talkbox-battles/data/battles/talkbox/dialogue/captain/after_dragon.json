@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../../../../../schema/dialogue.schema.json",
+  "format": 1,
+  "speaker": "battles:captain",
+  "entries": [
+    {
+      "goto": "say"
+    }
+  ],
+  "nodes": {
+    "say": "It is done. Home, then."
+  }
+}

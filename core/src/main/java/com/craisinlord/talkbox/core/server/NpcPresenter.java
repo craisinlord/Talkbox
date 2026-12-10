@@ -1,5 +1,6 @@
 package com.craisinlord.talkbox.core.server;
 
+import com.craisinlord.talkbox.core.ability.NpcAbilities;
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.load.ContentSet;
 import com.craisinlord.talkbox.core.content.NpcDefinition;
@@ -142,6 +143,7 @@ final class NpcPresenter implements ServerService {
             if (last != null) {
                 server.platform().clearNpcPresentation(handle, last.name());
                 server.platform().unprotectNpc(handle);
+                server.platform().applyNpcAbilities(handle, NpcAbilities.NONE);
             }
         }
     }
@@ -208,6 +210,7 @@ final class NpcPresenter implements ServerService {
         }
         Applied previous = applied.put(key, next);
         server.platform().applyNpcPresentation(handle, next.name(), next.title(), next.appearance());
+        server.platform().applyNpcAbilities(handle, npc.get().abilities());
         if (force || !next.sameProtection(previous)) {
             server.platform().protectNpc(handle, next.invulnerable(), next.persistent());
         }

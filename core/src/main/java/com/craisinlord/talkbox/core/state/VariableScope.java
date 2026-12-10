@@ -6,6 +6,7 @@ import java.util.Optional;
 public enum VariableScope {
     PLAYER("player"),
     NPC("npc"),
+    TEAM("team"),
     GLOBAL("global"),
     SESSION("session");
 

@@ -1,4 +1,5 @@
 import {kindOf, kinds, tabOf} from './kinds.js';
+import {docsButton} from './docs.js';
 import {fillParams, plain, wordCount} from './markup.js';
 import * as M from './model.js';
 import {S, broken, count, current, derived, dirty, dirtyFiles, fileOf, gameHint, gameReady, isDialogue, isSaving, packOf, parsed, value} from './store.js';
@@ -26,7 +27,7 @@ export function renderTop() {
 <button class="btn" data-a="check" ${gone ? h`disabled` : ''}>Check</button><button class="btn ${n ? 'pri' : ''}" data-a="review" ${n && !gone ? '' : h`disabled`} title="Shows what changes in the files first. Ctrl+S saves at once">Save${n ? '…' : ''}</button><span class="sep"></span>
 ${S.mode === 'game' ? h`<span class="live ${ready ? '' : 'off'}" role="status"><span class="dot"></span><span class="t ell" title="${S.live && S.live.player ? S.live.player : ''}">${ready ? 'Live in game' : 'Not in the world'}</span></span>` : h`<span class="live off" title="Saved files are read by the game the next time it loads them, or at once in dev mode"><span class="dot"></span><span class="t">Files only</span></span>`}
 ${dialogue ? h`<button class="btn" data-a="play" ${ready && !gone && S.node && S.node !== '@start' ? '' : h`disabled`} title="${hint || 'Starts this node for you'}">${icon('play')}<span class="full">Play this node in game</span><span class="brief">Play node</span></button>` : ''}
-<button class="btn ic ghost" data-a="theme" title="Light or dark" aria-label="Switch theme">${icon('sun')}</button>`);
+${f ? docsButton(f.category) : ''}<button class="btn" data-a="media" title="Add and manage PNG pictures and Ogg sounds">${icon('image')}Pictures and sounds</button><button class="btn" data-a="stats">Stats</button><button class="btn ic ghost" data-a="theme" title="Light or dark" aria-label="Switch theme">${icon('sun')}</button>`);
   if (focus && !top.contains(document.activeElement)) {
     const b = $('[data-a="' + focus + '"]', top);
     if (b) b.focus();
@@ -151,7 +152,7 @@ export function renderTree() {
       parts.push(h`<button class="ti ${own ? 'in2' : ''} ${f.winner ? '' : 'lost'}" data-a="open" data-k="${f.key}" aria-current="${f.key === S.key && S.view !== 'home' ? 'true' : 'false'}" title="${others || f.id}"><span class="ell">${label(f)}</span>${broken(f) ? h`<span class="ce flex" title="Not valid JSON">${icon('err')}</span>` : ''}${dirty(f) ? h`<span class="dot" title="Not saved"></span>` : ''}${f.disk ? h`<span class="cw flex" title="Changed on disk">${icon('warn')}</span>` : ''}${f.winner ? badge(f) : h`<small>not used</small>`}</button>`);
     }
   }
-  parts.push(h`<button class="ti flat new" data-a="home">${icon('plus')}New dialogue or NPC</button>`);
+  parts.push(h`${(packOf(S.pack) || {}).kind === 'resources' ? '' : h`<button class="ti flat new" data-a="home">${icon('plus')}New dialogue or NPC</button>`}<button class="ti flat new" data-a="newFile">${icon('plus')}New file of another kind</button>`);
   if (!putNew(tree, h`${parts}`)) return;
   tree.scrollTop = y;
   rove(tree);
@@ -182,7 +183,7 @@ export function renderTabs() {
   const kind = kindOf(f.category);
   const cur = tabOf(f);
   const own = isDialogue(f) ? cur === 'json' ? '' : h`<button class="btn sm ghost" data-a="addNode">${icon('plus')}Node</button>` : kind.views.length === 1 ? h`<span class="dim ell">No form for this kind of file yet. The JSON is checked like everything else.</span>` : '';
-  putNew($('#tabs'), h`${kind.views.map(k => h`<button class="tab" role="tab" aria-selected="${cur === k ? 'true' : 'false'}" tabindex="${cur === k ? 0 : -1}" data-a="tab" data-k="${k}">${kind.labels[k] || VIEW_LABELS[k]}</button>`)}<span class="grow"></span>${own}`);
+  putNew($('#tabs'), h`${kind.views.map(k => h`<button class="tab" role="tab" aria-selected="${cur === k ? 'true' : 'false'}" tabindex="${cur === k ? 0 : -1}" data-a="tab" data-k="${k}">${kind.labels[k] || VIEW_LABELS[k]}</button>`)}<span class="grow"></span>${own}<button class="btn sm ghost" data-a="fileMenu" aria-label="File: duplicate, rename, delete" title="Duplicate, rename or delete this file">${icon('dots')}</button>`);
 }
 
 function countWords(f) {

@@ -106,6 +106,7 @@ public record PackConfig(
             defaults.put("questWaypoints", true);
             defaults.put("devFileWatcher", true);
             defaults.put("itemToasts", true);
+            defaults.put("airshipLiftOff", true);
             return defaults;
         }
     }

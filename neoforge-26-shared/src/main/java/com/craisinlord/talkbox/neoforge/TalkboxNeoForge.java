@@ -1,6 +1,9 @@
 package com.craisinlord.talkbox.neoforge;
 
 import com.craisinlord.talkbox.Talkbox;
+import com.craisinlord.talkbox.compat.IntegrationSide;
+import com.craisinlord.talkbox.core.integration.Integrations;
+import com.craisinlord.talkbox.mc.Slf4jTbLog;
 import com.craisinlord.talkbox.mc.command.TalkboxCommands;
 import com.craisinlord.talkbox.mc.content.TalkboxContentReloader;
 import com.craisinlord.talkbox.mc.interact.InteractionHandler;
@@ -17,7 +20,9 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -44,6 +49,9 @@ public final class TalkboxNeoForge {
     public TalkboxNeoForge(IEventBus modBus) {
         NeoForgeContent.register(modBus);
         Talkbox.init(new NeoForgeLoaderPlatform(NeoForgeContent.bindingStore()));
+        IntegrationSide.client(FMLEnvironment.getDist().isClient());
+        Integrations.GLOBAL.load(NeoForgeIntegrations.ABILITIES, modId -> ModList.get().isLoaded(modId), new Slf4jTbLog(Talkbox.LOGGER));
+        Integrations.GLOBAL.load(NeoForgeMinorIntegrations.ABILITIES, modId -> ModList.get().isLoaded(modId), new Slf4jTbLog(Talkbox.LOGGER));
         modBus.addListener(TalkboxNeoForge::registerPayloads);
         modBus.addListener((FMLLoadCompleteEvent event) -> Talkbox.freeze());
         IEventBus bus = NeoForge.EVENT_BUS;

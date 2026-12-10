@@ -1,6 +1,9 @@
 package com.craisinlord.talkbox.fabric;
 
 import com.craisinlord.talkbox.Talkbox;
+import com.craisinlord.talkbox.compat.IntegrationSide;
+import com.craisinlord.talkbox.core.integration.Integrations;
+import com.craisinlord.talkbox.mc.Slf4jTbLog;
 import com.craisinlord.talkbox.mc.command.TalkboxCommands;
 import com.craisinlord.talkbox.mc.content.TalkboxContentReloader;
 import com.craisinlord.talkbox.mc.interact.InteractionHandler;
@@ -10,6 +13,7 @@ import com.craisinlord.talkbox.mc.net.TalkboxPayload;
 import com.craisinlord.talkbox.mc.quest.QuestEvents;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import net.fabricmc.api.EnvType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityCombatEvents;
@@ -26,6 +30,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.InteractionResult;
@@ -35,6 +40,9 @@ public final class TalkboxFabric implements ModInitializer {
     public void onInitialize() {
         FabricContent content = FabricContent.register();
         Talkbox.init(new FabricLoaderPlatform(new FabricBindingStore(content.bindingAttachment())));
+        IntegrationSide.client(FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT);
+        Integrations.GLOBAL.load(FabricIntegrations.ABILITIES, modId -> FabricLoader.getInstance().isModLoaded(modId), new Slf4jTbLog(Talkbox.LOGGER));
+        Integrations.GLOBAL.load(FabricMinorIntegrations.ABILITIES, modId -> FabricLoader.getInstance().isModLoaded(modId), new Slf4jTbLog(Talkbox.LOGGER));
         registerNetworking();
         registerEvents();
         registerReloadListener();

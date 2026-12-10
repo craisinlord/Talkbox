@@ -2,7 +2,7 @@ package com.craisinlord.talkbox.core.runtime.effect;
 
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.content.TextSource;
-import com.craisinlord.talkbox.core.world.ItemMatcher;
+import com.craisinlord.talkbox.core.world.ItemTake;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -34,10 +34,10 @@ public sealed interface ConversationEffect {
         }
     }
 
-    record RequestHandIn(long seq, TextSource prompt, TbId speaker, ItemMatcher item, int count) implements ConversationEffect {
+    record RequestHandIn(long seq, TextSource prompt, TbId speaker, List<ItemTake> items) implements ConversationEffect {
         public RequestHandIn {
             Objects.requireNonNull(speaker, "speaker");
-            Objects.requireNonNull(item, "item");
+            items = List.copyOf(Objects.requireNonNull(items, "items"));
             prompt = prompt == null ? TextSource.EMPTY : prompt;
         }
     }

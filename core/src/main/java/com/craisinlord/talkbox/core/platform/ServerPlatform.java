@@ -1,8 +1,10 @@
 package com.craisinlord.talkbox.core.platform;
 
+import com.craisinlord.talkbox.core.ability.NpcAbilities;
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.bark.server.HeldItem;
 import com.craisinlord.talkbox.core.behavior.server.MotionStage;
+import com.craisinlord.talkbox.core.combat.CombatStage;
 import com.craisinlord.talkbox.core.content.NpcDefinition;
 import com.craisinlord.talkbox.core.criterion.CriterionEvent;
 import com.craisinlord.talkbox.core.permission.TalkboxPermission;
@@ -12,6 +14,7 @@ import com.craisinlord.talkbox.core.sequence.server.LoggingSequenceStage;
 import com.craisinlord.talkbox.core.sequence.server.SequenceStage;
 import com.craisinlord.talkbox.core.wand.WandTarget;
 import com.craisinlord.talkbox.core.world.ItemStackSpec;
+import com.craisinlord.talkbox.core.world.PieceFrame;
 import com.craisinlord.talkbox.core.world.WorldEffects;
 import com.craisinlord.talkbox.core.world.WorldView;
 import java.nio.file.Path;
@@ -52,6 +55,8 @@ public interface ServerPlatform {
 
     default void clearNpcPresentation(NpcHandle npc, String displayNameJson) {}
 
+    default void applyNpcAbilities(NpcHandle npc, NpcAbilities abilities) {}
+
     default void protectNpc(NpcHandle npc, boolean invulnerable, boolean persistent) {}
 
     default void unprotectNpc(NpcHandle npc) {}
@@ -84,6 +89,10 @@ public interface ServerPlatform {
         return MotionStage.wrap(sequenceStage());
     }
 
+    default CombatStage combatStage() {
+        return CombatStage.NONE;
+    }
+
     default void sendChat(UUID player, List<ChatLine> lines) {
         for (ChatLine line : lines) {
             log().info(line.text());
@@ -94,11 +103,25 @@ public interface ServerPlatform {
 
     default void fireCriterion(UUID player, CriterionEvent event) {}
 
+    default boolean structureExists(String selector) {
+        return true;
+    }
+
+    default List<PieceFrame> piecesAt(UUID player) {
+        return List.of();
+    }
+
     default Optional<String> datapackOf(String category, TbId id) {
         return Optional.empty();
     }
 
     record Summoned(boolean ok, String message) {}
+
+    record Spot(double x, double y, double z, String dimension, boolean hasBlock, int blockX, int blockY, int blockZ) {}
+
+    default Optional<Spot> spotOf(UUID player) {
+        return Optional.empty();
+    }
 
     default Summoned summonNpc(UUID player, TbId npc) {
         return new Summoned(false, "NPCs cannot be summoned here");

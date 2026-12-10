@@ -45,7 +45,20 @@
     "modmenu": "*",
     "controlify": "*",
     "wthit": "*",
-    "geckolib": "*"
+    "geckolib": "*",
+    "iceandfire": "*",
+    "bettercombat": "*",
+    "waystones": "*",
+    "accessories": "*",
+    "playeranimator": "*",
+    "embersatlas": "*",
+    "embersclaims": "*",
+    "carryon": "*",
+    "patchouli": "*",
+    "sophisticatedbackpacks": "*",
+    "inventorio": "*",
+    "guardvillagers": "*",
+    "combat_roll": "*"
   },
   "breaks": {
     "ftbquests": "<2101.1.37"

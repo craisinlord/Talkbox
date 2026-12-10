@@ -1,8 +1,10 @@
 package com.craisinlord.talkbox.mc.server;
 
+import com.craisinlord.talkbox.core.ability.NpcAbilities;
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.bark.server.HeldItem;
 import com.craisinlord.talkbox.core.behavior.server.MotionStage;
+import com.craisinlord.talkbox.core.combat.CombatStage;
 import com.craisinlord.talkbox.core.content.NpcDefinition;
 import com.craisinlord.talkbox.core.criterion.CriterionEvent;
 import com.craisinlord.talkbox.core.permission.TalkboxPermission;
@@ -17,12 +19,15 @@ import com.craisinlord.talkbox.core.server.hooks.CommandFeedback;
 import com.craisinlord.talkbox.core.load.ContentCategories;
 import com.craisinlord.talkbox.core.wand.WandTarget;
 import com.craisinlord.talkbox.core.world.ItemStackSpec;
+import com.craisinlord.talkbox.core.world.PieceFrame;
 import com.craisinlord.talkbox.core.world.WorldEffects;
 import com.craisinlord.talkbox.core.world.WorldView;
 import com.craisinlord.talkbox.mc.McIds;
 import com.craisinlord.talkbox.mc.TalkboxPermissions;
 import com.craisinlord.talkbox.mc.TalkboxRuntime;
+import com.craisinlord.talkbox.mc.ability.AbilityStage;
 import com.craisinlord.talkbox.mc.binding.BlockHandles;
+import com.craisinlord.talkbox.mc.combat.McCombatStage;
 import com.craisinlord.talkbox.mc.command.SummonCommand;
 import com.craisinlord.talkbox.mc.criterion.TalkboxCriteria;
 import com.craisinlord.talkbox.mc.entity.NpcPresentationApplier;
@@ -42,7 +47,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -52,12 +59,15 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 public final class McServerPlatform implements ServerPlatform {
     public static final String WORLD_DATA_FOLDER = "talkbox";
     public static final double UNREACHABLE = Double.MAX_VALUE;
     private static final double SUMMON_DISTANCE = 2.0;
+    private static final double SPOT_REACH = 6.0;
     public static final String DISCONNECT_REASON = "Talkbox version mismatch";
 
     private final MinecraftServer server;
@@ -68,6 +78,7 @@ public final class McServerPlatform implements ServerPlatform {
     private final NpcPresentationApplier presentation;
     private final PlayerWatcher watcher;
     private final McSequenceStage stage;
+    private final CombatStage combat;
     private final Map<UUID, ServerPlayer> joining = new HashMap<>();
 
     public McServerPlatform(MinecraftServer server, TalkboxRuntime runtime) {
@@ -77,6 +88,7 @@ public final class McServerPlatform implements ServerPlatform {
         this.presentation = new NpcPresentationApplier(itemMatching);
         this.watcher = new PlayerWatcher(runtime);
         this.stage = new McSequenceStage(this);
+        this.combat = new McCombatStage(this);
     }
 
     public MobControl mobControl() {
@@ -86,6 +98,11 @@ public final class McServerPlatform implements ServerPlatform {
     @Override
     public MotionStage motionStage() {
         return stage;
+    }
+
+    @Override
+    public CombatStage combatStage() {
+        return combat;
     }
 
     public McSequenceStage stage() {
@@ -276,6 +293,11 @@ public final class McServerPlatform implements ServerPlatform {
     }
 
     @Override
+    public void applyNpcAbilities(NpcHandle npc, NpcAbilities abilities) {
+        runOnServerThread(() -> findEntity(npc).ifPresent(entity -> AbilityStage.apply(entity, abilities)));
+    }
+
+    @Override
     public void applyNpcPresentation(NpcHandle npc, String displayNameJson, String titleJson, NpcDefinition.Appearance appearance) {
         runOnServerThread(() -> findEntity(npc).ifPresent(entity -> presentation.apply(entity, displayNameJson, titleJson, appearance)));
     }
@@ -355,6 +377,17 @@ public final class McServerPlatform implements ServerPlatform {
     }
 
     @Override
+    public boolean structureExists(String selector) {
+        return McPieces.exists(server.registryAccess().lookupOrThrow(Registries.STRUCTURE), selector);
+    }
+
+    @Override
+    public List<PieceFrame> piecesAt(UUID player) {
+        ServerPlayer online = player(player);
+        return online == null ? List.of() : McPieces.at(online);
+    }
+
+    @Override
     public Optional<String> datapackOf(String category, TbId id) {
         TbId file = id.withPath(ContentCategories.ROOT + "/" + category + "/" + id.path() + ".json");
         return server.getResourceManager().getResource(McIds.toLocation(file)).map(Resource::sourcePackId);
@@ -372,6 +405,22 @@ public final class McServerPlatform implements ServerPlatform {
         Vec3 place = level.noCollision(type.getDimensions().makeBoundingBox(ahead)) ? ahead : online.position();
         CommandFeedback made = SummonCommand.spawn(level, place, online.getYRot() + 180f, type, npc);
         return new Summoned(made.success(), String.join(". ", made.lines()));
+    }
+
+    @Override
+    public Optional<Spot> spotOf(UUID player) {
+        ServerPlayer online = player(player);
+        if (online == null) {
+            return Optional.empty();
+        }
+        Vec3 at = online.position();
+        String dimension = online.level().dimension().identifier().toString();
+        HitResult hit = online.pick(SPOT_REACH, 0f, false);
+        if (hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK) {
+            BlockPos pos = block.getBlockPos();
+            return Optional.of(new Spot(at.x, at.y, at.z, dimension, true, pos.getX(), pos.getY(), pos.getZ()));
+        }
+        return Optional.of(new Spot(at.x, at.y, at.z, dimension, false, 0, 0, 0));
     }
 
     @Override

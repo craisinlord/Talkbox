@@ -2,7 +2,9 @@ package com.craisinlord.talkbox.core.client.conversation;
 
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.client.ClientMusic;
+import com.craisinlord.talkbox.core.client.camera.CameraDirector;
 import com.craisinlord.talkbox.core.client.camera.CameraMove;
+import com.craisinlord.talkbox.core.client.camera.CameraPresets;
 import com.craisinlord.talkbox.core.client.camera.CameraTune;
 import com.craisinlord.talkbox.core.client.content.ClientContentStore;
 import com.craisinlord.talkbox.core.config.ClientPreferences;
@@ -64,6 +66,8 @@ public final class ConversationController {
     private final LineVoice voice;
     private final ScreenLifecycle screen;
     private final ConversationState state = new ConversationState();
+    private final CameraDirector director = new CameraDirector();
+    private boolean autoCamera;
     private boolean fastForward;
     private int cueSeq = NO_CUES;
     private int cuesReached;
@@ -96,6 +100,8 @@ public final class ConversationController {
         }
         long now = platform.nowMillis();
         state.begin(message, openingTheme(message), preferences.get().backlogSize(), now);
+        director.reset();
+        autoCamera = CameraPresets.AUTO.equals(message.cameraPreset());
         screen.open(message);
         updateTransition(now);
     }
@@ -111,11 +117,15 @@ public final class ConversationController {
                 message.nameOverride() != null ? ClientText.name(platform, message.nameKey(), message.nameOverride())
                         : state.castName(message.speakerId()));
         state.useTheme(themeFor(message.speakerId()));
-        state.showLine(message.seq(), lines.build(request, state.theme()));
+        ActiveLine built = lines.build(request, state.theme());
+        state.showLine(message.seq(), built);
         cueSeq = message.seq();
         cuesReached = 0;
         cuesSent = 0;
         focusSpeaker(message.speakerId());
+        if (autoCamera) {
+            direct(director.line(built.text().text()));
+        }
         boolean skipped = fastForward && message.seenBefore();
         voice.play(skipped ? null : message.voiceClip(), (float) preferences.get().voiceVolume(), platform.nowMillis());
     }
@@ -136,6 +146,9 @@ public final class ConversationController {
                     option.locked(), hint(option, npcName, message.values()), option.dimmed()));
         }
         state.showChoices(message.seq(), prompt, new ChoiceMenu(options, message.timeoutTicks()));
+        if (autoCamera) {
+            direct(director.choices());
+        }
     }
 
     public void requestHandIn(RequestHandIn message) {
@@ -147,7 +160,12 @@ public final class ConversationController {
                 message.speakerId(), ClientText.name(platform, message.speakerNameKey(), message.speakerName()));
         String text = prompt == null ? "" : prompt.text().text();
         state.requestHandIn(message.seq(), prompt,
-                new HandInView(text, message.itemId(), message.isTag(), message.count()));
+                new HandInView(text, message.items().stream()
+                        .map(item -> new HandInView.Entry(item.itemId(), item.isTag(), item.count()))
+                        .toList()));
+        if (autoCamera) {
+            direct(director.handIn());
+        }
     }
 
     public void requestInput(RequestInput message) {
@@ -172,7 +190,15 @@ public final class ConversationController {
         Integer entity = state.castEntity(speaker);
         if (entity != null && !entity.equals(state.focusEntity())) {
             state.focusOn(entity);
-            screen.focus(entity, state.cameraPreset(), state.cameraTune(), state.fovOverride(), CameraMove.DEFAULT);
+            if (!autoCamera) {
+                screen.focus(entity, state.cameraPreset(), state.cameraTune(), state.fovOverride(), CameraMove.DEFAULT);
+            }
+        }
+    }
+
+    private void direct(CameraDirector.Shot shot) {
+        if (state.focusEntity() != null && !CameraDirector.holds(shot)) {
+            screen.focus(state.focusEntity(), shot.preset(), shot.tune(), state.fovOverride(), shot.move());
         }
     }
 

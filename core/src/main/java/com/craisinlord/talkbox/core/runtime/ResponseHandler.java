@@ -8,6 +8,7 @@ import com.craisinlord.talkbox.core.debug.TraceEvent;
 import com.craisinlord.talkbox.core.debug.TraceSink;
 import com.craisinlord.talkbox.core.logic.Action;
 import com.craisinlord.talkbox.core.logic.ActionContext;
+import com.craisinlord.talkbox.core.net.NetLimits;
 import com.craisinlord.talkbox.core.runtime.InputResult.Rejection;
 import com.craisinlord.talkbox.core.runtime.effect.EndReason;
 import com.craisinlord.talkbox.core.runtime.effect.PresentedChoice;
@@ -17,6 +18,8 @@ import com.craisinlord.talkbox.core.state.VariableRef;
 import com.craisinlord.talkbox.core.state.VariableScope;
 import com.craisinlord.talkbox.core.state.Variables;
 import com.craisinlord.talkbox.core.world.ItemGroup;
+import com.craisinlord.talkbox.core.world.ItemTake;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.LongSupplier;
@@ -107,23 +110,39 @@ final class ResponseHandler {
             continuation.resume(prompt.dialogue(), handIn.onCancel(), List.of());
             return InputResult.ACCEPTED;
         }
-        if (offered < handIn.count()) {
-            return rejectInput("handIn", Rejection.NOT_ENOUGH_ITEMS, "Offered " + offered + " of " + handIn.count());
+        int required = Math.min(NetLimits.MAX_HAND_IN_COUNT, handIn.totalCount());
+        if (offered < required) {
+            return rejectInput("handIn", Rejection.NOT_ENOUGH_ITEMS, "Offered " + offered + " of " + required);
         }
-        int available = context.world().countItems(handIn.item());
-        if (available < handIn.count()) {
-            return rejectInput("handIn", Rejection.NOT_ENOUGH_ITEMS, "Player holds " + available + " of " + handIn.count());
-        }
-        List<ItemGroup> items = context.world().findItems(handIn.item(), handIn.count());
-        if (handIn.consume()) {
-            int taken = context.effects().takeItems(handIn.item(), handIn.count());
-            if (taken < handIn.count()) {
-                return rejectInput("handIn", Rejection.NOT_ENOUGH_ITEMS, "Only " + taken + " of " + handIn.count() + " could be taken");
+        List<ItemGroup> items = new ArrayList<>();
+        for (ItemTake take : handIn.items()) {
+            int available = context.world().countItems(take.matcher());
+            if (available < take.count()) {
+                return rejectInput("handIn", Rejection.NOT_ENOUGH_ITEMS, "Player holds " + available + " of " + take.count() + " " + take.matcher());
             }
+            items.addAll(context.world().findItems(take.matcher(), take.count()));
+        }
+        if (handIn.consume() && !context.effects().takeAllItems(exactFirst(handIn.items()))) {
+            return rejectInput("handIn", Rejection.NOT_ENOUGH_ITEMS, "The inventory cannot cover every item at once");
         }
         trace.record(new TraceEvent.ItemsHandedIn(session.id(), handIn.id(), items));
         continuation.resume(prompt.dialogue(), handIn.onSuccess(), List.of());
         return InputResult.ACCEPTED;
+    }
+
+    private static List<ItemTake> exactFirst(List<ItemTake> takes) {
+        List<ItemTake> ordered = new ArrayList<>(takes.size());
+        for (ItemTake take : takes) {
+            if (!take.matcher().tag()) {
+                ordered.add(take);
+            }
+        }
+        for (ItemTake take : takes) {
+            if (take.matcher().tag()) {
+                ordered.add(take);
+            }
+        }
+        return ordered;
     }
 
     private InputResult rejectChoice(String key, Rejection rejection, String detail) {

@@ -248,7 +248,7 @@ public final class DialogueChart {
             return call.dialogue() + (call.node() == null ? "" : "#" + call.node());
         }
         if (node instanceof Node.HandIn handIn) {
-            return handIn.count() + " × " + handIn.item();
+            return handIn.describeItems();
         }
         if (node instanceof Node.Input input) {
             return "→ " + input.variable();

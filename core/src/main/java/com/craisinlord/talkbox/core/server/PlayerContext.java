@@ -1,5 +1,6 @@
 package com.craisinlord.talkbox.core.server;
 
+import com.craisinlord.talkbox.core.battle.BattleAccess;
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.behavior.server.NpcDirector;
 import com.craisinlord.talkbox.core.behavior.server.NpcStatus;
@@ -42,11 +43,12 @@ final class PlayerContext implements ActionContext {
     private final ResumeAccess resumes;
     private final BiConsumer<List<ReceivedItem>, Boolean> received;
     private final Predicate<TbId> alive;
+    private final BattleAccess battles;
 
     PlayerContext(UUID player, String playerName, TbId npc, Variables variables, MemoryView memory, OnlinePlayer quests,
             WorldView world, WorldEffects effects, RandomGenerator random, LongSupplier clock, NpcDirector director,
             Function<TbId, Optional<NpcStatus>> status, RelationshipView relationships, RelationshipControl relationshipControl,
-            ResumeAccess resumes, BiConsumer<List<ReceivedItem>, Boolean> received, Predicate<TbId> alive) {
+            ResumeAccess resumes, BiConsumer<List<ReceivedItem>, Boolean> received, Predicate<TbId> alive, BattleAccess battles) {
         this.player = Objects.requireNonNull(player, "player");
         this.playerName = playerName == null ? "" : playerName;
         this.npc = npc;
@@ -64,6 +66,12 @@ final class PlayerContext implements ActionContext {
         this.resumes = resumes == null ? ResumeAccess.NONE : resumes;
         this.received = received == null ? (items, toast) -> {} : received;
         this.alive = alive == null ? id -> true : alive;
+        this.battles = battles == null ? BattleAccess.NONE : battles;
+    }
+
+    @Override
+    public BattleAccess battles() {
+        return battles;
     }
 
     @Override

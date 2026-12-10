@@ -11,6 +11,7 @@ public final class TalkboxKubeEvents {
     public static final EventHandler CHOICE_MADE = GROUP.server("choiceMade", () -> TalkboxScriptEvent.class);
     public static final EventHandler CONVERSATION_ENDED = GROUP.server("conversationEnded", () -> TalkboxScriptEvent.class);
     public static final EventHandler QUEST_CHANGED = GROUP.server("questChanged", () -> TalkboxScriptEvent.class);
+    public static final EventHandler NPC_ATTACK = GROUP.server("npcAttack", () -> NpcAttackScriptEvent.class);
 
     private TalkboxKubeEvents() {}
 }

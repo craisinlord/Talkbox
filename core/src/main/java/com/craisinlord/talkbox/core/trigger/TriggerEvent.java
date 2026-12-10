@@ -20,9 +20,21 @@ public sealed interface TriggerEvent {
         return 0;
     }
 
-    record Region(Area area, TbId dimension, boolean leave) implements TriggerEvent {
+    record Region(Area area, TbId dimension, boolean leave, PieceRegion piece) implements TriggerEvent {
         public Region {
-            Objects.requireNonNull(area, "area");
+            if (piece == null) {
+                Objects.requireNonNull(area, "area");
+            } else {
+                area = null;
+            }
+        }
+
+        public Region(Area area, TbId dimension, boolean leave) {
+            this(area, dimension, leave, null);
+        }
+
+        public boolean inPiece() {
+            return piece != null;
         }
 
         @Override
@@ -37,7 +49,7 @@ public sealed interface TriggerEvent {
 
         @Override
         public int specificity() {
-            return dimension == null ? 1 : 2;
+            return (dimension == null ? 1 : 2) + (piece == null ? 0 : 1 + (piece.piece() == null ? 0 : 1) + (piece.area() == null ? 0 : 1));
         }
     }
 

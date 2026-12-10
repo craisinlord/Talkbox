@@ -1,6 +1,7 @@
 package com.craisinlord.talkbox.core.logic;
 
 import com.craisinlord.talkbox.core.api.TbId;
+import com.craisinlord.talkbox.core.battle.BattleAccess;
 import com.craisinlord.talkbox.core.behavior.server.NpcStatus;
 import com.craisinlord.talkbox.core.quest.QuestView;
 import com.craisinlord.talkbox.core.relationship.server.RelationshipView;
@@ -51,5 +52,9 @@ public interface EvalContext {
 
     default ResumeAccess resumes() {
         return ResumeAccess.NONE;
+    }
+
+    default BattleAccess battles() {
+        return BattleAccess.NONE;
     }
 }

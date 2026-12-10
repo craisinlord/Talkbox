@@ -12,7 +12,7 @@ Talkbox asks the server's permission mod, such as LuckPerms, before letting a pl
 | `talkbox.command.summon` | Summon an NPC | 2 |
 | `talkbox.command.bind` | Bind an entity to an NPC | 2 |
 | `talkbox.command.unbind` | Unbind an entity from its NPC | 2 |
-| `talkbox.command.wand` | Get a Talkbox Wand | 2 |
+| `talkbox.command.wand` | Get a Talkbox Wand; `/talkbox ship` | 2 |
 | `talkbox.command.memory` | View and reset what NPCs remember about players | 2 |
 | `talkbox.command.quest` | View and change quest progress | 2 |
 | `talkbox.command.debug` | Toggle the debug overlay | 2 |
@@ -25,7 +25,8 @@ Talkbox asks the server's permission mod, such as LuckPerms, before letting a pl
 | `talkbox.command.behavior` | View and change NPC behavior | 2 |
 | `talkbox.command.respawn` | List, bring back and cancel dead NPCs | 2 |
 | `talkbox.command.triggers` | List, fire and reset triggers | 2 |
-| `talkbox.command.regions` | List the regions players are in | 2 |
+| `talkbox.command.regions` | List the regions and structure pieces players are in | 2 |
+| `talkbox.command.battle` | Start, stop and list battles | 2 |
 | `talkbox.command.relationship` | View and change relationships | 2 |
 | `talkbox.command.reputation` | View and change faction reputation | 2 |
 | `talkbox.command.dev` | Control the content file watcher | 2 |

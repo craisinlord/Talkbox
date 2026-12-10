@@ -395,7 +395,7 @@ public final class ConversationScreen extends Screen implements ControllerScreen
     }
 
     private void offerHandIn() {
-        view.handIn().filter(handInPanel::canOffer).ifPresent(handIn -> intents.offerHandIn(handIn.count()));
+        view.handIn().filter(handInPanel::canOffer).ifPresent(handIn -> intents.offerHandIn(handIn.totalCount()));
     }
 
     private void setFastForward(boolean held) {

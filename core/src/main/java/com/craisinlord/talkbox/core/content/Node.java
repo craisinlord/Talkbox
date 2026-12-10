@@ -6,6 +6,7 @@ import com.craisinlord.talkbox.core.logic.Action;
 import com.craisinlord.talkbox.core.logic.Condition;
 import com.craisinlord.talkbox.core.relationship.GiftCategory;
 import com.craisinlord.talkbox.core.world.ItemMatcher;
+import com.craisinlord.talkbox.core.world.ItemTake;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 public sealed interface Node {
     String id();
@@ -65,12 +67,30 @@ public sealed interface Node {
         }
     }
 
-    record HandIn(String id, TextSource prompt, ItemMatcher item, int count, boolean consume, Target onSuccess, Target onCancel) implements Node {
+    record HandIn(String id, TextSource prompt, List<ItemTake> items, boolean consume, Target onSuccess, Target onCancel) implements Node {
         public HandIn {
             Objects.requireNonNull(id, "id");
-            Objects.requireNonNull(item, "item");
             Objects.requireNonNull(onSuccess, "onSuccess");
-            count = Math.max(1, count);
+            items = List.copyOf(Objects.requireNonNull(items, "items"));
+            if (items.isEmpty()) {
+                throw new IllegalArgumentException("items must not be empty");
+            }
+        }
+
+        public HandIn(String id, TextSource prompt, ItemMatcher item, int count, boolean consume, Target onSuccess, Target onCancel) {
+            this(id, prompt, List.of(new ItemTake(Objects.requireNonNull(item, "item"), Math.max(1, count))), consume, onSuccess, onCancel);
+        }
+
+        public int totalCount() {
+            long total = 0;
+            for (ItemTake take : items) {
+                total += take.count();
+            }
+            return (int) Math.min(Integer.MAX_VALUE, total);
+        }
+
+        public String describeItems() {
+            return items.stream().map(take -> take.count() + " × " + take.matcher()).collect(Collectors.joining(", "));
         }
     }
 

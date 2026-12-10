@@ -1,0 +1,16 @@
+{
+  "$schema": "../../../../../../schema/npc.schema.json",
+  "format": 1,
+  "name": "Ilse",
+  "title": "Hedge Mage",
+  "behavior": { "invulnerable": false, "idle": "stand" },
+  "combat": {
+    "role": "caster",
+    "attack_damage": 4,
+    "range": 24,
+    "health": 30,
+    "projectile": { "entity": "minecraft:small_fireball", "speed": 1.4, "cooldown": "2s" },
+    "on_attack": "battles:ilse_spell",
+    "downed": true
+  }
+}

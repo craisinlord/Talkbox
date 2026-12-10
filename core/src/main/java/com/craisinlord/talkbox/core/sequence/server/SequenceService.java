@@ -4,11 +4,13 @@ import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.load.ContentSet;
 import com.craisinlord.talkbox.core.platform.TbLog;
 import com.craisinlord.talkbox.core.sequence.SequenceCategoryLoader;
+import com.craisinlord.talkbox.core.sequence.StepAction;
 import com.craisinlord.talkbox.core.sequence.SequenceEnums.SkipRule;
 import com.craisinlord.talkbox.core.sequence.net.SequenceEnd;
 import com.craisinlord.talkbox.core.sequence.net.SequenceInput;
 import com.craisinlord.talkbox.core.sequence.net.SequenceSkipRequest;
 import com.craisinlord.talkbox.core.sequence.timeline.Timeline;
+import com.craisinlord.talkbox.core.sequence.timeline.TimelineCompiler;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,6 +34,7 @@ public final class SequenceService {
     private Map<TbId, Timeline> timelines = Map.of();
     private BooleanSupplier playable = () -> true;
     private SequenceObserver observer = SequenceObserver.NONE;
+    private SequenceDialogues dialogues = SequenceDialogues.NONE;
 
     public SequenceService(SequenceStage stage, SequenceOutput output, BooleanSupplier allowSkip, SequenceSeenStore seen, TbLog log,
             Supplier<UUID> ids, int lookaheadTicks) {
@@ -54,6 +57,14 @@ public final class SequenceService {
 
     public void observer(SequenceObserver value) {
         observer = Objects.requireNonNull(value, "value");
+    }
+
+    public void dialogues(SequenceDialogues value) {
+        dialogues = Objects.requireNonNull(value, "value");
+    }
+
+    public boolean dialogueEnded(UUID player, UUID session) {
+        return active(player).map(run -> run.dialogueEnded(session)).orElse(false);
     }
 
     public void reload(ContentSet content) {
@@ -101,9 +112,84 @@ public final class SequenceService {
     }
 
     public Optional<UUID> start(SequenceStartRequest request) {
+        return start(request, null);
+    }
+
+    public Optional<UUID> startFrom(SequenceStartRequest request, String track, int step) {
+        Timeline source;
+        synchronized (this) {
+            source = timelines.get(request.sequence());
+        }
+        if (source == null) return Optional.empty();
+        int trackIndex = source.definition().trackIndex(track);
+        if (trackIndex < 0 || step < 0 || step >= source.definition().tracks().get(trackIndex).steps().size()) return Optional.empty();
+        var definition = source.definition();
+        double cut = startTimes(definition.tracks().get(trackIndex).steps())[step];
+        List<com.craisinlord.talkbox.core.sequence.SequenceDefinition.Track> tracks = new ArrayList<>();
+        for (int t = 0; t < definition.tracks().size(); t++) {
+            var original = definition.tracks().get(t);
+            double[] starts = startTimes(original.steps());
+            int from = 0;
+            if (t == trackIndex) {
+                from = step;
+            } else {
+                while (from < starts.length && starts[from] < cut) from++;
+            }
+            List<com.craisinlord.talkbox.core.sequence.SequenceDefinition.Step> steps = new ArrayList<>();
+            StepAction camera = null;
+            StepAction fade = null;
+            StepAction letterbox = null;
+            for (int i = 0; i < from; i++) {
+                StepAction action = original.steps().get(i).action();
+                if (action instanceof StepAction.CameraKey) camera = action;
+                if (action instanceof StepAction.Fade) fade = action;
+                if (action instanceof StepAction.Letterbox) letterbox = action;
+            }
+            if (camera != null) steps.add(stateStep(camera));
+            if (fade != null) steps.add(stateStep(fade));
+            if (letterbox != null) steps.add(stateStep(letterbox));
+            for (int i = from; i < original.steps().size(); i++) {
+                var current = original.steps().get(i);
+                Double at = current.at();
+                if (i == from) at = Math.max(0, starts[i] - cut);
+                else if (at != null) at = Math.max(0, at - cut);
+                steps.add(new com.craisinlord.talkbox.core.sequence.SequenceDefinition.Step(at, current.async(), current.action()));
+            }
+            tracks.add(new com.craisinlord.talkbox.core.sequence.SequenceDefinition.Track(original.name(), steps));
+        }
+        var trimmed = new com.craisinlord.talkbox.core.sequence.SequenceDefinition(definition.id(), definition.skip(), definition.lockPlayer(),
+                definition.hideHud(), definition.letterbox(), definition.letterboxSize(), definition.participants(), tracks, definition.actors());
+        return start(request, TimelineCompiler.compile(trimmed));
+    }
+
+    private static double[] startTimes(List<com.craisinlord.talkbox.core.sequence.SequenceDefinition.Step> steps) {
+        double[] starts = new double[steps.size()];
+        double cursor = 0;
+        for (int i = 0; i < steps.size(); i++) {
+            var step = steps.get(i);
+            starts[i] = step.at() != null ? step.at() : cursor;
+            if (!step.async()) cursor = starts[i] + Math.max(0, step.action().duration());
+        }
+        return starts;
+    }
+
+    private static com.craisinlord.talkbox.core.sequence.SequenceDefinition.Step stateStep(StepAction action) {
+        StepAction state = action;
+        if (action instanceof StepAction.CameraKey key) {
+            state = new StepAction.CameraKey(key.position(), key.shot(), key.lookAt(), key.yaw(), key.pitch(), key.fov(), key.roll(), 0,
+                    key.easing(), key.path());
+        } else if (action instanceof StepAction.Fade fade) {
+            state = new StepAction.Fade(fade.color(), fade.to(), fade.to(), 0, fade.easing());
+        } else if (action instanceof StepAction.Letterbox box) {
+            state = new StepAction.Letterbox(box.enabled(), box.size(), 0);
+        }
+        return new com.craisinlord.talkbox.core.sequence.SequenceDefinition.Step(0.0, true, state);
+    }
+
+    private Optional<UUID> start(SequenceStartRequest request, Timeline override) {
         SequencePlayer player;
         synchronized (this) {
-            Timeline timeline = timelines.get(request.sequence());
+            Timeline timeline = override == null ? timelines.get(request.sequence()) : override;
             if (timeline == null) {
                 log.warn("Talkbox: unknown sequence '" + request.sequence() + "'");
                 return Optional.empty();
@@ -119,6 +205,7 @@ public final class SequenceService {
                 request.onEnd().accept(outcome);
             });
             player = new SequencePlayer(timeline, runId, tracked, skippable(request.player(), timeline), stage, output, log, lookaheadTicks);
+            player.dialogues(dialogues);
             active.put(request.player(), player);
         }
         observer.started(player);

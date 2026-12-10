@@ -53,6 +53,9 @@ public final class SequencePlayer {
     private final boolean[] events;
     private final Map<Integer, Move> moves = new HashMap<>();
     private final Map<Integer, TimedStep> running = new LinkedHashMap<>();
+    private final Map<NpcHandle, String> posedBefore = new LinkedHashMap<>();
+    private final Map<Integer, UUID> openDialogues = new LinkedHashMap<>();
+    private SequenceDialogues dialogues = SequenceDialogues.NONE;
     private long tick;
     private boolean started;
     private SequenceOutcome outcome;
@@ -69,7 +72,7 @@ public final class SequencePlayer {
         this.output = Objects.requireNonNull(output, "output");
         this.log = log == null ? TbLog.SILENT : log;
         this.lookaheadTicks = Math.max(0, lookaheadTicks);
-        this.cues = new CueEncoder(request.cast(), stage, request.values(), this::warn);
+        this.cues = new CueEncoder(request.player(), request.cast(), stage, request.values(), this::warn, timeline.definition().actors().keySet());
         this.resolved = new double[timeline.barriers().size()];
         for (Barrier barrier : timeline.barriers()) {
             resolved[barrier.index()] = barrier.staticTime();
@@ -183,6 +186,21 @@ public final class SequencePlayer {
         return true;
     }
 
+    public void dialogues(SequenceDialogues value) {
+        dialogues = Objects.requireNonNull(value, "value");
+    }
+
+    public synchronized boolean dialogueEnded(UUID session) {
+        if (outcome != null || session == null) {
+            return false;
+        }
+        return openDialogues.values().removeIf(session::equals);
+    }
+
+    public synchronized Optional<UUID> openDialogue() {
+        return openDialogues.values().stream().findFirst();
+    }
+
     public boolean skip() {
         return skippable && finishEarly("Skipped by player");
     }
@@ -266,6 +284,9 @@ public final class SequencePlayer {
                 case STEP:
                     at = addonFinished(barrier.step()) ? now() : Double.NaN;
                     break;
+                case DIALOGUE:
+                    at = dialogueFinished(barrier.step()) ? now() : Double.NaN;
+                    break;
                 default:
                     double latest = start;
                     for (int track : barrier.tracks()) {
@@ -304,6 +325,46 @@ public final class SequencePlayer {
         }
         TimedStep timed = running.get(step);
         return timed == null || AddonStep.isFinished(addon(timed), run(timed));
+    }
+
+    private synchronized boolean dialogueFinished(int step) {
+        return step >= 0 && done[step] && !openDialogues.containsKey(step);
+    }
+
+    private void openDialogue(TimedStep step, TbId dialogue, String node, String speaker) {
+        NpcHandle main = speaker == null ? null : request.cast().get(speaker);
+        if (speaker != null && main == null) {
+            warn("dialogue speaker '" + speaker + "' is not present; " + dialogue + " opens without a main NPC");
+        }
+        Optional<UUID> session;
+        try {
+            session = dialogues.open(request.player(), request.sessionId(), dialogue, node, main, request.cast());
+        } catch (RuntimeException e) {
+            log.error("Talkbox sequence " + timeline.id() + ": dialogue " + dialogue + " failed to open", e);
+            session = Optional.empty();
+        }
+        if (session.isEmpty()) {
+            warn("dialogue " + dialogue + " did not open; the track goes on");
+            return;
+        }
+        synchronized (this) {
+            openDialogues.put(step.index(), session.get());
+        }
+    }
+
+    private void closeDialogues() {
+        List<UUID> open;
+        synchronized (this) {
+            open = new ArrayList<>(openDialogues.values());
+            openDialogues.clear();
+        }
+        for (UUID session : open) {
+            try {
+                dialogues.close(request.player(), session);
+            } catch (RuntimeException e) {
+                log.error("Talkbox sequence " + timeline.id() + ": closing dialogue " + session + " failed", e);
+            }
+        }
     }
 
     private void timedOut(Barrier barrier) {
@@ -413,6 +474,17 @@ public final class SequencePlayer {
         @Override
         public void moving(String alias, Vec3 target) {
             moves.put(step.index(), new Move(alias, target));
+        }
+
+        @Override
+        public void dialogue(TbId dialogue, String node, String speaker) {
+            openDialogue(step, dialogue, node, speaker);
+        }
+
+        @Override
+        public void pose(NpcHandle npc, String pose) {
+            posedBefore.computeIfAbsent(npc, key -> stage.npcPose(key).orElse(""));
+            stage.poseNpc(npc, pose);
         }
 
         @Override
@@ -535,9 +607,12 @@ public final class SequencePlayer {
             return;
         }
         outcome = new SequenceOutcome(runId, request.player(), request.sessionId(), timeline.id(), reason, detail, tick);
+        closeDialogues();
         for (TimedStep step : takeRunning()) {
             AddonStep.cancelled(addon(step), run(step));
         }
+        posedBefore.forEach(stage::poseNpc);
+        posedBefore.clear();
         if (timeline.definition().lockPlayer()) {
             stage.lockPlayer(request.player(), false);
         }
@@ -551,7 +626,7 @@ public final class SequencePlayer {
 
     private Optional<NpcHandle> handle(String alias) {
         NpcHandle handle = request.cast().get(alias);
-        if (handle == null) {
+        if (handle == null && !timeline.definition().actors().containsKey(alias)) {
             warn("Participant '" + alias + "' is not present in this run");
         }
         return Optional.ofNullable(handle);
@@ -563,6 +638,11 @@ public final class SequencePlayer {
                 return anchor.offset();
             case PLAYER:
                 return stage.playerPosition(request.player()).add(anchor.offset());
+            case STRUCTURE:
+            case PIECE:
+                return cues.structurePoint(anchor);
+            case SHIP:
+                return SequenceActors.shipPoint(anchor, request.player(), stage, this::warn);
             default:
                 NpcHandle handle = request.cast().get(anchor.participant());
                 Optional<Vec3> base = handle == null ? Optional.empty() : stage.npcPosition(handle);

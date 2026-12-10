@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../../../../schema/battle.schema.json",
+  "format": 1,
+  "where": { "structure": "minecraft:pillager_outpost", "radius": 48 },
+  "arrive": { "style": "portal", "spread": 6, "delay_each": 0.5 },
+  "allies": [
+    { "npc": "battles:captain" },
+    { "npc": "battles:mage" }
+  ],
+  "enemies_spawn": [
+    { "entity": "minecraft:pillager", "count": 3 },
+    { "entity": "minecraft:vindicator", "count": 1 }
+  ],
+  "end_when": "enemies_dead",
+  "time_limit": "10m",
+  "on_win": "@dialogue:battles:captain/after_raid",
+  "on_lose": "@dialogue:battles:captain/raid_lost"
+}

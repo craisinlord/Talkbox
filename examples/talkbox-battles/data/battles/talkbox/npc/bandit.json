@@ -1,0 +1,8 @@
+{
+  "$schema": "../../../../../../schema/npc.schema.json",
+  "format": 1,
+  "name": "Bandit",
+  "behavior": { "invulnerable": false, "can_die": true },
+  "appearance": { "equipment": { "mainhand": "minecraft:iron_axe" } },
+  "combat": { "role": "melee", "side": "hostile", "attack_damage": 5, "health": 24 }
+}

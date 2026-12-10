@@ -23,6 +23,12 @@ public interface StepRun {
 
     void moving(String alias, Vec3 target);
 
+    default void dialogue(TbId dialogue, String node, String speaker) {}
+
+    default void pose(NpcHandle npc, String pose) {
+        stage().poseNpc(npc, pose);
+    }
+
     void music(MusicMode mode, TbId track, int fadeTicks, float volume);
 
     void actions(List<Action> actions);

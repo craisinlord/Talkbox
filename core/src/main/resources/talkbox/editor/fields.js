@@ -116,7 +116,9 @@ export function inputField(label, path, v, o = {}) {
     return h`<label class="fl ${o.cls || ''}">${label}<input class="in" data-a="fallback" data-live="1" data-p="${P(path)}" value="${slot.text}" spellcheck="true"><span class="help">Fallback of <span class="mono">${slot.key}</span></span></label>`;
   }
   const raw = number && typeof v === 'number' ? M.rawAt(o.ctx ? o.ctx.read : current(), path) ?? String(v) : v ?? '';
-  return h`<label class="fl ${o.cls || ''}">${label}<input class="in" data-a="set" ${o.live ? h`data-live="1"` : ''} data-kind="${o.kind || 'text'}" data-p="${P(path)}" value="${raw}" placeholder="${o.placeholder || ''}" ${o.list ? h`list="${o.list}"` : ''} ${number ? h`inputmode="decimal"` : ''} autocomplete="off" spellcheck="${o.text ? 'true' : 'false'}">${o.help ? h`<span class="help">${o.help}</span>` : ''}</label>`;
+  const input = h`<input class="in" data-a="set" ${o.live ? h`data-live="1"` : ''} data-kind="${o.kind || 'text'}" data-p="${P(path)}" value="${raw}" placeholder="${o.placeholder || ''}" ${o.list ? h`list="${o.list}"` : ''} ${number ? h`inputmode="decimal"` : ''} autocomplete="off" spellcheck="${o.text ? 'true' : 'false'}">`;
+  const media = o.media && canEdit(o.ctx ? o.ctx.write : current()) ? h`<span class="act">${input}<button class="btn sm" data-a="mediaPick" data-m="${o.media}" data-hint="${o.hint || ''}" data-p="${P(path)}" title="Choose or add a ${o.media === 'png' ? 'picture' : 'sound'}">Choose</button></span>` : input;
+  return h`<label class="fl ${o.cls || ''}">${label}${media}${o.help ? h`<span class="help">${o.help}</span>` : ''}</label>`;
 }
 
 export function checkField(label, path, v, def) {

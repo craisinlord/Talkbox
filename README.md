@@ -33,6 +33,9 @@ Minecraft 1.20.1 on Forge, and 1.21.1, 26.1.2, 26.2 and 26.3 on Fabric and NeoFo
 | Jade, WTHIT | NPC name, title and talk hint. Needed on the server too. |
 | JourneyMap | Quest waypoints on the map (not on Forge 1.20.1) |
 | Controlify | Controller support (not on Forge 1.20.1) |
+| Ice and Fire, Iron's Spells, Ars Nouveau, Better Combat, Create, Create Aeronautics, Familiars, Waystones, Curios | [Mounts, pets, spells and curios](docs/format/abilities.md): dragon riders, spellcasting allies, weapon combos, contraption seats, familiars, waystone arrivals, curios on NPCs. NeoForge 1.21.1 only |
+| Player Animation Lib, Ember's Atlas, Ember's Claims, Patchouli, Sophisticated Backpacks, Inventorio, Carry On | NPC swing and cast animations, quest waypoints on the Atlas, `team.` variables, opening books, items in backpacks and Inventorio slots counted, backpacks on NPCs, NPCs safe from Carry On. NeoForge 1.21.1 only |
+| Apotheosis, Guard Villagers, Combat Roll | `talkbox:world_tier`, guards that defend NPCs, NPCs that dodge-roll in fights. NeoForge 1.21.1 only |
 | Mod Menu | A button for the settings (Fabric) |
 | LuckPerms and others | [Permissions](#permissions) for every command |
 
@@ -74,7 +77,8 @@ On a server, the server's file counts. A setting that is wrong logs a warning an
     "relationships": true,
     "questWaypoints": true,
     "devFileWatcher": true,
-    "itemToasts": true
+    "itemToasts": true,
+    "airshipLiftOff": true
   },
   "server": {
     "allowSkipCutscenes": true,
@@ -683,7 +687,7 @@ Triggers start a dialogue, a cutscene or actions when something happens in the w
 | `npc`, `require_npc`, `speaker` | Who speaks: the nearest visible NPC, or a voice without one. |
 | `busy` | When the player is already talking: `queue` (default), `skip` or `interrupt` (needs a higher `priority`). |
 
-Events are `region`, `item_use`, `first_join`, `join`, `respawn`, `advancement`, `quest`, `death`, `dimension_change`, `sleep`, `kill`, `flag`, `affinity_tier`, `npc_died`, `npc_respawned` and `custom` (posted by `/talkbox event <player> <id>`). See [Triggers](docs/format/triggers.md).
+Events are `region`, `item_use`, `first_join`, `join`, `respawn`, `advancement`, `quest`, `death`, `dimension_change`, `sleep`, `kill`, `flag`, `affinity_tier`, `npc_died`, `npc_respawned` and `custom` (posted by `/talkbox event <player> <id>`). A `region` can also sit inside one room of a generated structure: give it a `structure`, a jigsaw `piece` template and a `box` in the piece's own axes. See [Triggers](docs/format/triggers.md).
 
 Any item with a `talkbox` compound in its custom data starts something when used, without a trigger file. Keys: `dialogue`, `node`, `sequence`, `speaker`, `npc`, `consume`.
 
@@ -749,7 +753,7 @@ A cutscene (a sequence) has tracks of timed steps that run side by side. Play it
 
 A step starts when the one before it has finished. `"at": 2.5` starts it at that second of its track, and `"async": true` starts the next step at the same time.
 
-Steps are `camera_key`, `camera_release`, `fade`, `flash`, `shake`, `title`, `letterbox`, `line`, `npc_move`, `npc_look`, `npc_gesture`, `npc_emote`, `particles`, `sound`, `music`, `run_actions`, `wait` and `wait_for_tracks`. When a cutscene is skipped, NPCs are put where they would have walked to, and `run_actions` still run unless they say `"on_skip": "skip"`. See [Cutscenes](docs/format/sequences.md).
+Steps are `camera_key`, `camera_release`, `fade`, `flash`, `shake`, `title`, `letterbox`, `line`, `dialogue` (opens a conversation mid-scene, with the scene's actors as its cast), `npc_move`, `npc_look`, `npc_gesture`, `npc_emote`, `npc_pose`, `particles`, `sound`, `music`, `run_actions`, `wait` and `wait_for_tracks`. When a cutscene is skipped, NPCs are put where they would have walked to, and `run_actions` still run unless they say `"on_skip": "skip"`. See [Cutscenes](docs/format/sequences.md).
 
 ## Appearance
 
@@ -820,6 +824,9 @@ Advancement criteria are `talkbox:talked_to` (`npc`, `dialogue`), `talkbox:node_
 - **AntOS:** conditions `talkbox:antos_task`, `talkbox:antcoins` and `talkbox:currency`, actions `talkbox:antos_grant_task`, `antos_unlock_archive`, `give_antcoins`, `take_antcoins`, `give_currency` and `take_currency`, `{ "antcoins": 250 }` in trade costs, and the task objectives `talkbox:talk_to_npc` and `talkbox:dialogue_node`.
 - **FTB Quests:** condition `talkbox:ftb_quest`, actions `talkbox:ftb_complete`, `ftb_reset` and `ftb_progress`, a "Talk to NPC" task and a "Set Talkbox flag" reward.
 - **Ember's Questing:** condition `talkbox:embers_quest`, actions `talkbox:embers_accept`, `embers_complete`, `embers_fail`, `embers_reset` and `embers_progress`, and `custom` tasks, rewards and conditions such as `talkbox:talk/<ns>/<npc>`.
+- **Mounts, pets, spells and curios** (NeoForge 1.21.1): Ice and Fire dragons, Iron's Spells and Ars Nouveau spells, Better Combat, Create and Aeronautics seats, Familiars, Waystones and Curios. Conditions `talkbox:waystone_activated` and `talkbox:wears_curio`. See [Mounts, pets, spells and curios](docs/format/abilities.md).
+- **Teams, books and inventories** (NeoForge 1.21.1): Ember's Claims parties share `team.` variables (`talkbox:in_team`), `talkbox:open_book` opens a Patchouli book, item checks see Sophisticated Backpacks and Inventorio, quest waypoints show on Ember's Atlas, and Carry On cannot pick up NPCs. See [Integrations](docs/format/integrations.md).
+- **Progression, guards and mentors** (NeoForge 1.21.1): `talkbox:world_tier` reads the Apotheosis world tier, Guard Villagers defend friendly NPCs and fight hostile ones, Combat Roll lets fighting NPCs dodge, and mentor NPCs check and teach Ars Nouveau glyphs and Iron's spells (`talkbox:knows_glyph`, `talkbox:unlock_glyph`, `talkbox:knows_spell`, `talkbox:learn_spell`, `talkbox:max_mana`). Jade shows an NPC's marker and relationship tier. See [Integrations](docs/format/integrations.md).
 - **KubeJS:** `Talkbox` reads and sets flags and variables, starts dialogues and posts quest events. `TalkboxEvents` has `conversationStarted`, `nodeReached`, `choiceMade`, `conversationEnded` and `questChanged`, and `registerLogic` in a startup script adds conditions and actions.
 
 ```js
@@ -865,6 +872,7 @@ Commands need operator level 2 or the [permission](#permissions) of their name. 
 | `/talkbox sequence <player> <id>`, `bark <player> [<entity>] <event>`, `event <player> <id>` | |
 | `/talkbox triggers list [<player>]` | Also `reset <player> [<set> [<id>]]` and `fire <player> <set> <id> [force]`. |
 | `/talkbox regions [<player>]`, `trades reset <player> [global]`, `resume <player> [list\|clear [<id>]]` | |
+| `/talkbox battle start <battle> [<player>]`, `stop <battle>\|all [<player>]`, `list` | Stopped battles count as lost. See [Allies and battles](docs/format/battles.md#commands). |
 | `/talkbox behavior <entity> [status\|stop\|home\|sethome]`, `respawn [list\|now <npc>\|cancel <npc>]` | |
 | `/talkbox relationship <player> [<npc>] [set <n>\|add <n>\|reset]`, `reputation <player> [<faction>] …` | |
 | `/talkbox export …` | See [Checking and exporting](#checking-and-exporting). |

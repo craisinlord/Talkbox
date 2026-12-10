@@ -5,6 +5,7 @@ import com.craisinlord.talkbox.core.api.TbId;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 
@@ -34,6 +35,23 @@ final class ScriptPlayers {
             return null;
         }
         return server().map(server -> server.getPlayerList().getPlayer(player)).orElse(null);
+    }
+
+    static Entity entity(UUID id) {
+        if (id == null) {
+            return null;
+        }
+        MinecraftServer server = server().orElse(null);
+        if (server == null) {
+            return null;
+        }
+        for (ServerLevel level : server.getAllLevels()) {
+            Entity found = level.getEntity(id);
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
     }
 
     static TbId id(String raw) {

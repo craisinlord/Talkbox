@@ -1,5 +1,13 @@
 package com.craisinlord.talkbox.core.integration;
 
+import com.craisinlord.talkbox.core.ability.CurioCondition;
+import com.craisinlord.talkbox.core.ability.KnowsMagicCondition;
+import com.craisinlord.talkbox.core.ability.MaxManaCondition;
+import com.craisinlord.talkbox.core.ability.OpenBookAction;
+import com.craisinlord.talkbox.core.ability.TeachMagicAction;
+import com.craisinlord.talkbox.core.team.InTeamCondition;
+import com.craisinlord.talkbox.core.ability.WaystoneCondition;
+import com.craisinlord.talkbox.core.ability.WorldTierCondition;
 import com.craisinlord.talkbox.core.api.integration.ExternalQuestOp;
 import com.craisinlord.talkbox.core.registry.Registry;
 import com.craisinlord.talkbox.core.registry.TalkboxRegistries;
@@ -61,6 +69,13 @@ public final class IntegrationLogic {
         map.put(TbId.talkbox("external_quest"), ExternalQuestCondition.generic());
         map.put(TbId.talkbox("currency"), CurrencyCondition::parseGeneric);
         map.put(TbId.talkbox("antcoins"), CurrencyCondition.fixed(CurrencyIds.ANTCOINS));
+        map.put(TbId.talkbox("waystone_activated"), WaystoneCondition::parse);
+        map.put(TbId.talkbox("wears_curio"), CurioCondition::parse);
+        map.put(TbId.talkbox("in_team"), InTeamCondition::parse);
+        map.put(TbId.talkbox("world_tier"), WorldTierCondition::parse);
+        map.put(TbId.talkbox("knows_glyph"), KnowsMagicCondition::parseGlyph);
+        map.put(TbId.talkbox("knows_spell"), KnowsMagicCondition::parseSpell);
+        map.put(TbId.talkbox("max_mana"), MaxManaCondition::parse);
         return Collections.unmodifiableMap(map);
     }
 
@@ -81,6 +96,9 @@ public final class IntegrationLogic {
         map.put(TbId.talkbox("take_currency"), CurrencyActions.generic(false));
         map.put(TbId.talkbox("give_antcoins"), CurrencyActions.fixed(CurrencyIds.ANTCOINS, true));
         map.put(TbId.talkbox("take_antcoins"), CurrencyActions.fixed(CurrencyIds.ANTCOINS, false));
+        map.put(TbId.talkbox("open_book"), OpenBookAction::parse);
+        map.put(TbId.talkbox("unlock_glyph"), TeachMagicAction::parseGlyph);
+        map.put(TbId.talkbox("learn_spell"), TeachMagicAction::parseSpell);
         return Collections.unmodifiableMap(map);
     }
 

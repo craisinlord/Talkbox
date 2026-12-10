@@ -2,15 +2,20 @@ package com.craisinlord.talkbox.core.server;
 
 import com.craisinlord.talkbox.core.api.ContentProblems;
 import com.craisinlord.talkbox.core.api.TbId;
+import com.craisinlord.talkbox.core.authoring.AssetFiles;
 import com.craisinlord.talkbox.core.bootstrap.TalkboxBootstrap;
 import com.craisinlord.talkbox.core.config.PackConfig;
 import com.craisinlord.talkbox.core.content.DialogueDefinition;
 import com.craisinlord.talkbox.core.content.NpcDefinition;
 import com.craisinlord.talkbox.core.editor.server.EditorFileException;
+import com.craisinlord.talkbox.core.emote.EmoteCatalog;
+import com.craisinlord.talkbox.core.gesture.GestureCatalog;
 import com.craisinlord.talkbox.core.editor.server.EditorFiles;
+import com.craisinlord.talkbox.core.editor.server.EditorPaths;
 import com.craisinlord.talkbox.core.editor.server.EditorSources;
 import com.craisinlord.talkbox.core.editor.server.PackSource;
 import com.craisinlord.talkbox.core.editor.web.EditorWorkspace;
+import com.craisinlord.talkbox.core.editor.web.EditorClientBridge;
 import com.craisinlord.talkbox.core.editor.web.FilesWorkspace;
 import com.craisinlord.talkbox.core.editor.web.FolderPrint;
 import com.craisinlord.talkbox.core.editor.web.WebException;
@@ -219,6 +224,15 @@ final class EditorPage implements ServerService, EditorWorkspace {
             PackSource pack = PackSource.parse(source.name());
             packs.add(pack.kind() == PackSource.Kind.OTHER ? datapacks(source.name(), setup) : folderPack(pack));
         }
+        if (setup.game() != null) {
+            for (Path folder : AssetFiles.packsIn(ContentReloader.resourcePacksFolder(setup.game()))) {
+                String name = folder.getFileName().toString();
+                if (EditorPaths.isPackName(name)) {
+                    packs.add(new Pack(new PackSource(PackSource.Kind.RESOURCES, name).name(), name, "resourcepacks/" + name, Kind.RESOURCES, true, true,
+                            "A resource pack: speakers, themes, cameras and translations. Turn it on under Options, Resource Packs"));
+                }
+            }
+        }
         return new Frame(sources, TalkboxBootstrap.contentLoader(setup.config()), packs, ContentReloader.assetPacks(setup.game()), setup.files(),
                 setup.sources()::access, listed(setup), (source, key) -> target(setup, source, key), listing);
     }
@@ -227,6 +241,9 @@ final class EditorPage implements ServerService, EditorWorkspace {
         Map<Path, String> folders = new HashMap<>();
         return (source, key, text) -> {
             PackSource pack = PackSource.parse(source);
+            if (!pack.refusal(key).isEmpty()) {
+                return new EditorSources.Access(null, false, false, pack.refusal(key));
+            }
             Optional<Path> packs = pack.folder(setup.game());
             if (packs.isEmpty()) {
                 return setup.sources().access(source, key, text);
@@ -253,9 +270,13 @@ final class EditorPage implements ServerService, EditorWorkspace {
 
     private static EditorFiles.Target target(Setup setup, String source, ContentKey key) throws EditorFileException {
         PackSource pack = PackSource.parse(source);
+        if (!pack.refusal(key).isEmpty()) {
+            throw new EditorFileException(pack.refusal(key));
+        }
         Optional<Path> packs = pack.folder(setup.game());
         if (packs.isEmpty()) {
-            throw new EditorFileException("Files can only be added to packs in talkbox/packs or talkbox/dev");
+            throw new EditorFileException(PackSource.isAsset(key) ? "Resource files can only be added to folders in resourcepacks"
+                    : "Files can only be added to packs in talkbox/packs or talkbox/dev");
         }
         return EditorFiles.target(packs.get(), pack.pack(), source, key);
     }
@@ -309,9 +330,15 @@ final class EditorPage implements ServerService, EditorWorkspace {
     @Override
     public Optional<Reload> written(List<Written> files) throws WebException {
         return Optional.of(game(() -> {
-            ReloadReport report = service.pageSaved(host(), author, files);
+            boolean assets = files.stream().anyMatch(file -> PackSource.isAsset(file.target().key()));
+            List<Written> data = files.stream().filter(file -> !PackSource.isAsset(file.target().key())).toList();
+            service.assetsSaved(host(), author, files.stream().filter(file -> PackSource.isAsset(file.target().key())).toList());
+            ReloadReport report = data.isEmpty() ? null : service.pageSaved(host(), author, data);
+            boolean resources = !assets || EditorClientBridge.reloadResources();
+            if (assets && report == null) return new Reload(resources, resources ? "Reloading resources…" : "Saved. Reload resources from the client.", 0, 0, 0);
             RunningContent.Counts counts = report.running().conversations();
-            return new Reload(report.success(), report.success() ? "" : report.failure(), counts.kept(), counts.refreshed(), counts.ended());
+            return new Reload(report.success() && resources, !report.success() ? report.failure() : !assets ? "" : resources ? "Reloading resources…" : "Saved. Reload resources from the client.",
+                    counts.kept(), counts.refreshed(), counts.ended());
         }, true, "The game is busy and applies the change as soon as it can."));
     }
 
@@ -380,7 +407,43 @@ final class EditorPage implements ServerService, EditorWorkspace {
     }
 
     @Override
+    public Spot here() throws WebException {
+        return game(() -> {
+            ServerPlatform.Spot spot = server.platform().spotOf(host()).orElseThrow(() -> new WebException(409, "The player is not in a world"));
+            return new Spot(spot.x(), spot.y(), spot.z(), spot.dimension(), spot.hasBlock() ? new int[] {spot.blockX(), spot.blockY(), spot.blockZ()} : null);
+        });
+    }
+
+    @Override
+    public Reply animate(boolean gesture, String name) throws WebException {
+        return game(() -> {
+            UUID player = host();
+            String what = (gesture ? "Gesture " : "Emote ") + name;
+            NpcHandle npc = server.online(player).flatMap(online -> online.nearby().values().stream()
+                    .filter(handle -> handle.kind() == NpcHandle.Kind.ENTITY && server.npcViews().canSee(player, handle))
+                    .filter(handle -> server.platform().resolveNpc(handle.handle()).isPresent())
+                    .filter(handle -> server.platform().distanceTo(player, handle) <= BESIDE * 2)
+                    .min(Comparator.comparingDouble(handle -> server.platform().distanceTo(player, handle)))).orElse(null);
+            if (npc == null) return new Reply(false, "No NPC is near the player. Summon one first");
+            int sent = gesture ? server.showGesture(npc, name, GestureCatalog.DEFAULT_TICKS) : server.showEmote(npc, name, EmoteCatalog.OWN_TICKS);
+            return sent > 0 ? new Reply(true, what + " on " + npc.npc()) : new Reply(false, what + " could not be shown");
+        });
+    }
+
+    @Override
     public Reply talk(TbId npc) throws WebException {
         return game(() -> started("Talking to " + npc, talkTo(host(), npc, null)));
+    }
+
+    @Override
+    public Reply sequence(TbId sequence, String track, int step) throws WebException {
+        return game(() -> {
+            UUID player = host();
+            if (server.sequences().service().timeline(sequence).isEmpty()) return new Reply(false, "The game has no cutscene " + sequence);
+            boolean started = track == null ? server.startSequence(player, sequence).isPresent()
+                    : server.startSequenceFrom(player, sequence, track, step).isPresent();
+            if (!started) return new Reply(false, "The cutscene did not start. Is another cutscene or a conversation running?");
+            return new Reply(true, track == null ? "Playing " + sequence : "Playing " + sequence + " from " + track + " step " + (step + 1));
+        });
     }
 }

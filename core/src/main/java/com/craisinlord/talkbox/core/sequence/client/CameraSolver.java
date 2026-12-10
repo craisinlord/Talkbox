@@ -58,6 +58,13 @@ public final class CameraSolver {
         rolls[0] = origin.roll();
         for (int j = 1; j <= count; j++) {
             Cue cue = camera.get(first + j - 1);
+            if (cue.body() instanceof Cue.CameraOrbit orbit) {
+                points[j] = orbitPoint(orbit, 1, resolve);
+                looks[j] = orbitLook(orbit, resolve);
+                fovs[j] = orbit.fov() != null ? orbit.fov() : fovs[j - 1];
+                rolls[j] = 0f;
+                continue;
+            }
             Cue.CameraKey key = (Cue.CameraKey) cue.body();
             if (key.shot() != null) {
                 CameraPose shot = shots.pose(cue, key);
@@ -73,6 +80,14 @@ public final class CameraSolver {
             fovs[j] = key.fov() != null ? key.fov() : fovs[j - 1];
         }
         Cue currentCue = camera.get(current);
+        if (currentCue.body() instanceof Cue.CameraOrbit orbit) {
+            double progress = orbit.durationMs() <= 0 ? 1 : (timeMs - currentCue.atMs()) / (double) orbit.durationMs();
+            double eased = cut ? 1 : orbit.easing().apply(Math.max(0, Math.min(1, progress)));
+            float from = Float.isNaN(fovs[count - 1]) ? normalFov : fovs[count - 1];
+            float to = fovs[count];
+            float fov = noFov ? Float.NaN : Float.isNaN(from) || Float.isNaN(to) ? to : (float) (from + (to - from) * eased);
+            return CameraPose.looking(orbitPoint(orbit, eased, resolve), orbitLook(orbit, resolve), fov).rolled(0f);
+        }
         Cue.CameraKey key = (Cue.CameraKey) currentCue.body();
         double u = key.durationMs() <= 0 ? 1 : (timeMs - currentCue.atMs()) / (double) key.durationMs();
         double e = cut ? 1 : key.easing().apply(u);
@@ -83,6 +98,11 @@ public final class CameraSolver {
             Cue next = current + 1 < camera.size() && camera.get(current + 1).body() instanceof Cue.CameraKey ? camera.get(current + 1) : null;
             Vec3 nextPoint = points[count];
             Vec3 nextLook = looks[count];
+            Cue following = current + 1 < camera.size() ? camera.get(current + 1) : null;
+            if (following != null && following.body() instanceof Cue.CameraOrbit orbit && contiguous(currentCue, following)) {
+                nextPoint = orbitPoint(orbit, 0, resolve);
+                nextLook = orbitLook(orbit, resolve);
+            }
             if (next != null && contiguous(currentCue, next)) {
                 Cue.CameraKey nextKey = (Cue.CameraKey) next.body();
                 if (nextKey.shot() != null) {
@@ -110,6 +130,14 @@ public final class CameraSolver {
         }
         float roll = level ? 0f : (float) (rolls[count - 1] + (rolls[count] - rolls[count - 1]) * e);
         return CameraPose.looking(position, look, fov).rolled(roll);
+    }
+
+    private static Vec3 orbitPoint(Cue.CameraOrbit orbit, double progress, Function<WireAnchor, Vec3> resolve) {
+        return resolve.apply(orbit.center()).add(orbit.offsetAt(progress));
+    }
+
+    private static Vec3 orbitLook(Cue.CameraOrbit orbit, Function<WireAnchor, Vec3> resolve) {
+        return resolve.apply(orbit.lookAt() != null ? orbit.lookAt() : orbit.center());
     }
 
     private static boolean contiguous(Cue before, Cue after) {

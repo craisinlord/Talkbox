@@ -1,6 +1,7 @@
 package com.craisinlord.talkbox.mc.server;
 
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.component.SwingAnimation;
@@ -18,5 +19,9 @@ public final class EntityActions {
 
     public static void swing(LivingEntity living) {
         living.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
+    }
+
+    public static void knockback(LivingEntity living, double strength, double x, double z, DamageSource source, float damage) {
+        living.knockback(strength, x, z, source, damage);
     }
 }

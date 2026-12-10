@@ -26,6 +26,7 @@ public final class CameraPresets {
     public static final TbId WIDE = TbId.talkbox("wide");
     public static final TbId LOW_ANGLE = TbId.talkbox("low_angle");
     public static final TbId HIGH_ANGLE = TbId.talkbox("high_angle");
+    public static final TbId AUTO = TbId.talkbox("auto");
     public static final double EXTREME_CLOSE_ZOOM = 1.4;
     public static final float MAX_PITCH = 90f;
     public static final float MIN_FOV = 10f;
@@ -48,6 +49,7 @@ public final class CameraPresets {
         styles.put(WIDE, CameraStyle.of(CameraShape.WIDE, CameraTune.NONE));
         styles.put(LOW_ANGLE, CameraStyle.of(CameraShape.LOW_ANGLE, CameraTune.NONE));
         styles.put(HIGH_ANGLE, CameraStyle.of(CameraShape.HIGH_ANGLE, CameraTune.NONE));
+        styles.put(AUTO, CameraStyle.of(CameraShape.TWO_SHOT, CameraTune.NONE));
         return Collections.unmodifiableMap(styles);
     }
 

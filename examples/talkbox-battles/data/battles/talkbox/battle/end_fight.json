@@ -1,0 +1,23 @@
+{
+  "$schema": "../../../../../../schema/battle.schema.json",
+  "format": 1,
+  "start": { "type": "dimension_change", "to": "minecraft:the_end" },
+  "if": "player.allies_promised",
+  "where": { "dimension": "minecraft:the_end" },
+  "arrive": { "style": "portal", "spread": 6, "delay_each": 0.5, "sequence": "@sequence:battles:allies_arrive" },
+  "allies": [
+    { "npc": "battles:captain" },
+    { "npc": "battles:archer" },
+    { "npc": "battles:mage", "if": "player.met_ilse" },
+    { "npc": "battles:medic" },
+    { "template": "battles:guild_hand", "count": "min(player.villages_signed, 6)", "role": "guard" },
+    { "entity": "minecraft:iron_golem", "count": 2 }
+  ],
+  "max_allies": 12,
+  "boss": ["minecraft:ender_dragon"],
+  "end_when": "boss_dead",
+  "boss_health_per_ally": 0.1,
+  "on_win": "@dialogue:battles:captain/after_dragon",
+  "on_player_death": "hold",
+  "after": "return_home"
+}

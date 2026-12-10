@@ -17,15 +17,23 @@ public record SequenceDefinition(
         boolean letterbox,
         double letterboxSize,
         Map<String, TbId> participants,
-        List<Track> tracks) {
+        List<Track> tracks,
+        Map<String, SequenceActor> actors) {
 
     public static final double DEFAULT_LETTERBOX_SIZE = 0.12;
+    public static final int MAX_ACTORS = 24;
 
     public SequenceDefinition {
         Objects.requireNonNull(id, "id");
         skip = skip == null ? SkipRule.ALWAYS : skip;
         participants = Collections.unmodifiableMap(new LinkedHashMap<>(participants));
         tracks = List.copyOf(tracks);
+        actors = actors == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(actors));
+    }
+
+    public SequenceDefinition(TbId id, SkipRule skip, boolean lockPlayer, boolean hideHud, boolean letterbox, double letterboxSize,
+            Map<String, TbId> participants, List<Track> tracks) {
+        this(id, skip, lockPlayer, hideHud, letterbox, letterboxSize, participants, tracks, Map.of());
     }
 
     public record Track(String name, List<Step> steps) {

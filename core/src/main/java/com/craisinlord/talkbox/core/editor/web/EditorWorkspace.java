@@ -17,7 +17,7 @@ import java.util.function.Supplier;
 
 public interface EditorWorkspace {
     enum Kind {
-        GLOBAL, DEV, DATAPACK, FILES, READONLY
+        GLOBAL, DEV, DATAPACK, FILES, READONLY, RESOURCES
     }
 
     record Pack(String source, String name, String folder, Kind kind, boolean writable, boolean create, String note) {
@@ -33,6 +33,8 @@ public interface EditorWorkspace {
     record Reload(boolean ok, String message, int kept, int refreshed, int ended) {}
 
     record Reply(boolean ok, String message) {}
+
+    record Spot(double x, double y, double z, String dimension, int[] block) {}
 
     record Written(EditorFiles.Target target, String copiedFrom, String original, boolean datapack, String after, String revisionBefore, String revision) {}
 
@@ -94,6 +96,18 @@ public interface EditorWorkspace {
     }
 
     default Reply talk(TbId npc) throws WebException {
+        throw noGame();
+    }
+
+    default Reply sequence(TbId sequence, String track, int step) throws WebException {
+        throw noGame();
+    }
+
+    default Reply animate(boolean gesture, String name) throws WebException {
+        throw noGame();
+    }
+
+    default Spot here() throws WebException {
         throw noGame();
     }
 

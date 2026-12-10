@@ -333,6 +333,13 @@ public final class CoreServerHooks implements ServerHooks {
     }
 
     @Override
+    public void onNpcEscaped(NpcHandle npc, UUID playerOrNull) {
+        if (server != null && npc != null) {
+            server.onNpcEscaped(npc, playerOrNull);
+        }
+    }
+
+    @Override
     public void onTickPaused() {
         if (server != null) {
             server.tickPaused();
@@ -478,6 +485,16 @@ public final class CoreServerHooks implements ServerHooks {
     @Override
     public CommandFeedback regions(CommandActor actor, UUID playerOrNull) {
         return run(() -> server.commands().regions(playerOrNull));
+    }
+
+    @Override
+    public List<String> battleSuggestions() {
+        return server == null ? List.of() : server.commands().battleSuggestions();
+    }
+
+    @Override
+    public CommandFeedback battle(CommandActor actor, String action, UUID playerOrNull, TbId battleOrNull) {
+        return run(() -> server.commands().battle(action, playerOrNull, battleOrNull));
     }
 
     @Override

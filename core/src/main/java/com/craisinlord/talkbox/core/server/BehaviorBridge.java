@@ -6,6 +6,7 @@ import com.craisinlord.talkbox.core.behavior.DayTime;
 import com.craisinlord.talkbox.core.behavior.DirectiveHook;
 import com.craisinlord.talkbox.core.behavior.LeadRequest;
 import com.craisinlord.talkbox.core.behavior.PlaceRef;
+import com.craisinlord.talkbox.core.behavior.ShipFrames;
 import com.craisinlord.talkbox.core.behavior.Then;
 import com.craisinlord.talkbox.core.behavior.server.BehaviorEnvironment;
 import com.craisinlord.talkbox.core.behavior.server.BehaviorMemory;
@@ -23,6 +24,7 @@ import com.craisinlord.talkbox.core.logic.ActionContext;
 import com.craisinlord.talkbox.core.platform.NpcHandle;
 import com.craisinlord.talkbox.core.runtime.TriggerKind;
 import com.craisinlord.talkbox.core.sequence.Vec3;
+import com.craisinlord.talkbox.core.ship.PilotOrder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -266,6 +268,26 @@ final class BehaviorBridge implements BehaviorEnvironment, ServerService {
     }
 
     @Override
+    public void allyEngaged(NpcHandle npc, UUID player, double distance) {
+        server.battles().allyEngaged(npc, player, distance);
+    }
+
+    @Override
+    public void allyEnded(NpcHandle npc) {
+        server.battles().allyEnded(npc);
+    }
+
+    @Override
+    public boolean isFighting(NpcHandle npc) {
+        return server.battles().isFighting(npc);
+    }
+
+    @Override
+    public boolean travel(NpcHandle npc, TbId dimension, Vec3 pos) {
+        return server.battles().travel(npc, dimension, pos);
+    }
+
+    @Override
     public BehaviorMemory memory() {
         return server.isStarted() ? server.storage().world().sections().get(BehaviorMemory.SECTION) : detached;
     }
@@ -340,6 +362,12 @@ final class BehaviorBridge implements BehaviorEnvironment, ServerService {
         }
 
         @Override
+        public boolean ally(TbId npc, double distance, double speed, double teleportDistance, int durationTicks, boolean crossDimensions) {
+            NpcHandle target = target(npc);
+            return target != null && service.ally(target, player, distance, speed, teleportDistance, durationTicks, crossDimensions);
+        }
+
+        @Override
         public boolean lead(TbId npc, LeadRequest request) {
             NpcHandle target = target(npc);
             return target != null && service.lead(target, player, request);
@@ -367,6 +395,23 @@ final class BehaviorBridge implements BehaviorEnvironment, ServerService {
         public boolean setIdle(TbId npc, String idle, PlaceRef at, int durationTicks) {
             NpcHandle target = target(npc);
             return target != null && service.setIdle(target, idle, at, durationTicks, player);
+        }
+
+        @Override
+        public boolean pilot(TbId npc, PlaceRef to, PilotOrder order, boolean playerShip) {
+            NpcHandle target = target(npc);
+            if (target == null) {
+                return false;
+            }
+            PilotOrder flown = order;
+            if (playerShip) {
+                Optional<String> ship = ShipFrames.carrying(player);
+                if (ship.isEmpty()) {
+                    return false;
+                }
+                flown = order.onShip(ship.get());
+            }
+            return service.pilot(target, to, flown, player);
         }
     }
 }

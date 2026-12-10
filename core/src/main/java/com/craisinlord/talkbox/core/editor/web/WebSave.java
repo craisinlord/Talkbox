@@ -6,6 +6,7 @@ import com.craisinlord.talkbox.core.editor.server.EditorFileException;
 import com.craisinlord.talkbox.core.editor.server.EditorFiles;
 import com.craisinlord.talkbox.core.editor.server.EditorSources;
 import com.craisinlord.talkbox.core.editor.server.EditorValidator;
+import com.craisinlord.talkbox.core.editor.server.PackSource;
 import com.craisinlord.talkbox.core.load.ContentKey;
 import com.craisinlord.talkbox.core.load.source.ContentFile;
 import com.google.gson.JsonArray;
@@ -157,6 +158,16 @@ final class WebSave {
 
     private JsonElement reload(List<EditorWorkspace.Written> written) {
         try {
+            boolean assets = written.stream().anyMatch(file -> PackSource.isAsset(file.target().key()));
+            if (assets && workspace.mode().equals("files")) {
+                JsonObject result = new JsonObject();
+                result.addProperty("ok", true);
+                result.addProperty("message", "Press F3+T in game to reload resources.");
+                result.addProperty("kept", 0);
+                result.addProperty("refreshed", 0);
+                result.addProperty("ended", 0);
+                return result;
+            }
             return workspace.written(written).<JsonElement>map(WebJson::reload).orElse(JsonNull.INSTANCE);
         } catch (WebException e) {
             return WebJson.reload(new EditorWorkspace.Reload(false, "The files are saved. " + e.getMessage(), 0, 0, 0));

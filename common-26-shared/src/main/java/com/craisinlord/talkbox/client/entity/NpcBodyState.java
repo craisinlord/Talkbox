@@ -7,6 +7,8 @@ import net.minecraft.resources.Identifier;
 public final class NpcBodyState extends AvatarRenderState {
     public final GesturePose gesture = new GesturePose();
     public boolean hasGesture;
+    public boolean riding;
+    public NpcModelAnimations.Pose animation;
     public NpcPose npcPose = NpcPose.STAND;
     public Identifier skinTexture = NpcSkinCache.defaultSkin(false).texture();
 }

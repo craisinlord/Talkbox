@@ -195,7 +195,7 @@ public final class TimelineCompiler {
         for (int t = 0; t < definition.tracks().size(); t++) {
             TimedStep previous = null;
             for (TimedStep step : steps) {
-                if (step.track() != t || !(step.action() instanceof StepAction.CameraKey)) {
+                if (step.track() != t || !(step.action() instanceof StepAction.CameraKey || step.action() instanceof StepAction.CameraOrbit)) {
                     continue;
                 }
                 if (previous != null && previous.start().anchor() == step.start().anchor()
@@ -212,7 +212,8 @@ public final class TimelineCompiler {
         TimedStep last = null;
         double lastTime = Double.NEGATIVE_INFINITY;
         for (TimedStep step : steps) {
-            if (!(step.action() instanceof StepAction.CameraKey) && !(step.action() instanceof StepAction.CameraRelease)) {
+            if (!(step.action() instanceof StepAction.CameraKey) && !(step.action() instanceof StepAction.CameraOrbit)
+                    && !(step.action() instanceof StepAction.CameraRelease)) {
                 continue;
             }
             double time = staticTime(step.start());

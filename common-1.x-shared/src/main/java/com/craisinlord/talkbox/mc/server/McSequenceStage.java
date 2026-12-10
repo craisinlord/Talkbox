@@ -1,14 +1,21 @@
 package com.craisinlord.talkbox.mc.server;
 
+import com.craisinlord.talkbox.core.ability.MountSpec;
+import com.craisinlord.talkbox.core.ability.SpellCast;
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.facing.Facing;
 import com.craisinlord.talkbox.core.facing.FacingBody;
 import com.craisinlord.talkbox.core.facing.FacingMode;
 import com.craisinlord.talkbox.core.gesture.GestureCatalog;
 import com.craisinlord.talkbox.core.platform.NpcHandle;
+import com.craisinlord.talkbox.core.sequence.ScenePose;
+import com.craisinlord.talkbox.core.sequence.StructureFrame;
 import com.craisinlord.talkbox.core.sequence.Vec3;
+import com.craisinlord.talkbox.core.ship.PilotOrder;
 import com.craisinlord.talkbox.core.behavior.server.MotionStage;
 import com.craisinlord.talkbox.mc.McIds;
+import com.craisinlord.talkbox.mc.ability.AbilityHooks;
+import com.craisinlord.talkbox.mc.ability.AbilityStage;
 import com.craisinlord.talkbox.mc.binding.BlockHandles;
 import com.craisinlord.talkbox.mc.entity.TalkboxNpcEntity;
 import java.util.Optional;
@@ -45,6 +52,7 @@ public final class McSequenceStage implements MotionStage {
 
     public void tick() {
         locks.tick();
+        AbilityStage.sweep(platform.server());
     }
 
     public void forget(UUID player) {
@@ -218,7 +226,9 @@ public final class McSequenceStage implements MotionStage {
                 talkbox.setScriptedMove(false);
             }
             platform.mobControl().release(entity);
-            entity.teleportTo(target.x(), target.y(), target.z());
+            if (!AbilityStage.teleport(entity, target.x(), target.y(), target.z())) {
+                entity.teleportTo(target.x(), target.y(), target.z());
+            }
         });
     }
 
@@ -242,6 +252,10 @@ public final class McSequenceStage implements MotionStage {
             return MotionStage.super.hasArrived(npc, target);
         }
         Entity entity = found.get();
+        Optional<Boolean> flight = AbilityStage.arrived(entity, mc(target));
+        if (flight.isPresent()) {
+            return flight.get();
+        }
         double distance = new Vec3(entity.getX(), entity.getY(), entity.getZ()).distanceTo(target);
         boolean idle = !(entity instanceof Mob mob) || mob.getNavigation().isDone();
         boolean arrived = distance <= ARRIVAL_DISTANCE || (idle && distance <= LOOSE_ARRIVAL_DISTANCE);
@@ -266,6 +280,113 @@ public final class McSequenceStage implements MotionStage {
                 living.setYBodyRot(yaw);
             }
         });
+    }
+
+    @Override
+    public Optional<String> npcPose(NpcHandle npc) {
+        return platform.findEntity(npc).filter(TalkboxNpcEntity.class::isInstance).map(entity -> ((TalkboxNpcEntity) entity).behaviorPose());
+    }
+
+    @Override
+    public void poseNpc(NpcHandle npc, String pose) {
+        platform.findEntity(npc).ifPresent(entity -> {
+            if (!(entity instanceof TalkboxNpcEntity talkbox)) {
+                return;
+            }
+            talkbox.setBehaviorPose(pose == null || pose.isEmpty() ? null : pose);
+            if (ScenePose.holdsStill(pose)) {
+                talkbox.getNavigation().stop();
+                talkbox.setScriptedMove(false);
+            } else if (ScenePose.STAND.equals(pose) && talkbox.isPassenger() && !(talkbox.getVehicle() instanceof LivingEntity)) {
+                talkbox.stopRiding();
+            }
+        });
+    }
+
+    @Override
+    public boolean mountNpc(NpcHandle npc, MountSpec mount) {
+        return platform.findEntity(npc).map(entity -> AbilityStage.mount(entity, mount)).orElse(false);
+    }
+
+    @Override
+    public boolean dismountNpc(NpcHandle npc, boolean removeMount) {
+        return platform.findEntity(npc).map(entity -> AbilityStage.dismount(entity, removeMount)).orElse(false);
+    }
+
+    @Override
+    public boolean flyNpc(NpcHandle npc, Vec3 target, double speed, boolean land) {
+        boolean flying = platform.findEntity(npc).map(entity -> AbilityStage.fly(entity, mc(target), speed, land)).orElse(false);
+        if (!flying) {
+            platform.log().warn("Talkbox sequence: npc_fly needs a mounted Talkbox NPC");
+        }
+        return flying;
+    }
+
+    @Override
+    public boolean circleNpc(NpcHandle npc, Vec3 center, double radius, double height, int ticks, double speed) {
+        boolean circling = platform.findEntity(npc).map(entity -> AbilityStage.circle(entity, mc(center), radius, height, ticks, speed)).orElse(false);
+        if (!circling) {
+            platform.log().warn("Talkbox sequence: npc_circle needs a mounted Talkbox NPC");
+        }
+        return circling;
+    }
+
+    @Override
+    public boolean castSpell(NpcHandle npc, SpellCast cast, Vec3 at, Optional<NpcHandle> targetNpc, UUID targetPlayer, boolean cosmetic) {
+        Entity caster = platform.findEntity(npc).orElse(null);
+        if (caster == null) {
+            return false;
+        }
+        Entity victim = targetNpc.flatMap(platform::findEntity).orElse(targetPlayer == null ? null : platform.player(targetPlayer));
+        if (caster instanceof Mob mob && victim != null) {
+            mob.getLookControl().setLookAt(victim, LOOK_TURN_SPEED, LOOK_TURN_SPEED);
+        }
+        boolean done = AbilityStage.cast(caster, cast, victim, mc(at), cosmetic);
+        if (!done) {
+            platform.log().warn("Talkbox sequence: " + cast.describe() + " was not cast; is its mod installed?");
+        }
+        return done;
+    }
+
+    @Override
+    public boolean boardNpc(NpcHandle npc, Vec3 near, double radius) {
+        boolean seated = platform.findEntity(npc).map(entity -> AbilityStage.board(entity, mc(near), radius)).orElse(false);
+        if (!seated) {
+            platform.log().warn("Talkbox sequence: npc_board found no free seat within " + radius + " blocks");
+        }
+        return seated;
+    }
+
+    @Override
+    public boolean assembleShip(UUID player, String piece, String ship) {
+        ServerPlayer online = platform.player(player);
+        if (online == null) {
+            return false;
+        }
+        AbilityHooks.Assembly result = AbilityStage.assembleShip(online.serverLevel(), online.blockPosition(), piece, ship);
+        if (!result.done()) {
+            platform.log().warn("Talkbox sequence: ship_assemble: " + result.message());
+        }
+        return result.done();
+    }
+
+    @Override
+    public boolean npcPiloting(NpcHandle npc) {
+        return platform.findEntity(npc).map(AbilityStage::piloting).orElse(false);
+    }
+
+    @Override
+    public boolean pilotNpc(NpcHandle npc, Vec3 target, PilotOrder order, boolean instant) {
+        boolean flying = platform.findEntity(npc).map(entity -> AbilityStage.pilot(entity, mc(target), order, instant)).orElse(false);
+        if (!flying) {
+            platform.log().warn("Talkbox sequence: npc_pilot needs Create Aeronautics and an NPC on a ship"
+                    + (order.ship() == null ? "" : " or a ship named " + order.ship()));
+        }
+        return flying;
+    }
+
+    private static net.minecraft.world.phys.Vec3 mc(Vec3 pos) {
+        return new net.minecraft.world.phys.Vec3(pos.x(), pos.y(), pos.z());
     }
 
     @Override
@@ -320,5 +441,17 @@ public final class McSequenceStage implements MotionStage {
         } else {
             locks.release(player);
         }
+    }
+
+    @Override
+    public Optional<StructureFrame> structureAt(UUID player, String selector) {
+        ServerPlayer online = platform.player(player);
+        return online == null ? Optional.empty() : McStructures.frameAt(online, selector);
+    }
+
+    @Override
+    public Optional<StructureFrame> pieceAt(UUID player, String selector) {
+        ServerPlayer online = platform.player(player);
+        return online == null ? Optional.empty() : McPieces.frameAt(online, selector);
     }
 }

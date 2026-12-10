@@ -112,7 +112,8 @@ function card(id) {
   }
   const raw = isObject(n.raw) ? n.raw : {};
   if (raw.prompt !== undefined) rows.push(h`<div class="ln"><span>${plain(M.textOf(raw.prompt), v.params)}</span></div>`);
-  if (n.type === 'hand_in') rows.push(h`<div class="more">${typeof raw.count === 'number' ? raw.count : 1} × ${typeof raw.item === 'string' ? pretty(raw.item) : 'item'}</div>`);
+  if (n.type === 'hand_in' && Array.isArray(raw.items)) raw.items.forEach(e => rows.push(h`<div class="more">${isObject(e) && typeof e.count === 'number' ? e.count : 1} × ${typeof e === 'string' ? pretty(e) : isObject(e) && typeof e.item === 'string' ? pretty(e.item) : 'item'}</div>`));
+  else if (n.type === 'hand_in') rows.push(h`<div class="more">${typeof raw.count === 'number' ? raw.count : 1} × ${typeof raw.item === 'string' ? pretty(raw.item) : 'item'}</div>`);
   if (n.type === 'input') rows.push(h`<div class="more">Stores ${typeof raw.variable === 'string' ? raw.variable : ''}</div>`);
   if (!n.ok) rows.push(h`<div class="more">${n.type === null || M.TYPES.has(n.type) ? 'Not the usual shape, see JSON' : 'Node of another mod'}</div>`);
   const c = M.callTarget(n, f);

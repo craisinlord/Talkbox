@@ -5,11 +5,13 @@ import com.craisinlord.talkbox.core.behavior.Activity;
 import com.craisinlord.talkbox.core.behavior.BehaviorPlan;
 import com.craisinlord.talkbox.core.behavior.LeadRequest;
 import com.craisinlord.talkbox.core.behavior.PlaceRef;
+import com.craisinlord.talkbox.core.behavior.ShipFrames;
 import com.craisinlord.talkbox.core.behavior.Then;
 import com.craisinlord.talkbox.core.behavior.load.BehaviorParser;
 import com.craisinlord.talkbox.core.load.parse.LogicReader;
 import com.craisinlord.talkbox.core.platform.NpcHandle;
 import com.craisinlord.talkbox.core.sequence.Vec3;
+import com.craisinlord.talkbox.core.ship.PilotOrder;
 import com.craisinlord.talkbox.core.api.ContentProblems;
 import com.craisinlord.talkbox.core.api.ParseContext;
 import java.util.ArrayList;
@@ -119,6 +121,7 @@ public final class BehaviorService {
         if (brain == null) {
             return;
         }
+        brain.endAlly(env);
         persist(brain);
         env.memory().markGone(entity);
     }
@@ -126,6 +129,7 @@ public final class BehaviorService {
     public void forget(String entity) {
         NpcBrain brain = brains.remove(entity);
         if (brain != null) {
+            brain.endAlly(env);
             brain.release(env.stage());
         }
         if (env.memory().remove(entity)) {
@@ -136,6 +140,7 @@ public final class BehaviorService {
     public Optional<BehaviorMemory.Entry> died(String entity) {
         NpcBrain brain = brains.remove(entity);
         if (brain != null) {
+            brain.endAlly(env);
             brain.release(env.stage());
             persist(brain);
         }
@@ -154,6 +159,7 @@ public final class BehaviorService {
             NpcBrain brain = iterator.next();
             Optional<BehaviorPlan> plan = env.plan(brain.handle().npc());
             if (plan.isEmpty()) {
+                brain.endAlly(env);
                 brain.release(env.stage());
                 iterator.remove();
             } else {
@@ -164,6 +170,7 @@ public final class BehaviorService {
 
     public void clear() {
         for (NpcBrain brain : brains.values()) {
+            brain.endAlly(env);
             persist(brain);
         }
         brains.clear();
@@ -216,6 +223,19 @@ public final class BehaviorService {
         long now = env.gameTime();
         brain.setDirective(new Directive.Follow(player, distance, speed, teleportDistance, durationTicks > 0 ? now + durationTicks : 0), now,
                 env.stage());
+        persist(brain);
+        return true;
+    }
+
+    public boolean ally(NpcHandle handle, UUID player, double distance, double speed, double teleportDistance, int durationTicks,
+            boolean crossDimensions) {
+        NpcBrain brain = obtain(handle);
+        if (brain == null || player == null) {
+            return false;
+        }
+        long now = env.gameTime();
+        brain.setDirective(new Directive.Ally(player, distance, speed, teleportDistance, durationTicks > 0 ? now + durationTicks : 0, crossDimensions),
+                now, env.stage());
         persist(brain);
         return true;
     }
@@ -276,9 +296,28 @@ public final class BehaviorService {
         if (pos.isEmpty()) {
             return false;
         }
-        brain.setCustomHome(new PlaceRef.Point(pos.get(), brain.dimension(env.stage()).orElse(null)));
+        brain.setCustomHome(ShipFrames.anchor(pos.get(), brain.dimension(env.stage()).orElse(null)));
         persist(brain);
         return true;
+    }
+
+    public int moveHomesAboard(Collection<NpcHandle> handles) {
+        int moved = 0;
+        for (NpcHandle handle : handles) {
+            NpcBrain brain = obtain(handle);
+            Optional<PlaceRef.Point> home = brain == null ? Optional.empty() : brain.home();
+            if (home.isEmpty() || home.get().onShip()) {
+                continue;
+            }
+            TbId dimension = home.get().dimension() != null ? home.get().dimension() : brain.dimension(env.stage()).orElse(null);
+            PlaceRef.Point aboard = ShipFrames.anchor(home.get().pos(), dimension);
+            if (aboard.onShip()) {
+                brain.setCustomHome(aboard);
+                persist(brain);
+                moved++;
+            }
+        }
+        return moved;
     }
 
     public boolean setIdle(NpcHandle handle, String idle, PlaceRef at, int durationTicks, UUID player) {
@@ -301,10 +340,19 @@ public final class BehaviorService {
         ParseContext quiet = new ParseContext(handle.npc(), "set_idle", new ContentProblems());
         Activity activity = BehaviorParser.activity(BehaviorParser.idleName(idle, false, quiet), radius, plan.wanderSpeed(), plan.patrol(), null,
                 quiet);
-        brain.setOverride(new IdleOverride(activity, new PlaceRef.Point(pos.get(), brain.dimension(env.stage()).orElse(null)),
+        brain.setOverride(new IdleOverride(activity, ShipFrames.anchor(pos.get(), brain.dimension(env.stage()).orElse(null)),
                 durationTicks > 0 ? now + durationTicks : 0, false, null), now);
         persist(brain);
         return true;
+    }
+
+    public boolean pilot(NpcHandle handle, PlaceRef to, PilotOrder order, UUID player) {
+        NpcBrain brain = obtain(handle);
+        if (brain == null) {
+            return false;
+        }
+        Optional<Vec3> pos = brain.resolve(to, player, env);
+        return pos.isPresent() && env.stage().pilotNpc(handle, pos.get(), order, false);
     }
 
     private NpcBrain obtain(NpcHandle handle) {

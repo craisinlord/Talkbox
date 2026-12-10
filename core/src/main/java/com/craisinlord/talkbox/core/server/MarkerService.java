@@ -68,6 +68,12 @@ final class MarkerService {
                 return MarkerKind.NONE;
             }
             Optional<DialogueDefinition> dialogue = server.content().content().dialogue(presentation.dialogue());
+            if (dialogue.isPresent() && server.config().features().isEnabled(QUEST_MARKERS)) {
+                MarkerKind entryMarker = entryMarker(dialogue.get(), ctx);
+                if (entryMarker != MarkerKind.NONE) {
+                    return entryMarker;
+                }
+            }
             if (dialogue.isEmpty() || dialogue.get().entries().stream().noneMatch(entry -> isNew(player, dialogue.get(), entry))) {
                 return MarkerKind.NONE;
             }
@@ -80,6 +86,20 @@ final class MarkerService {
             server.platform().log().debug("Talkbox marker check for " + npc.id() + " failed: " + e);
             return MarkerKind.NONE;
         }
+    }
+
+    private static MarkerKind entryMarker(DialogueDefinition dialogue, ActionContext ctx) {
+        MarkerKind found = MarkerKind.NONE;
+        for (Entry entry : dialogue.entries()) {
+            if (entry.marker() == Entry.Marker.NONE || !entry.condition().test(ctx)) {
+                continue;
+            }
+            if (entry.marker() == Entry.Marker.QUEST) {
+                return MarkerKind.QUEST_AVAILABLE;
+            }
+            found = MarkerKind.TURN_IN;
+        }
+        return found;
     }
 
     private static boolean isNew(OnlinePlayer player, DialogueDefinition dialogue, Entry entry) {

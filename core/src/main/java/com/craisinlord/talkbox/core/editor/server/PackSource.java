@@ -1,5 +1,6 @@
 package com.craisinlord.talkbox.core.editor.server;
 
+import com.craisinlord.talkbox.core.load.ContentKey;
 import com.craisinlord.talkbox.core.server.ContentReloader;
 import java.nio.file.Path;
 import java.util.Comparator;
@@ -10,7 +11,7 @@ public record PackSource(Kind kind, String pack) implements Comparable<PackSourc
     private static final Comparator<PackSource> ORDER = Comparator.comparing(PackSource::kind).thenComparing(PackSource::pack);
 
     public enum Kind {
-        OTHER(""), GLOBAL(ContentReloader.GLOBAL_PREFIX), DEV(ContentReloader.DEV_PREFIX);
+        OTHER(""), GLOBAL(ContentReloader.GLOBAL_PREFIX), DEV(ContentReloader.DEV_PREFIX), RESOURCES("resources/");
 
         private final String prefix;
 
@@ -45,6 +46,20 @@ public record PackSource(Kind kind, String pack) implements Comparable<PackSourc
         return kind.prefix + pack;
     }
 
+    public static boolean isAsset(ContentKey key) {
+        return key.category().startsWith("asset:") || EditorPaths.isMedia(key);
+    }
+
+    public String refusal(ContentKey key) {
+        if (kind == Kind.RESOURCES && !isAsset(key)) {
+            return "Resource packs hold no Talkbox data files";
+        }
+        if ((kind == Kind.GLOBAL || kind == Kind.DEV) && isAsset(key)) {
+            return "The game does not load resource files from talkbox/packs. Keep them in a folder in resourcepacks";
+        }
+        return "";
+    }
+
     public boolean isDatapacks() {
         return kind == Kind.OTHER && pack.equals(ContentReloader.DATAPACK_SOURCE);
     }
@@ -53,7 +68,11 @@ public record PackSource(Kind kind, String pack) implements Comparable<PackSourc
         if (gameOrNull == null || kind == Kind.OTHER) {
             return Optional.empty();
         }
-        return Optional.of(kind == Kind.GLOBAL ? ContentReloader.globalPacksFolder(gameOrNull) : ContentReloader.devPacksFolder(gameOrNull));
+        return Optional.of(switch (kind) {
+            case GLOBAL -> ContentReloader.globalPacksFolder(gameOrNull);
+            case DEV -> ContentReloader.devPacksFolder(gameOrNull);
+            default -> ContentReloader.resourcePacksFolder(gameOrNull);
+        });
     }
 
     @Override

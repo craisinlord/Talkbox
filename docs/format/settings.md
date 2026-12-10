@@ -80,3 +80,4 @@ Under `features` in `config/talkbox/talkbox.json` on the server; all are on by d
 | `questWaypoints` | No quest waypoints. |
 | `devFileWatcher` | No file watcher in dev mode. |
 | `itemToasts` | See [toasts](toasts.md). |
+| `airshipLiftOff` | Integrated Villages' airships stay part of the world instead of becoming Aeronautics ships. See [ships](abilities.md#ships). |

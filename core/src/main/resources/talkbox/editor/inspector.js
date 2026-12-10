@@ -4,11 +4,12 @@ import {assignKeys, readableId, validKey} from './keys.js';
 import {plain} from './markup.js';
 import * as M from './model.js';
 import {nodeForm, paramSlot, rowHandle, slotOf} from './nodeforms.js';
-import {S, broken, canEdit, current, edit, emit, isDialogue, value} from './store.js';
+import {S, broken, canEdit, current, edit, emit, isDialogue, list, value} from './store.js';
 import {$, emitSelect, h, icon, isObject, on, plural, put, toast} from './util.js';
 import {ask, closePops, menu} from './dialogs.js';
 import {openPicker, openTarget} from './picker.js';
 import {renderPreview} from './preview.js';
+import {addShop} from './start.js';
 
 function same(old, shown) {
   if (!old.includes('\r')) return shown;
@@ -347,7 +348,7 @@ on({
       F.setAt(F.contextFor(path), path, key);
       emitSelect(key);
       focusText();
-    }});
+    }, shop: () => newShop(path)});
   },
   cond: b => pickerFor(b, 'cond'),
   action: b => pickerFor(b, 'act', {i: Number(b.dataset.i)}),
@@ -362,6 +363,25 @@ on({
     }
   }]))
 });
+
+async function newShop(path) {
+  const f = current();
+  const at = F.contextFor(path);
+  if (at.locked) return F.commit(at, []);
+  const taken = new Set(list('trade').filter(x => x.ns === f.ns).map(x => x.short));
+  const base = f.short.split('/')[0].replace(/[^a-z0-9_.-]/g, '_') + '_shop';
+  let name = base;
+  for (let n = 2; taken.has(name); n++) name = base + '_' + n;
+  const answer = await ask({title: 'New shop', ok: 'Make', input: {label: 'Name', value: name}, body: h`<p>Makes a shop in <span class="mono">${f.ns}</span> with two offers to change, and points this target at it. Open it from the target to fill it in.</p>`, check: x => !/^[a-z0-9_./-]+$/.test(x) ? 'Use a to z, 0 to 9, _ - . and /' : taken.has(x) ? 'There is already a shop with this name' : ''});
+  if (answer === null || current() !== f) return;
+  const made = addShop(f, answer);
+  if (typeof made === 'string') {
+    toast(made);
+    return;
+  }
+  F.setAt(F.contextFor(path), path, '@trade:' + made.id);
+  toast('Made the shop ' + made.id + '. Save to keep it.');
+}
 
 function pickerFor(b, kind, o = {}) {
   const path = F.pathOf(b);

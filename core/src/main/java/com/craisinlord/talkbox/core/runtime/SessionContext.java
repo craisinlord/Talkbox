@@ -1,5 +1,6 @@
 package com.craisinlord.talkbox.core.runtime;
 
+import com.craisinlord.talkbox.core.battle.BattleAccess;
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.behavior.server.NpcDirector;
 import com.craisinlord.talkbox.core.behavior.server.NpcStatus;
@@ -131,5 +132,10 @@ final class SessionContext implements ActionContext {
     @Override
     public ResumeAccess resumes() {
         return base.resumes();
+    }
+
+    @Override
+    public BattleAccess battles() {
+        return base.battles();
     }
 }

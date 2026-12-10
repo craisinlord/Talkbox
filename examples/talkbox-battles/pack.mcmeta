@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "description": "Talkbox battles example pack",
+    "pack_format": 48,
+    "supported_formats": [15, 999],
+    "min_format": 15,
+    "max_format": 999
+  }
+}

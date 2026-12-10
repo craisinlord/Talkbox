@@ -60,6 +60,7 @@ import java.util.function.Predicate;
 final class ServerSessions implements SessionEnvironment, SessionListener, TraceSink, ServerService {
     static final TbId PLAYER_SPEAKER = TbId.talkbox("player");
     static final TbId DEFAULT_CAMERA = TbId.talkbox("default");
+    static final TbId NO_CAMERA = TbId.talkbox("none");
     static final double RANGE_TOLERANCE = 2.0;
     static final float FACING_TOLERANCE = 2f;
     private static final int MAX_PENDING_DEBUG = 64;
@@ -76,7 +77,7 @@ final class ServerSessions implements SessionEnvironment, SessionListener, Trace
     private final Set<UUID> replacing = new HashSet<>();
     private Pending pending;
 
-    private record Pending(UUID player, NpcHandle handle, NpcDefinition npc, int priority) {}
+    private record Pending(UUID player, NpcHandle handle, NpcDefinition npc, int priority, List<SessionLink.Member> cast, boolean overSequence) {}
 
     ServerSessions(TalkboxServer server) {
         this.server = server;
@@ -123,6 +124,15 @@ final class ServerSessions implements SessionEnvironment, SessionListener, Trace
         return start(new StartSpec(player, handle, npc, List.of(), dialogue, node, trigger, StartSpec.defaultPriority(trigger)));
     }
 
+    StartResult startOverSequence(UUID player, NpcHandle handle, NpcDefinition npc, List<SessionLink.Member> cast, TbId dialogue, String node) {
+        return start(new StartSpec(player, handle, npc, List.of(), dialogue, node, TriggerKind.API, SessionLink.PRIORITY_COMMAND, cast, true));
+    }
+
+    boolean endIfCurrent(UUID player, UUID sessionId, String detail) {
+        Optional<ConversationSession> session = manager.session(player);
+        return session.isPresent() && session.get().id().equals(sessionId) && end(player, CloseReason.FINISHED, detail);
+    }
+
     private void whileReplacing(boolean replaced, UUID player, Runnable body) {
         if (!replaced || !replacing.add(player)) {
             body.run();
@@ -151,7 +161,7 @@ final class ServerSessions implements SessionEnvironment, SessionListener, Trace
         participants.addAll(spec.extraParticipants());
         participants.add(Participant.player(PLAYER_SPEAKER, player.toString()));
         Pending outer = pending;
-        pending = new Pending(player, handle, npc, spec.priority());
+        pending = new Pending(player, handle, npc, spec.priority(), spec.cast(), spec.overSequence());
         try {
             return manager.start(new StartRequest(player, spec.dialogue(), spec.node(), participants, spec.trigger()));
         } catch (RuntimeException e) {
@@ -407,7 +417,18 @@ final class ServerSessions implements SessionEnvironment, SessionListener, Trace
         if (handle != null) {
             link.startDistance(server.platform().distanceTo(player, handle));
         }
-        OpenConversation open = open(session, handle);
+        boolean overSequence = pending != null && pending.overSequence();
+        if (pending != null) {
+            for (SessionLink.Member member : pending.cast()) {
+                if (handle != null && handle.handle().equals(member.handle().handle()) || link.hasNpc(member.npc().id())) {
+                    continue;
+                }
+                link.join(member);
+                server.platform().setNpcTalking(member.handle(), player, true);
+                server.behaviors().talking(member.handle(), member.npc(), true);
+            }
+        }
+        OpenConversation open = open(session, handle, overSequence);
         link.pauses(open.pauseSingleplayer());
         server.outbound().send(player, open);
         server.npcViews().markDirty(player);
@@ -452,6 +473,7 @@ final class ServerSessions implements SessionEnvironment, SessionListener, Trace
             pendingDebug.remove(session.id());
             CloseReason reason = link.closeOverride() != null ? link.closeOverride() : closeReason(end.reason());
             server.sequences().service().cancelSession(session.id(), "Conversation ended");
+            server.sequences().service().dialogueEnded(link.player(), session.id());
             server.trades().sessionEnded(link.player(), session.id());
             server.outbound().send(link.player(), new CloseConversation(session.id(), reason));
             if (link.handle() != null) {
@@ -536,7 +558,7 @@ final class ServerSessions implements SessionEnvironment, SessionListener, Trace
         server.outbound().send(player, new DebugTrace(session, Texts.clip(text, NetLimits.MAX_DEBUG_TRACE_CHARS)));
     }
 
-    private OpenConversation open(ConversationSession session, NpcHandle handle) {
+    private OpenConversation open(ConversationSession session, NpcHandle handle, boolean overSequence) {
         Set<TbId> speakers = new LinkedHashSet<>();
         for (Participant participant : session.participants().all()) {
             if (participant.kind() != Participant.Kind.PLAYER) {
@@ -551,8 +573,8 @@ final class ServerSessions implements SessionEnvironment, SessionListener, Trace
         }
         TbId theme = dialogue.map(DialogueDefinition::theme).orElse(null);
         Integer entity = handle != null && handle.kind() == NpcHandle.Kind.ENTITY && handle.networkId() >= 0 ? handle.networkId() : null;
-        boolean pause = server.config().server().pauseSingleplayer() && server.platform().isSingleplayerHost(session.playerId());
-        TbId camera = dialogue.map(DialogueDefinition::camera).orElse(DEFAULT_CAMERA);
+        boolean pause = !overSequence && server.config().server().pauseSingleplayer() && server.platform().isSingleplayerHost(session.playerId());
+        TbId camera = dialogue.map(DialogueDefinition::camera).orElse(overSequence ? NO_CAMERA : DEFAULT_CAMERA);
         return new OpenConversation(session.id(), entity, speakerIds, theme, camera, null, pause);
     }
 

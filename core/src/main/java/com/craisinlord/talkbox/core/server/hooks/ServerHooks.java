@@ -83,6 +83,8 @@ public interface ServerHooks {
 
     default void onNpcHurt(UUID player, NpcHandle npc) {}
 
+    default void onNpcEscaped(NpcHandle npc, UUID playerOrNull) {}
+
     default NpcDamageRule damageRule(TbId npc) {
         return NpcDamageRule.NONE;
     }
@@ -208,6 +210,14 @@ public interface ServerHooks {
     }
 
     default CommandFeedback regions(CommandActor actor, UUID playerOrNull) {
+        return CommandFeedback.error(LoggingServerHooks.NOT_INSTALLED);
+    }
+
+    default List<String> battleSuggestions() {
+        return List.of();
+    }
+
+    default CommandFeedback battle(CommandActor actor, String action, UUID playerOrNull, TbId battleOrNull) {
         return CommandFeedback.error(LoggingServerHooks.NOT_INSTALLED);
     }
 

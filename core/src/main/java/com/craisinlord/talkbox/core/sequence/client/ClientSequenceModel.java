@@ -25,6 +25,7 @@ import java.util.function.Supplier;
 public final class ClientSequenceModel {
     public static final int SKIP_HOLD_MS = 1000;
     public static final int LETTERBOX_IN_MS = 500;
+    public static final int LETTERBOX_OUT_MS = 700;
     public static final int MAX_CUES = 4096;
 
     private final CinematicView view;
@@ -90,7 +91,7 @@ public final class ClientSequenceModel {
                 return false;
             }
             insert(cues, cue);
-            if (cue.body() instanceof Cue.CameraKey || cue.body() instanceof Cue.CameraRelease) {
+            if (cue.body() instanceof Cue.CameraKey || cue.body() instanceof Cue.CameraOrbit || cue.body() instanceof Cue.CameraRelease) {
                 insert(camera, cue);
             }
         }
@@ -190,10 +191,30 @@ public final class ClientSequenceModel {
                 title = new CinematicFrame.TitleCard(card.title(), card.subtitle(), titleAlpha(card, t - cue.atMs()));
             }
         }
+        long release = finalRelease();
+        if (release >= 0 && t >= release && !letterboxCueFrom(release)) {
+            letterbox.retarget(release, null, 0, LETTERBOX_OUT_MS, Easing.EASE_IN_OUT);
+        }
         CameraPose pose = camera(t, p);
         return new CinematicFrame(true, t, pose, fadeColor, clampUnit(fade.valueAt(t)), flashColor, clampUnit(flashAlpha),
                 (float) Math.max(0, letterbox.valueAt(t)), shakeYaw, shakePitch, title, line(t), start.hideHud(), start.lockPlayer(),
                 start.skippable(), skipProgress(now));
+    }
+
+    private long finalRelease() {
+        if (camera.isEmpty() || !(camera.get(camera.size() - 1).body() instanceof Cue.CameraRelease)) {
+            return -1;
+        }
+        return camera.get(camera.size() - 1).atMs();
+    }
+
+    private boolean letterboxCueFrom(long time) {
+        for (Cue cue : cues) {
+            if (cue.atMs() >= time && cue.body() instanceof Cue.Letterbox) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private CameraPose camera(long t, ClientPreferences p) {

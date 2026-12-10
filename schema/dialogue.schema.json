@@ -57,6 +57,7 @@
         "when": { "description": "Condition for this entry. Leave it out to make this the fallback.", "$ref": "common.schema.json#/$defs/condition" },
         "priority": { "type": "integer", "default": 0 },
         "weight": { "type": "integer", "minimum": 0, "default": 1 },
+        "marker": { "description": "Overhead marker while this entry's condition passes: quest (!) or turn_in (?).", "enum": ["quest", "turn_in", "none"], "default": "none" },
         "goto": { "$ref": "common.schema.json#/$defs/target" }
       },
       "required": ["goto"],
@@ -204,12 +205,38 @@
             "properties": {
               "prompt": { "$ref": "common.schema.json#/$defs/text" },
               "item": { "$ref": "common.schema.json#/$defs/itemMatcher" },
-              "count": { "type": "integer", "minimum": 1, "default": 1 },
+              "count": { "description": "How many. Only with item.", "type": "integer", "minimum": 1, "default": 1 },
+              "items": {
+                "description": "Several items asked for at once. The player must hold every entry.",
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 32,
+                "items": {
+                  "anyOf": [
+                    { "description": "Item id, or #tag for an item tag.", "type": "string", "pattern": "^#?([a-z0-9_.-]+:)?[a-z0-9_./-]+$" },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "item": { "$ref": "common.schema.json#/$defs/itemMatcher" },
+                        "tag": { "$ref": "common.schema.json#/$defs/itemId" },
+                        "components": { "type": ["object", "string"] },
+                        "count": { "type": "integer", "minimum": 1, "default": 1 }
+                      },
+                      "oneOf": [{ "required": ["item"] }, { "required": ["tag"] }],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
               "consume": { "type": "boolean", "default": true },
               "on_success": { "$ref": "common.schema.json#/$defs/target" },
               "on_cancel": { "$ref": "common.schema.json#/$defs/target" }
             },
-            "required": ["item", "on_success"]
+            "required": ["on_success"],
+            "oneOf": [
+              { "required": ["item"], "not": { "required": ["items"] } },
+              { "required": ["items"], "not": { "anyOf": [{ "required": ["item"] }, { "required": ["count"] }] } }
+            ]
           }
         },
         {

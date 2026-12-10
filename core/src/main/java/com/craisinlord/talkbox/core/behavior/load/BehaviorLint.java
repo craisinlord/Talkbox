@@ -139,13 +139,21 @@ public final class BehaviorLint {
         }
     }
 
-    private static String poselessBody(NpcDefinition npc) {
-        TbId disguise = npc.appearance().entityType();
-        if (disguise != null && npc.appearance().model() == null && !TALKBOX_NPC.equals(disguise)) {
-            return "disguised as " + disguise;
+    public static String poselessBody(NpcDefinition npc) {
+        String disguised = disguisedAs(npc);
+        if (disguised != null) {
+            return disguised;
         }
         if (npc.autoBind() != null && !TALKBOX_NPC.equals(npc.autoBind().entityType())) {
             return "auto-bound to " + npc.autoBind().entityType();
+        }
+        return null;
+    }
+
+    public static String disguisedAs(NpcDefinition npc) {
+        TbId disguise = npc.appearance().entityType();
+        if (disguise != null && npc.appearance().model() == null && !TALKBOX_NPC.equals(disguise)) {
+            return "disguised as " + disguise;
         }
         return null;
     }

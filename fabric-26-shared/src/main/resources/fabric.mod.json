@@ -44,6 +44,15 @@
     "modmenu": "*",
     "controlify": "*",
     "wthit": "*",
-    "geckolib": "*"
+    "geckolib": "*",
+    "bettercombat": "*",
+    "combat_roll": "*",
+    "waystones": "*",
+    "carryon": "*",
+    "player_animation_library": "*",
+    "embersatlas": "*",
+    "embersclaims": "*",
+    "patchouli": "*",
+    "guardvillagers": "*"
   }
 }

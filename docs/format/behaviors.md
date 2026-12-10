@@ -68,7 +68,8 @@ Everywhere a place is expected you can write:
 
 - a place name from `places`, or `"home"`;
 - `[x, y, z]` or `{ "pos": [x, y, z], "dimension": "minecraft:the_nether" }`;
-- `{ "relative_to": "home" | <place>, "offset": [x, y, z] }`.
+- `{ "relative_to": "home" | <place>, "offset": [x, y, z] }`;
+- `{ "ship": <name>, "pos": [x, y, z] }`, a spot on a Create Aeronautics ship that moves with the ship. See [Ships](abilities.md#ships).
 
 Dialogue actions also accept `"here"` (where the NPC stands now), `"player"`, and `relative_to` `"player"` or `"npc"`. Relative places are handy in packs that do not know the world's coordinates: Pip's places are offsets from wherever Pip was first seen.
 
@@ -108,6 +109,7 @@ Every action takes an optional `"npc"` (an NPC id). Without it, the action moves
 ```json
 { "type": "talkbox:walk_to", "to": "counter", "speed": 1.0, "wait": false, "timeout": 30, "then": "stay" }
 { "type": "talkbox:follow", "distance": 3, "speed": 1.1, "teleport_distance": 24, "duration": 0 }
+{ "type": "talkbox:ally", "distance": 4, "speed": 1.1, "teleport_distance": 32, "duration": 0, "cross_dimensions": false }
 { "type": "talkbox:lead", "to": "mill_door", "via": ["bridge"], "speed": 0.9,
   "wait_distance": 8, "resume_distance": 4, "arrive_distance": 3, "give_up": 300,
   "on_arrive": { "start": "@dialogue:example:pip/at_mill", "actions": [ { "type": "talkbox:set_flag", "flag": "player.escorted_pip" } ] },
@@ -122,6 +124,7 @@ Every action takes an optional `"npc"` (an NPC id). Without it, the action moves
 |---|---|
 | `talkbox:walk_to` | Walks to `to`. With `"wait": true` the conversation pauses until the NPC arrives (in single player the world runs meanwhile) (or `timeout` passes; 0 waits forever), and the conversation is not closed for distance while it walks. Without `wait`, the conversation goes on and the NPC walks while the player talks. It is the only directive that runs while a conversation is open. |
 | `talkbox:follow` | Follows the player at `distance`. It teleports behind the player when farther than `teleport_distance`, pauses while the player is in another dimension, and stops after `duration` (0 = until stopped) or after the player has been offline for 60 seconds. |
+| `talkbox:ally` | Follows the player like `follow` and fights beside them with the NPC's `combat` block. With `cross_dimensions` it follows through portals and returns to its home dimension when it ends. See [Allies and battles](battles.md). |
 | `talkbox:lead` | Walks through `via` to `to`. If the player falls behind by more than `wait_distance` it stops, turns and waits until the player is within `resume_distance`. It arrives when it is within `arrive_distance` of the destination and the player is within `wait_distance`. Then `on_arrive` runs: its `actions` run for the player, and its `start` (`@dialogue:` or `@sequence:`) is queued and starts as soon as the player is free. After `give_up` seconds (0 = never) it stops and runs `on_give_up`. |
 | `talkbox:stop_moving` | Ends the current directive. `talkbox:stop_following` is the same action. |
 | `talkbox:go_home` | Walks home and stays there until the next schedule block. |
@@ -147,7 +150,7 @@ Directives post custom bark events to the NPC, so a bark set can react with `{ "
 | `talkbox:lead_waiting` | A lead stops to wait for the player (once per wait). "Keep up!" |
 | `talkbox:lead_arrived` | A lead arrives. |
 | `talkbox:npc_arrived` | A `walk_to` arrives. |
-| `talkbox:follow_lost` | The followed player went to another dimension or offline. |
+| `talkbox:follow_lost` | The followed player (of a `follow` or `ally`) went to another dimension or offline. |
 
 ## Conditions and expressions
 
@@ -156,9 +159,10 @@ Directives post custom bark events to the NPC, so a bark set can react with `{ "
 { "type": "talkbox:npc_activity", "activity": "sleep", "npc": "example:pip" }
 { "type": "talkbox:npc_alive", "npc": "example:pip" }
 { "type": "talkbox:schedule", "block": "work" }
+{ "type": "talkbox:voyage", "state": "docked" }
 ```
 
-Activities are `walk`, `follow`, `lead`, `stand`, `wander`, `patrol`, `sit`, `sleep` and `home` (walking home). `follow` and `lead` only pass for the player being followed or led. Expressions get `npc_activity()` and `schedule_block()` (empty when no block is active), for example `"npc_activity() == 'sleep'"`.
+Activities are `walk`, `follow`, `ally`, `lead`, `stand`, `wander`, `patrol`, `sit`, `sleep` and `home` (walking home). `follow`, `ally` and `lead` only pass for the player being followed or led. Expressions get `npc_activity()` and `schedule_block()` (empty when no block is active), for example `"npc_activity() == 'sleep'"`.
 
 ## Commands
 

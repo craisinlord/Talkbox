@@ -109,6 +109,7 @@ public final class TalkboxServer {
     private final EditorBridge editor;
     private final EditorPage editorPage;
     private final RespawnService respawns;
+    private final BattleBridge battles;
     private final List<ServerService> services;
     private final GlobalState detachedGlobal = new GlobalState();
     private PackConfig config;
@@ -158,8 +159,9 @@ public final class TalkboxServer {
         this.editor = new EditorBridge(this, editorService);
         this.editorPage = new EditorPage(this, editorService);
         this.respawns = new RespawnService(this);
+        this.battles = new BattleBridge(this);
         this.services = List.of(sequences, sessions, trades, barks, behaviors, respawns, triggers, relationships, startQueue, criteria, itemNotices,
-                wands, editorService, editor, editorPage, players, presenter, npcViews, orphans);
+                wands, editorService, editor, editorPage, players, presenter, npcViews, orphans, battles);
     }
 
     public void start() {
@@ -223,6 +225,10 @@ public final class TalkboxServer {
         }
     }
 
+    public BattleBridge battles() {
+        return battles;
+    }
+
     public boolean isStarted() {
         return started;
     }
@@ -247,6 +253,7 @@ public final class TalkboxServer {
         guarded("conversation tick", sessions.manager()::tick);
         guarded("sequence tick", () -> reactions.looseTurn(() -> sequences.service().tick()));
         guarded("behavior tick", () -> reactions.looseTurn(behaviors::tick));
+        guarded("battle tick", () -> reactions.looseTurn(battles::tick));
         guarded("trigger tick", triggers::tick);
         guarded("start queue tick", startQueue::tick);
         if (ticks % RespawnService.CHECK_TICKS == 0) {
@@ -376,6 +383,12 @@ public final class TalkboxServer {
         if (state == null || !players.isReady(player) || handle == null) {
             return false;
         }
+        if (battles.blocksInteraction(handle)) {
+            return false;
+        }
+        if (battles.revive(player, handle)) {
+            return true;
+        }
         Optional<NpcDefinition> found = content.content().npc(handle.npc());
         if (found.isEmpty()) {
             return orphans.interact(player, handle);
@@ -397,6 +410,12 @@ public final class TalkboxServer {
         return true;
     }
 
+    public void onNpcEscaped(NpcHandle handle, UUID player) {
+        if (started && handle != null && handle.kind() == NpcHandle.Kind.ENTITY) {
+            guarded("npc escape", () -> battles.escaped(handle, player));
+        }
+    }
+
     public void onNearbyNpcs(UUID player, Collection<NpcHandle> handles) {
         OnlinePlayer state = players.get(player).orElse(null);
         if (state == null) {
@@ -406,7 +425,7 @@ public final class TalkboxServer {
         List<NpcHandle> added = state.rememberNearby(list);
         list.forEach(presenter::track);
         npcViews.nearby(player, list);
-        behaviors.seen(list);
+        behaviors.seen(battles.seen(list));
         proximity.update(state, list);
         if (!state.markersDirty()) {
             markers.update(state, added);
@@ -536,6 +555,15 @@ public final class TalkboxServer {
         }
         List<UUID> started = new ArrayList<>(1);
         reactions.looseTurn(() -> sequences.standalone(player, sequence).ifPresent(started::add));
+        return started.stream().findFirst();
+    }
+
+    public Optional<UUID> startSequenceFrom(UUID player, TbId sequence, String track, int step) {
+        if (!started || player == null || sequence == null || track == null || step < 0) {
+            return Optional.empty();
+        }
+        List<UUID> started = new ArrayList<>(1);
+        reactions.looseTurn(() -> sequences.standaloneFrom(player, sequence, track, step).ifPresent(started::add));
         return started.stream().findFirst();
     }
 
@@ -1010,7 +1038,7 @@ public final class TalkboxServer {
         TbId npc = handle == null ? null : handle.npc();
         return new PlayerContext(world.id(), "", npc, observed(world, npc, variables(world, npc, new HashMap<>())), world.memory(), world,
                 platform.worldView(null, handle), null, random, platform::gameTime, NpcDirector.NONE,
-                id -> behaviors.status(handle, null, id), null, null, null, null, id -> isNpcAlive(id == null ? npc : id));
+                id -> behaviors.status(handle, null, id), null, null, null, null, id -> isNpcAlive(id == null ? npc : id), null);
     }
 
     String choiceRef(String written) {
@@ -1041,7 +1069,7 @@ public final class TalkboxServer {
                 real ? platform.worldView(id, handle) : null, real ? platform.worldEffects(id, handle) : null, random, platform::gameTime,
                 real ? behaviors.director(handle, id) : NpcDirector.NONE, statusId -> behaviors.status(handle, real ? id : null, statusId),
                 shared, shared, real ? resumes.access(id) : null, real ? (items, toast) -> itemNotices.received(id, items, toast) : null,
-                aliveId -> isNpcAlive(aliveId == null ? npc : aliveId));
+                aliveId -> isNpcAlive(aliveId == null ? npc : aliveId), real ? battles.access(id) : null);
     }
 
     ActionContext questContext(OnlinePlayer player) {
@@ -1097,6 +1125,10 @@ public final class TalkboxServer {
 
     StartQueue startQueue() {
         return startQueue;
+    }
+
+    public int moveHomesAboard(Collection<NpcHandle> npcs) {
+        return started && npcs != null ? behaviors.service().moveHomesAboard(npcs) : 0;
     }
 
     BehaviorBridge behaviors() {

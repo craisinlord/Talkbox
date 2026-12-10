@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "LivingEntityHurtMixin",
+    "MobTargetMixin",
     "PlayerAdvancementsMixin",
     "PlayerDropMixin",
     "PlayerListMixin",

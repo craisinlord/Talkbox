@@ -1,0 +1,5 @@
+{
+  "$schema": "../../../../../../schema/sequence.schema.json",
+  "format": 1,
+  "tracks": { "main": [ { "type": "wait", "seconds": 1 } ] }
+}

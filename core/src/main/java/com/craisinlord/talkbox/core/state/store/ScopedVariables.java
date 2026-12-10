@@ -4,6 +4,7 @@ import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.api.Value;
 import com.craisinlord.talkbox.core.state.VariableRef;
 import com.craisinlord.talkbox.core.state.Variables;
+import com.craisinlord.talkbox.core.team.Teams;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -37,6 +38,18 @@ public final class ScopedVariables implements Variables {
         return Optional.ofNullable(npc);
     }
 
+    private Optional<String> team() {
+        return Teams.GLOBAL.teamOf(player.playerId());
+    }
+
+    private VariableStore teamStore() {
+        return team().isPresent() ? global.variables() : player.variables();
+    }
+
+    private String teamKey(String name) {
+        return team().map(id -> Teams.key(id, name)).orElseGet(() -> Teams.soloKey(name));
+    }
+
     @Override
     public Optional<Value> find(VariableRef ref) {
         String name = ref.name();
@@ -45,6 +58,8 @@ public final class ScopedVariables implements Variables {
                 return player.variables().find(name);
             case NPC:
                 return npc == null ? Optional.empty() : player.findNpc(npc).flatMap(memory -> memory.variables().find(name));
+            case TEAM:
+                return teamStore().find(teamKey(name));
             case GLOBAL:
                 return global.variables().find(name);
             case SESSION:
@@ -66,6 +81,9 @@ public final class ScopedVariables implements Variables {
                 if (npc != null) {
                     player.npc(npc).variables().set(name, value);
                 }
+                break;
+            case TEAM:
+                teamStore().set(teamKey(name), value);
                 break;
             case GLOBAL:
                 global.variables().set(name, value);
@@ -89,6 +107,9 @@ public final class ScopedVariables implements Variables {
                 if (npc != null) {
                     player.findNpc(npc).ifPresent(memory -> memory.variables().remove(name));
                 }
+                break;
+            case TEAM:
+                teamStore().remove(teamKey(name));
                 break;
             case GLOBAL:
                 global.variables().remove(name);

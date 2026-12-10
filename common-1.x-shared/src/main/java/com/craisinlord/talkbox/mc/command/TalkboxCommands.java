@@ -12,6 +12,8 @@ import com.craisinlord.talkbox.core.server.hooks.ServerHooks;
 import com.craisinlord.talkbox.mc.McIds;
 import com.craisinlord.talkbox.mc.TalkboxPermissions;
 import com.craisinlord.talkbox.mc.TalkboxRuntime;
+import com.craisinlord.talkbox.mc.ability.AbilityHooks;
+import com.craisinlord.talkbox.mc.ability.AbilityStage;
 import com.craisinlord.talkbox.mc.command.PlayerTargets.Target;
 import com.craisinlord.talkbox.mc.content.TalkboxContentReloader;
 import com.craisinlord.talkbox.mc.interact.Feedback;
@@ -25,6 +27,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import net.minecraft.commands.CommandBuildContext;
@@ -33,6 +36,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
@@ -50,6 +54,7 @@ public final class TalkboxCommands {
     static final String ARG_QUEST = "quest";
     static final String ARG_MARKUP = "markup";
     static final String ARG_ACTION = "action";
+    static final String ARG_PIECE = "piece";
     static final String CONFIRM = CommandTargets.CONFIRM;
     static final String NO_FEEDBACK = "The Talkbox server runtime returned no feedback; see the server log";
 
@@ -82,6 +87,17 @@ public final class TalkboxCommands {
                 .executes(TalkboxCommands::plainWand)
                 .then(Commands.argument(ARG_NPC, ResourceLocationArgument.id()).suggests(ids(ContentCategories.NPC))
                         .executes(TalkboxCommands::wand)));
+        add(root, TalkboxPermission.COMMAND_WAND, Commands.literal("ship")
+                .executes(TalkboxCommands::ship)
+                .then(Commands.literal("name").then(Commands.argument(ARG_NODE, StringArgumentType.string())
+                        .executes(ctx -> nameShip(ctx, StringArgumentType.getString(ctx, ARG_NODE)))))
+                .then(Commands.literal("assemble").then(Commands.argument(ARG_NODE, StringArgumentType.string())
+                        .executes(ctx -> assembleShip(ctx, StringArgumentType.getString(ctx, ARG_NODE), null))
+                        .then(Commands.argument(ARG_PIECE, StringArgumentType.greedyString())
+                                .executes(ctx -> assembleShip(ctx, StringArgumentType.getString(ctx, ARG_NODE),
+                                        StringArgumentType.getString(ctx, ARG_PIECE))))))
+                .then(Commands.literal("moor").executes(ctx -> moorShip(ctx, true)))
+                .then(Commands.literal("unmoor").executes(ctx -> moorShip(ctx, false))));
         add(root, TalkboxPermission.COMMAND_MEMORY, Commands.literal("memory")
                 .then(PlayerTargets.argument()
                         .executes(ctx -> memory(ctx, false, false, false))
@@ -124,6 +140,7 @@ public final class TalkboxCommands {
         add(root, TalkboxPermission.COMMAND_RESPAWN, StoryCommands.respawn());
         add(root, TalkboxPermission.COMMAND_TRIGGERS, StoryCommands.triggers());
         add(root, TalkboxPermission.COMMAND_REGIONS, StoryCommands.regions());
+        add(root, TalkboxPermission.COMMAND_BATTLE, BattleCommands.battle());
         add(root, TalkboxPermission.COMMAND_RELATIONSHIP, RelationshipCommands.relationship());
         add(root, TalkboxPermission.COMMAND_REPUTATION, RelationshipCommands.reputation());
         add(root, TalkboxPermission.COMMAND_DEV, AuthoringCommands.dev());
@@ -198,6 +215,35 @@ public final class TalkboxCommands {
     private static int unbind(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         Entity entity = EntityArgument.getEntity(ctx, ARG_ENTITY);
         return Feedback.send(ctx.getSource(), WandActions.unbind(Talkbox.runtime(), entity));
+    }
+
+    private static int ship(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        Optional<AbilityHooks.Ships> ships = AbilityHooks.ships();
+        if (ships.isEmpty()) {
+            return Feedback.send(source, new CommandFeedback(false, List.of("Ships need Create Aeronautics.")));
+        }
+        List<String> lines = ships.get().describe(source.getLevel(), source.getPosition());
+        return Feedback.send(source, new CommandFeedback(!lines.isEmpty(), lines.isEmpty() ? List.of("You are not on a ship.") : lines));
+    }
+
+    private static int nameShip(CommandContext<CommandSourceStack> ctx, String name) {
+        CommandSourceStack source = ctx.getSource();
+        boolean named = AbilityHooks.ships().map(ships -> ships.rename(source.getLevel(), source.getPosition(), name)).orElse(false);
+        return Feedback.send(source, new CommandFeedback(named, List.of(named ? "This ship is now called " + name + "." : "You are not on a ship.")));
+    }
+
+    private static int moorShip(CommandContext<CommandSourceStack> ctx, boolean moored) {
+        CommandSourceStack source = ctx.getSource();
+        boolean done = AbilityHooks.ships().map(ships -> ships.moor(source.getLevel(), source.getPosition(), moored)).orElse(false);
+        return Feedback.send(source, new CommandFeedback(done, List.of(!done ? "You are not on a ship."
+                : moored ? "This ship is moored and holds still here." : "This ship is no longer moored.")));
+    }
+
+    private static int assembleShip(CommandContext<CommandSourceStack> ctx, String name, String piece) {
+        CommandSourceStack source = ctx.getSource();
+        AbilityHooks.Assembly result = AbilityStage.assembleShip(source.getLevel(), BlockPos.containing(source.getPosition()), piece, name);
+        return Feedback.send(source, new CommandFeedback(result.done(), List.of(result.message())));
     }
 
     private static int plainWand(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {

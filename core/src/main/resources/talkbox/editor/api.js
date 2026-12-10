@@ -68,6 +68,33 @@ export const api = {
   save: (changes, force) => call('POST', 'save', {changes, force: !!force}),
   pack: name => call('POST', 'pack', {name}),
   play: (dialogue, node) => call('POST', 'play', {dialogue, node}),
+  sequence: (sequence, track, step = 0) => call('POST', 'sequence', {sequence, track, step}),
   summon: npc => call('POST', 'summon', {npc}),
-  talk: npc => call('POST', 'talk', {npc})
+  talk: npc => call('POST', 'talk', {npc}),
+  animate: (kind, name) => call('POST', 'animate', {kind, name}),
+  here: () => call('GET', 'here'),
+  stats: () => call('GET', 'stats'),
+  lang: () => call('GET', 'lang'),
+  media: () => call('GET', 'media'),
+  mediaChange: body => call('POST', 'media', body),
+  expression: text => call('POST', 'expression', {text}),
+  asset: async (pack, path) => {
+    let response;
+    try {
+      response = await fetch('/api/asset?pack=' + encodeURIComponent(pack) + '&path=' + encodeURIComponent(path), {
+        headers: {'X-Talkbox-Token': token}, cache: 'no-store', credentials: 'omit', redirect: 'error'
+      });
+    } catch (e) {
+      throw new ApiError('gone', 'The editor server is not answering.');
+    }
+    if (!response.ok) throw new ApiError(response.status === 401 ? 'denied' : 'error', response.status === 404 ? 'The file was not found.' : 'The file could not be loaded.', response.status);
+    const blob = await response.blob();
+    return await new Promise((ok, fail) => {
+      const reader = new FileReader();
+      reader.onload = () => ok(String(reader.result));
+      reader.onerror = () => fail(new ApiError('error', 'The file could not be read.'));
+      reader.readAsDataURL(blob);
+    });
+  },
+  doc: name => call('GET', 'doc/' + encodeURIComponent(name))
 };

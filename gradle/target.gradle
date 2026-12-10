@@ -26,4 +26,13 @@ sourceSets.main {
 tasks.named('processResources') {
     from new File(repository, 'packaging/resources')
     from new File(repository, 'core/src/main/resources')
+    from(new File(repository, 'docs/format')) {
+        include '*.md'
+        into 'talkbox/editor/docs'
+    }
+    from(new File(repository, 'schema')) {
+        include '*.schema.json'
+        into 'talkbox/editor'
+        filter { line -> line.replace('https://json-schema.org/draft/2020-12/schema', 'draft-2020-12') }
+    }
 }

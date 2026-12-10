@@ -15,7 +15,8 @@ public final class ContentCategories {
     public static final String TRIGGER = "trigger";
     public static final String RELATIONSHIP = "relationship";
     public static final String FACTION = "faction";
-    public static final List<String> ALL = List.of(NPC, DIALOGUE, TEMPLATE, QUEST, TRADE, SEQUENCE, BARK, TRIGGER, RELATIONSHIP, FACTION);
+    public static final String BATTLE = "battle";
+    public static final List<String> ALL = List.of(NPC, DIALOGUE, TEMPLATE, QUEST, TRADE, SEQUENCE, BARK, TRIGGER, RELATIONSHIP, FACTION, BATTLE);
     public static final Set<String> BUILT_IN = Set.of(NPC, DIALOGUE, TEMPLATE);
 
     private ContentCategories() {}

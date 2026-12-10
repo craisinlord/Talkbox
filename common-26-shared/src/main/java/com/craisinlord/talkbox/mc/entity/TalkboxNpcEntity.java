@@ -1,10 +1,14 @@
 package com.craisinlord.talkbox.mc.entity;
 
 import com.craisinlord.talkbox.mc.server.EntityActions;
+import com.craisinlord.talkbox.mc.ability.NpcPet;
+import com.craisinlord.talkbox.mc.ability.NpcRiding;
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.facing.FacingMode;
 import com.craisinlord.talkbox.core.npc.NpcLook;
 import com.craisinlord.talkbox.mc.text.McText;
+import com.craisinlord.talkbox.mc.combat.CombatTags;
+import com.craisinlord.talkbox.mc.combat.NpcCombat;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
@@ -19,6 +23,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -54,6 +59,7 @@ public class TalkboxNpcEntity extends PathfinderMob {
     private static final int GOAL_LOOK_AROUND = 2;
     private static final int GOAL_WANDER = 3;
     public static final String POSE_SLEEP = "sleep";
+    public static final String POSE_KNEEL = "kneel";
     private static final float SLEEP_PICK_RADIUS = 0.6f;
     private static final int SCRIPTED_LOOK_TICKS = 600;
 
@@ -68,13 +74,18 @@ public class TalkboxNpcEntity extends PathfinderMob {
     private static final EntityDataAccessor<String> DATA_TITLE = define();
     private static final EntityDataAccessor<Boolean> DATA_TALKING = SynchedEntityData.defineId(TalkboxNpcEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<String> DATA_BEHAVIOR_POSE = define();
+    private static final EntityDataAccessor<String> DATA_ANIMATION = define();
 
     private final Set<UUID> talkingWith = new LinkedHashSet<>();
+    private final NpcCombat combat = new NpcCombat(this);
+    private final NpcRiding riding = new NpcRiding(this);
+    private final NpcPet companion = new NpcPet(this);
     private NpcLook clientLook;
     private String clientDisguise;
     private boolean scriptedMove;
     private Vec3 scriptedLook;
     private int scriptedLookUntil;
+    private int animationSerial;
     private int wanderRadius;
     private double wanderSpeed = 0.6;
     private boolean persistent = true;
@@ -108,6 +119,7 @@ public class TalkboxNpcEntity extends PathfinderMob {
         builder.define(DATA_TITLE, "");
         builder.define(DATA_TALKING, false);
         builder.define(DATA_BEHAVIOR_POSE, "");
+        builder.define(DATA_ANIMATION, "");
     }
 
     @Override
@@ -141,6 +153,9 @@ public class TalkboxNpcEntity extends PathfinderMob {
     @Override
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
+        riding.tick();
+        companion.tick();
+        combat.tick();
         if (scriptedLook != null && tickCount > scriptedLookUntil) {
             scriptedLook = null;
         }
@@ -208,6 +223,67 @@ public class TalkboxNpcEntity extends PathfinderMob {
         String pose = lookPose == null || !behaviorPose().isEmpty() ? effectivePose() : lookPose;
         FacingMode mode = FacingMode.forPose(pose);
         return mode == FacingMode.FULL && scriptedMove ? FacingMode.HEAD : mode;
+    }
+
+    public NpcCombat combat() {
+        return combat;
+    }
+
+    public void playAnimation(String animation) {
+        if (animation == null || animation.isBlank() || level().isClientSide()) {
+            return;
+        }
+        animationSerial = (animationSerial + 1) & 0xFFFF;
+        entityData.set(DATA_ANIMATION, animationSerial + "|" + animation.strip());
+    }
+
+    public String animation() {
+        return entityData.get(DATA_ANIMATION);
+    }
+
+    public NpcRiding riding() {
+        return riding;
+    }
+
+    public NpcPet companion() {
+        return companion;
+    }
+
+    @Override
+    public void rideTick() {
+        super.rideTick();
+        riding.afterRide();
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (combat.blocksDamage(source)) {
+            return false;
+        }
+        return super.hurtServer(level, source, amount);
+    }
+
+    @Override
+    protected void actuallyHurt(ServerLevel level, DamageSource source, float amount) {
+        super.actuallyHurt(level, source, amount);
+        combat.afterHurt(source);
+    }
+
+    @Override
+    public boolean shouldBeSaved() {
+        return !entityTags().contains(CombatTags.STAND_IN) && !entityTags().contains(CombatTags.ACTOR) && super.shouldBeSaved();
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (reason.shouldDestroy()) {
+            combat.disengage();
+        }
+        if (!level().isClientSide() && (reason.shouldDestroy() || !shouldBeSaved())) {
+            riding.remove();
+            companion.remove();
+        }
+        super.remove(reason);
     }
 
     public void setScriptedMove(boolean scripted) {

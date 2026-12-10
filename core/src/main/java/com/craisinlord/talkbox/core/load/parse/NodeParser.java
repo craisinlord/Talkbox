@@ -9,9 +9,12 @@ import com.craisinlord.talkbox.core.api.json.Suggestions;
 import com.craisinlord.talkbox.core.api.node.NodeTypeParser;
 import com.craisinlord.talkbox.core.content.Node;
 import com.craisinlord.talkbox.core.content.Target;
+import com.craisinlord.talkbox.core.net.NetLimits;
 import com.craisinlord.talkbox.core.relationship.GiftCategory;
 import com.craisinlord.talkbox.core.state.VariableRef;
 import com.craisinlord.talkbox.core.state.VariableScope;
+import com.craisinlord.talkbox.core.world.ItemMatcher;
+import com.craisinlord.talkbox.core.world.ItemTake;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -188,21 +191,68 @@ final class NodeParser {
     }
 
     private Node handInNode(String id, JsonElement json, ParseContext ctx) throws ContentException {
-        ContentFields fields = ContentFields.of(json, ctx, "type", "prompt", "item", "count", "consume", "on_success", "on_cancel");
-        int count = fields.optInt("count", 1);
-        if (count < 1) {
-            throw fields.at("count").fail("Count must be at least 1");
+        ContentFields fields = ContentFields.of(json, ctx, "type", "prompt", "item", "items", "count", "consume", "on_success", "on_cancel");
+        boolean single = fields.has("item");
+        if (single == fields.has("items")) {
+            throw ctx.fail("Give exactly one of \"item\" or \"items\"");
         }
+        if (!single && fields.has("count")) {
+            throw fields.at("count").fail("\"count\" belongs on each entry of \"items\"");
+        }
+        List<ItemTake> items = single ? List.of(singleHandIn(fields)) : handInItems(fields.require("items"), fields.at("items"));
         Node.HandIn node = new Node.HandIn(
                 id,
                 fields.optText("prompt"),
-                ItemParsing.matcher(fields.require("item"), fields.at("item")),
-                count,
+                items,
                 fields.optBool("consume", true),
                 fields.requireTarget("on_success"),
                 fields.optTarget("on_cancel"));
         fields.finish();
         return node;
+    }
+
+    private static ItemTake singleHandIn(ContentFields fields) throws ContentException {
+        int count = fields.optInt("count", 1);
+        if (count < 1) {
+            throw fields.at("count").fail("Count must be at least 1");
+        }
+        return new ItemTake(ItemParsing.matcher(fields.require("item"), fields.at("item")), count);
+    }
+
+    private static List<ItemTake> handInItems(JsonElement json, ParseContext ctx) throws ContentException {
+        if (!json.isJsonArray() || json.getAsJsonArray().isEmpty()) {
+            throw ctx.fail("\"items\" must be a non-empty list of {\"item\": ..., \"count\": ...}");
+        }
+        JsonArray array = json.getAsJsonArray();
+        if (array.size() > NetLimits.MAX_HAND_IN_ITEMS) {
+            throw ctx.fail("A hand_in can ask for at most " + NetLimits.MAX_HAND_IN_ITEMS + " items");
+        }
+        List<ItemTake> items = new ArrayList<>(array.size());
+        for (int i = 0; i < array.size(); i++) {
+            items.add(handInItem(array.get(i), ctx.at(i)));
+        }
+        return items;
+    }
+
+    private static ItemTake handInItem(JsonElement json, ParseContext ctx) throws ContentException {
+        if (json.isJsonPrimitive() && json.getAsJsonPrimitive().isString()) {
+            return new ItemTake(ItemParsing.matcher(json, ctx), 1);
+        }
+        ContentFields entry = ContentFields.of(json, ctx, "item", "tag", "components", "count");
+        int count = entry.optInt("count", 1);
+        if (count < 1) {
+            throw entry.at("count").fail("Count must be at least 1");
+        }
+        ItemMatcher matcher;
+        if (entry.has("tag") || entry.has("components")) {
+            JsonObject spec = entry.json().deepCopy();
+            spec.remove("count");
+            matcher = ItemParsing.matcher(spec, ctx);
+        } else {
+            matcher = ItemParsing.matcher(entry.require("item"), entry.at("item"));
+        }
+        entry.finish();
+        return new ItemTake(matcher, count);
     }
 
     private Node inputNode(String id, JsonElement json, ParseContext ctx) throws ContentException {

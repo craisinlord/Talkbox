@@ -7,8 +7,8 @@ java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version_1_21_1}"
     mappings loom.officialMojangMappings()
-    modImplementation "net.fabricmc:fabric-loader:${project.hasProperty('tbIntegrations') ? fabric_loader_version_1_21_1_integrations : fabric_loader_version_1_21_1}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.hasProperty('tbIntegrations') ? fabric_api_version_1_21_1_integrations : fabric_api_version_1_21_1}"
+    modImplementation "net.fabricmc:fabric-loader:${project.hasProperty('tbIntegrations') || project.hasProperty('tbAbilitySmoke') ? fabric_loader_version_1_21_1_integrations : fabric_loader_version_1_21_1}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.hasProperty('tbIntegrations') || project.hasProperty('tbAbilitySmoke') ? fabric_api_version_1_21_1_integrations : fabric_api_version_1_21_1}"
     modCompileOnly("me.lucko:fabric-permissions-api:${lucko_permissions_version_1_21_1}") { transitive = false }
     modCompileOnly "maven.modrinth:jade:${jade_version_1_21_1}+fabric"
     modCompileOnly("dev.ftb.mods:ftb-quests-fabric:${ftb_quests_version_1_21_1}") { transitive = false }
@@ -23,6 +23,140 @@ dependencies {
     modCompileOnly("mcp.mobius.waila:wthit-api:fabric-${wthit_version_1_21_1_fabric}") { transitive = false }
     compileOnly("info.journeymap:journeymap-api-common:${journeymap_api_1_21_1}") { transitive = false }
     modCompileOnly("software.bernie.geckolib:geckolib-fabric-1.21.1:${geckolib_version_1_21_1}") { transitive = false }
+}
+
+repositories {
+    maven {
+        url 'https://maven.twelveiterations.com/repository/maven-public/'
+        content { includeGroup 'net.blay09.mods' }
+    }
+    maven {
+        url 'https://maven.wispforest.io/releases'
+        content { includeGroup 'io.wispforest' }
+    }
+    maven {
+        url 'https://maven.kosmx.dev/'
+        content { includeGroup 'dev.kosmx.player-anim' }
+    }
+    maven {
+        url 'https://mvn.devos.one/snapshots/'
+        content { includeGroup 'io.github.fabricators_of_create.Porting-Lib' }
+    }
+}
+
+def abilityMods = [
+    'maven.modrinth:better-combat:JJQpBecL',
+    'net.blay09.mods:waystones-fabric:21.1.48+1.21.1',
+    'net.blay09.mods:balm-fabric:21.0.68+1.21.1',
+    'io.wispforest:accessories-fabric:1.1.0-beta.54+1.21.1',
+    'io.wispforest:owo-lib:0.12.15.4+1.21',
+    'io.wispforest:endec:0.1.5.1',
+    'dev.kosmx.player-anim:player-animation-lib-fabric:2.0.4+1.21.1',
+    'maven.modrinth:embers-atlas:ZC1mKD49',
+    'maven.modrinth:embers-teams-and-claims:8kRIWJB8',
+    'tschipp.carryon:carryon-fabric-1.21.1:2.2.6.13',
+    'vazkii.patchouli:Patchouli:1.21.1-93-FABRIC',
+    'maven.modrinth:inventorio:ZD9NX8Js',
+    'maven.modrinth:combat-roll:UkTSsgGt',
+    'maven.modrinth:sophisticated-backpacks-unoffical-fabric-port:nHhuPdda',
+    'maven.modrinth:sophisticated-core-unofficial-fabric-port:ZLVrtF0Q',
+    'io.github.fabricators_of_create.Porting-Lib:transfer:3.1.0-beta.47+1.21.1',
+    'io.github.fabricators_of_create.Porting-Lib:core:3.1.0-beta.47+1.21.1',
+    'maven.modrinth:iceandfire-ce:qpQcZ9JM',
+    'maven.modrinth:uranus:H6EWSmDu',
+    'maven.modrinth:jupiter:HzK8HDBb'
+]
+
+dependencies {
+    abilityMods.each { coordinate -> modCompileOnly(coordinate) { transitive = false } }
+}
+
+sourceSets {
+    linkage {
+        java {
+            srcDir '../neoforge-1.21.1/src/smoke/java'
+            include '**/LinkageCheck.java'
+        }
+    }
+}
+
+dependencies {
+    linkageImplementation 'org.ow2.asm:asm-tree:9.7'
+}
+
+def isAbilityJar = { File file ->
+    abilityMods.any { coordinate ->
+        def parts = coordinate.split(':')
+        file.name.startsWith(parts[1] + '-') && file.name.contains(parts[2])
+    }
+}
+
+if (project.hasProperty('tbAbilitySmoke')) {
+    def runtimeExtras = [
+        'maven.modrinth:cloth-config:HpMb5wGb',
+        'maven.modrinth:forge-config-api-port:N5qzq0XV',
+        'maven.modrinth:fabric-language-kotlin:N6D3uiZF',
+        'maven.modrinth:yarrp:rKCtRipc',
+        'teamreborn:energy:4.1.0'
+    ]
+    def originals = configurations.detachedConfiguration(*(abilityMods + runtimeExtras).collect { dependencies.create(it) { transitive = false } })
+    def nestedDir = layout.buildDirectory.dir('tb-nested-mods').get().asFile
+    def nested = [:]
+    originals.resolve().each { jar ->
+        def zip = new java.util.zip.ZipFile(jar)
+        try {
+            zip.entries().findAll { it.name.startsWith('META-INF/jars/') && it.name.endsWith('.jar') }.each { entry ->
+                def name = entry.name.substring('META-INF/jars/'.length())
+                if (name.contains('-dev.') || name.startsWith('architectury') || name.startsWith('owo-sentinel') || name.startsWith('mixinextras') || name.startsWith('fabric-') || name.startsWith('energy-')) return
+                def target = new File(nestedDir, name)
+                if (!target.exists()) {
+                    target.parentFile.mkdirs()
+                    target.bytes = zip.getInputStream(entry).bytes
+                }
+                nested[name] = target
+            }
+        } finally {
+            zip.close()
+        }
+    }
+    dependencies {
+        nested.values().each { jar -> modLocalRuntime files(jar) }
+        abilityMods.findAll { !it.contains('Porting-Lib') && !it.contains(':endec:') }.each { coordinate -> modLocalRuntime(coordinate) { transitive = false } }
+        runtimeExtras.each { coordinate -> modLocalRuntime(coordinate) { transitive = false } }
+        modLocalRuntime("dev.architectury:architectury-fabric:${architectury_runtime_version_1_21_1}") { transitive = false }
+    }
+}
+
+tasks.register('checkAbilityLinkage', JavaExec) {
+    group = 'verification'
+    description = 'Checks that every class, method and field the ability compat code uses exists in the remapped Fabric mod jars'
+    dependsOn tasks.named('compileJava')
+    def compileFiles = sourceSets.main.compileClasspath
+    classpath = sourceSets.linkage.runtimeClasspath + compileFiles.filter { !isAbilityJar(it) }
+    mainClass = 'com.craisinlord.talkbox.smoke.LinkageCheck'
+    def classesDir = sourceSets.main.java.destinationDirectory
+    argumentProviders.add({ [classesDir.get().asFile.absolutePath] + compileFiles.filter { isAbilityJar(it) }.collect { it.absolutePath } } as CommandLineArgumentProvider)
+}
+
+if (project.hasProperty('tbGameTests')) {
+    sourceSets {
+        gametest {
+            compileClasspath += main.compileClasspath + main.output
+            runtimeClasspath += main.runtimeClasspath + main.output
+        }
+    }
+    loom {
+        runs {
+            gametest {
+                server()
+                name 'Game tests'
+                source sourceSets.gametest
+                vmArg '-Dfabric-api.gametest'
+                vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.file('gametest/report.xml').get().asFile}"
+                runDir 'build/gametest'
+            }
+        }
+    }
 }
 
 processResources {

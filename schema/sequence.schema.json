@@ -34,6 +34,32 @@
       "propertyNames": { "not": { "enum": ["player", "world"] } },
       "additionalProperties": { "$ref": "common.schema.json#/$defs/id" }
     },
+    "actors": {
+      "description": "NPCs the sequence spawns when it starts and removes when it ends. Steps refer to them by these names.",
+      "type": "object",
+      "maxProperties": 24,
+      "propertyNames": { "not": { "enum": ["player", "world"] } },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "npc": { "description": "The real character: a stand-in appears and the NPC at home is hidden until the sequence ends.", "$ref": "common.schema.json#/$defs/id" },
+          "template": { "description": "An NPC file spawned as a fresh copy.", "$ref": "common.schema.json#/$defs/id" },
+          "at": { "description": "Where the actor stands.", "$ref": "#/$defs/anchor" },
+          "seat": { "description": "Where the actor sits instead of \"at\": it is put on the stair, slab or seat block nearest this spot and sits there.", "$ref": "#/$defs/anchor" },
+          "pose": { "description": "The pose it holds for the scene. An actor on a \"seat\" sits.", "$ref": "#/$defs/pose" },
+          "look_at": { "description": "What it faces when it appears. Defaults to the player.", "$ref": "#/$defs/lookTarget" },
+          "if": { "description": "When false, the actor stays away.", "$ref": "common.schema.json#/$defs/condition" },
+          "arrive": { "enum": ["instant", "portal", "waystone"], "default": "instant" },
+          "leave": { "description": "The effect it vanishes with. Defaults to its arrive.", "enum": ["instant", "portal", "waystone"] },
+          "mount": { "description": "A mob it rides. Not with seat.", "$ref": "common.schema.json#/$defs/mount" }
+        },
+        "allOf": [
+          { "oneOf": [{ "required": ["npc"] }, { "required": ["template"] }] },
+          { "oneOf": [{ "required": ["at"] }, { "required": ["seat"] }] }
+        ],
+        "additionalProperties": false
+      }
+    },
     "tracks": {
       "description": "Named tracks that run in parallel. Each is a list of steps.",
       "type": "object",
@@ -47,15 +73,19 @@
     "seconds": { "type": "number", "minimum": 0 },
     "vec3": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
     "anchor": {
-      "description": "A position: [x, y, z] world coordinates, \"player\", a participant name, or { relative_to, offset }.",
+      "description": "A position: [x, y, z] world coordinates, \"player\", \"structure\", \"piece\", a participant name, or { relative_to, offset, structure, piece, scale, ship }.",
       "anyOf": [
         { "$ref": "#/$defs/vec3" },
         { "type": "string" },
         {
           "type": "object",
           "properties": {
-            "relative_to": { "description": "\"world\", \"player\" or a participant name.", "type": "string", "default": "world" },
-            "offset": { "$ref": "#/$defs/vec3" }
+            "relative_to": { "description": "\"world\", \"player\", \"structure\", \"piece\", \"ship\" (with \"ship\") or a participant name.", "type": "string", "default": "world" },
+            "offset": { "$ref": "#/$defs/vec3" },
+            "structure": { "description": "With relative_to \"structure\": a structure id or #tag. Without it, the smallest structure around the player.", "type": "string" },
+            "piece": { "description": "With relative_to \"piece\": a template id or a prefix ending in *; the nearest piece with it. Without it, the piece the player stands in.", "type": "string", "pattern": "^(([a-z0-9_.-]+:)?[a-z0-9_./-]+|[a-z0-9_.-]+:[a-z0-9_./-]*[*])$" },
+            "ship": { "description": "With relative_to \"ship\": the ship's name. The offset is in the ship's own frame, read when the step starts.", "type": "string", "minLength": 1 },
+            "scale": { "description": "With relative_to \"structure\" or \"piece\": blocks, size (half-sizes of the box) or footprint (x and z in half-sizes, y in blocks).", "enum": ["blocks", "size", "footprint"], "default": "blocks" }
           },
           "additionalProperties": false
         }
@@ -71,6 +101,7 @@
     },
     "easing": { "enum": ["linear", "ease_in", "ease_out", "ease_in_out", "smooth"] },
     "npc": { "description": "A participant name.", "type": "string" },
+    "pose": { "enum": ["stand", "sit", "lean", "arms_crossed", "kneel", "sleep"] },
     "step": {
       "type": "object",
       "properties": {
@@ -78,8 +109,9 @@
           "anyOf": [
             {
               "enum": [
-                "camera_key", "camera_release", "fade", "flash", "shake", "title", "letterbox", "line",
-                "npc_move", "npc_look", "npc_gesture", "npc_emote", "particles", "sound", "music", "run_actions",
+                "camera_key", "camera_orbit", "camera_release", "fade", "flash", "shake", "title", "letterbox", "line",
+                "dialogue", "npc_move", "npc_look", "npc_gesture", "npc_emote", "npc_pose", "particles", "sound", "music", "run_actions",
+                "npc_mount", "npc_dismount", "npc_fly", "npc_circle", "npc_cast", "npc_board", "npc_pilot", "ship_assemble",
                 "wait", "wait_for_tracks"
               ]
             },
@@ -144,6 +176,25 @@
                 }
               }
             ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "camera_orbit" } } },
+          "then": {
+            "properties": {
+              "type": true, "at": true, "async": true,
+              "around": { "description": "The center. With a structure anchor, radius and angles follow the structure's size and rotation.", "$ref": "#/$defs/anchor" },
+              "radius": { "description": "Distance from the center, or [x, z]. Half-sizes when around uses scale size or footprint.", "anyOf": [{ "type": "number" }, { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }], "default": 8 },
+              "from": { "description": "Start angle in degrees. 0 is the -z side, 90 the +x side.", "type": "number", "default": 0 },
+              "to": { "description": "End angle in degrees.", "type": "number", "default": 360 },
+              "height": { "description": "Blocks above the center, or [start, end].", "anyOf": [{ "type": "number" }, { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }], "default": 0 },
+              "look_at": { "$ref": "#/$defs/lookTarget" },
+              "fov": { "type": "number", "minimum": 1, "maximum": 170 },
+              "duration": { "$ref": "#/$defs/seconds", "default": 8 },
+              "easing": { "$ref": "#/$defs/easing", "default": "ease_in_out" }
+            },
+            "required": ["around"],
             "additionalProperties": false
           }
         },
@@ -263,6 +314,133 @@
               "duration": { "description": "Seconds. Default: the gesture's own length.", "type": "number", "minimum": 0, "default": 0 }
             },
             "required": ["npc", "gesture"],
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "dialogue" } } },
+          "then": {
+            "properties": {
+              "type": true, "at": true, "async": true,
+              "dialogue": { "description": "The dialogue to open. Its track waits until the conversation ends; every participant and actor present joins its cast.", "$ref": "common.schema.json#/$defs/id" },
+              "node": { "description": "Start node. Default: the dialogue's own start.", "type": "string" },
+              "speaker": { "description": "The participant or actor that is the conversation's main NPC.", "$ref": "#/$defs/npc" }
+            },
+            "required": ["dialogue"],
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "npc_mount" } } },
+          "then": {
+            "properties": { "type": true, "at": true, "async": true, "npc": { "$ref": "#/$defs/npc" }, "mount": { "$ref": "common.schema.json#/$defs/mount" } },
+            "required": ["npc"],
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "npc_dismount" } } },
+          "then": {
+            "properties": { "type": true, "at": true, "async": true, "npc": { "$ref": "#/$defs/npc" }, "remove_mount": { "type": "boolean", "default": false } },
+            "required": ["npc"],
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "npc_fly" } } },
+          "then": {
+            "properties": {
+              "type": true, "at": true, "async": true,
+              "npc": { "$ref": "#/$defs/npc" },
+              "to": { "$ref": "#/$defs/anchor" },
+              "speed": { "type": "number", "exclusiveMinimum": 0, "maximum": 4, "default": 1 },
+              "land": { "type": "boolean", "default": false },
+              "wait": { "type": "boolean", "default": true },
+              "timeout": { "$ref": "#/$defs/seconds", "default": 30 }
+            },
+            "required": ["npc", "to"],
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "npc_circle" } } },
+          "then": {
+            "properties": {
+              "type": true, "at": true, "async": true,
+              "npc": { "$ref": "#/$defs/npc" },
+              "around": { "$ref": "#/$defs/anchor" },
+              "radius": { "type": "number", "minimum": 2, "maximum": 128, "default": 12 },
+              "height": { "type": "number", "default": 12 },
+              "duration": { "$ref": "#/$defs/seconds", "default": 10 },
+              "speed": { "type": "number", "exclusiveMinimum": 0, "maximum": 4, "default": 1 }
+            },
+            "required": ["npc", "around"],
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "npc_cast" } } },
+          "then": {
+            "allOf": [{ "$ref": "common.schema.json#/$defs/spellCast" }],
+            "properties": {
+              "type": true, "at": true, "async": true, "spell": true, "glyphs": true, "level": true,
+              "npc": { "$ref": "#/$defs/npc" },
+              "target": { "$ref": "#/$defs/anchor" },
+              "cosmetic": { "description": "Only the sound and particles.", "type": "boolean", "default": false }
+            },
+            "required": ["npc"],
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "npc_board" } } },
+          "then": {
+            "properties": {
+              "type": true, "at": true, "async": true,
+              "npc": { "$ref": "#/$defs/npc" },
+              "near": { "$ref": "#/$defs/anchor" },
+              "radius": { "type": "number", "exclusiveMinimum": 0, "maximum": 32, "default": 6 }
+            },
+            "required": ["npc", "near"],
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "npc_pilot" } } },
+          "then": {
+            "properties": {
+              "type": true, "at": true, "async": true,
+              "npc": { "$ref": "#/$defs/npc" },
+              "to": { "description": "Where the bottom of the ship should end up.", "$ref": "#/$defs/anchor" },
+              "ship": { "description": "The ship's name. Default: the ship the NPC is on.", "type": "string", "minLength": 1 },
+              "speed": { "description": "Blocks per second.", "type": "number", "exclusiveMinimum": 0, "maximum": 40, "default": 8 },
+              "assist": { "description": "0 works only the ship's own wheel and throttles; up to 1 Talkbox also pushes the ship.", "type": "number", "minimum": 0, "maximum": 1, "default": 1 },
+              "altitude": { "description": "Height to cruise at on long legs.", "type": "number" },
+              "land": { "description": "Set the ship down at to and let go of the controls.", "type": "boolean", "default": false },
+              "wait": { "type": "boolean", "default": true },
+              "timeout": { "$ref": "#/$defs/seconds", "default": 60 }
+            },
+            "required": ["npc", "to"],
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "ship_assemble" } } },
+          "then": {
+            "properties": {
+              "type": true, "at": true, "async": true,
+              "ship": { "description": "The new ship's name.", "type": "string", "minLength": 1 },
+              "piece": { "description": "A template id or a prefix ending in *; the nearest piece with it. Without it, the piece the player stands in.", "type": "string", "pattern": "^(([a-z0-9_.-]+:)?[a-z0-9_./-]+|[a-z0-9_.-]+:[a-z0-9_./-]*[*])$" }
+            },
+            "required": ["ship"],
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "npc_pose" } } },
+          "then": {
+            "properties": { "type": true, "at": true, "async": true, "npc": { "$ref": "#/$defs/npc" }, "pose": { "$ref": "#/$defs/pose" } },
+            "required": ["npc", "pose"],
             "additionalProperties": false
           }
         },

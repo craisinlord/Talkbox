@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../../../../schema/battle.schema.json",
+  "format": 1,
+  "arrive": { "style": "walk", "spread": 5, "delay_each": 1 },
+  "allies": [
+    { "npc": "battles:captain" },
+    { "template": "battles:guild_hand", "count": 2 }
+  ],
+  "enemies_spawn": [
+    { "npc": "battles:bandit", "count": 4 },
+    { "entity": "minecraft:pillager", "count": 2, "if": "player.raid_level >= 2" }
+  ],
+  "end_when": "enemies_dead",
+  "time_limit": "5m",
+  "on_player_death": "retreat",
+  "on_win": "@dialogue:battles:captain/after_raid",
+  "on_lose": "@dialogue:battles:captain/raid_lost"
+}

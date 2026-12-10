@@ -11,6 +11,7 @@ import {renderDrawer, renderPacks, renderStat, renderTree} from './shell.js';
 import {S, broken, checkNow, current, dirty, fileOf, isDialogue, offline, step, value, winner} from './store.js';
 import {$, h, isObject, on, storage, toast} from './util.js';
 import * as V from './views.js';
+import {openStats} from './stats.js';
 
 export const prefs = () => 'talkbox.' + (S.packs.length === 1 ? S.packs[0].source : S.title) + '.';
 
@@ -60,6 +61,7 @@ async function savedFirst(files, what) {
 }
 
 on({
+  stats: () => openStats(),
   home: () => {
     S.view = 'home';
     closePops();
@@ -107,6 +109,12 @@ on({
     if (again) again.focus();
   },
   open: b => openFile(b.dataset.k, {instance: b.dataset.inst}),
+  openRef: b => {
+    const f = S.files.get(b.dataset.k);
+    if (!f) return;
+    openFile(f.key, {tab: 'json'});
+    try { V.goToPath(JSON.parse(b.dataset.p)); } catch (e) { return; }
+  },
   openPack: b => {
     S.pack = S.packs.length > 1 ? b.dataset.k : '';
     const inPack = [...S.files.values()].filter(f => f.source === b.dataset.k);

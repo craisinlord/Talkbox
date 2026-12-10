@@ -4,6 +4,7 @@ import com.craisinlord.talkbox.Talkbox;
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.quest.objective.QuestEvent;
 import com.craisinlord.talkbox.mc.McIds;
+import com.craisinlord.talkbox.mc.server.McPieces;
 import com.craisinlord.talkbox.mc.interact.WorldEvents;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -56,7 +57,7 @@ public final class QuestEvents {
         BlockPos pos = player.blockPosition();
         TbId biome = level.getBiome(pos).unwrapKey().map(key -> McIds.fromLocation(key.identifier())).orElse(null);
         return new QuestEvent.Move(McIds.fromLocation(level.dimension().identifier()), player.getX(), player.getY(), player.getZ(),
-                biome, () -> structures(level, pos));
+                biome, () -> structures(level, pos), selectors -> McPieces.around(level, pos, selectors));
     }
 
     public static void post(ServerPlayer player, QuestEvent event) {

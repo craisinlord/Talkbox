@@ -490,7 +490,7 @@ function insertFirst(text, span, style, edit) {
   const flat = pad + name + inline(edit.value, style.minified) + pad;
   const from = span.start + 1;
   const to = span.end - 1;
-  if (style.minified || columnOf(text, from) + flat.length + 1 <= MAX_COLUMNS && !flat.includes('\n')) return patch(text, from, to, flat);
+  if (style.minified || columnOf(text, from) + flat.length + 1 <= MAX_COLUMNS && !flat.includes('\n') && !text.slice(from, to).includes('\n')) return patch(text, from, to, flat);
   const indent = lineIndent(text, span.start);
   const inner = indent + style.indent;
   return patch(text, from, to, style.newline + inner + name + write(edit.value, style, inner, inner.length + name.length) + style.newline + indent);

@@ -98,6 +98,10 @@ sealed interface Node {
             return java.util.List.of(arguments);
         }
 
+        String name() {
+            return function.name();
+        }
+
         private static Value[] constants(Node[] arguments) {
             Value[] values = new Value[arguments.length];
             for (int i = 0; i < arguments.length; i++) {

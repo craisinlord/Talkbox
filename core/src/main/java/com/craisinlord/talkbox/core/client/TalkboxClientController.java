@@ -135,6 +135,7 @@ public final class TalkboxClientController implements ClientboundHandler {
     private final ClientTradeCatalog tradeCatalog;
     private final CinematicView cinematicView;
     private final ClientSequenceModel cinematic;
+    private boolean conversationOverCinematic;
     private final ClientBarkModel barks;
     private final ClientMusic music;
     private final ClientEmoteModel emotes;
@@ -421,6 +422,10 @@ public final class TalkboxClientController implements ClientboundHandler {
         return tradeCatalog;
     }
 
+    public boolean cinematicHidesConversation() {
+        return cinematic.isActive() && !conversationOverCinematic;
+    }
+
     public ClientSequenceModel cinematic() {
         return cinematic;
     }
@@ -487,6 +492,7 @@ public final class TalkboxClientController implements ClientboundHandler {
         emotes.clearAll();
         gestures.clearAll();
         conversation.reset();
+        conversationOverCinematic = false;
         music.reset();
         journal.reset();
         markers.clear();
@@ -534,6 +540,7 @@ public final class TalkboxClientController implements ClientboundHandler {
 
     @Override
     public void onOpenConversation(OpenConversation message) {
+        conversationOverCinematic = cinematic.isActive();
         conversation.open(message);
     }
 
@@ -563,6 +570,7 @@ public final class TalkboxClientController implements ClientboundHandler {
             trade.reset();
             platform.ui().closeTradeScreen();
         }
+        conversationOverCinematic = false;
         conversation.close(message);
     }
 
@@ -738,6 +746,7 @@ public final class TalkboxClientController implements ClientboundHandler {
 
     @Override
     public void onSequenceStart(SequenceStartMessage message) {
+        conversationOverCinematic = false;
         cinematic.onStart(message.payload());
     }
 

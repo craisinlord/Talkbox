@@ -138,7 +138,7 @@ public final class TriggerService {
 
     public void onQuestEvent(UUID player, QuestEvent event) {
         if (event instanceof QuestEvent.Move move) {
-            for (Occurrence occurrence : regions.onMove(player, move.dimension(), move.x(), move.y(), move.z(), index)) {
+            for (Occurrence occurrence : regions.onMove(player, move.dimension(), move.x(), move.y(), move.z(), index, move.pieces())) {
                 dispatch(player, occurrence);
             }
         } else if (event instanceof QuestEvent.Kill kill) {

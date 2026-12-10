@@ -14,14 +14,22 @@ public sealed interface PlaceRef {
     PlaceRef HERE = new Here();
     PlaceRef PLAYER = new Player();
 
-    record Point(Vec3 pos, TbId dimension) implements PlaceRef {
+    record Point(Vec3 pos, TbId dimension, String ship) implements PlaceRef {
         public Point {
             Objects.requireNonNull(pos, "pos");
         }
 
+        public Point(Vec3 pos, TbId dimension) {
+            this(pos, dimension, null);
+        }
+
+        public boolean onShip() {
+            return ship != null;
+        }
+
         @Override
         public String toString() {
-            return pos.x() + "," + pos.y() + "," + pos.z() + (dimension == null ? "" : "@" + dimension);
+            return (ship == null ? "" : ship + ":") + pos.x() + "," + pos.y() + "," + pos.z() + (dimension == null ? "" : "@" + dimension);
         }
     }
 

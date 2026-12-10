@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../../../../schema/npc.schema.json",
+  "format": 1,
+  "name": "Wren",
+  "title": "Travelling Merchant",
+  "dialogue": "battles:spy/main",
+  "barks": "battles:spy",
+  "behavior": { "invulnerable": false, "idle": "stand" },
+  "appearance": { "equipment": { "mainhand": "minecraft:iron_sword" } },
+  "combat": {
+    "role": "melee",
+    "attack_damage": 4,
+    "health": 30,
+    "downed": {
+      "at": 0.25,
+      "escape": { "effect": "smoke", "hide_until": { "type": "talkbox:flag", "flag": "player.spy_forgiven" }, "hide_for": "10m" }
+    }
+  }
+}

@@ -50,6 +50,10 @@ public final class FolderPrint {
                 }
             }
         }
+        for (Path namespace : children(pack.resolve("assets"))) {
+            Path languages = namespace.resolve("lang");
+            if (Files.isDirectory(languages)) walk(languages);
+        }
     }
 
     private List<Path> children(Path folder) {

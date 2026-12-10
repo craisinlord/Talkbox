@@ -1,13 +1,16 @@
+import {api} from './api.js';
 import {arrows, closePops, place} from './dialogs.js';
 import * as J from './json.js';
 import {actText, blank, condText, flagHelp, flags, form, groups, termType, typeLabel} from './logic.js';
 import {plain} from './markup.js';
 import * as M from './model.js';
-import {S, current, isDialogue, list, parsed} from './store.js';
+import {S, current, gameReady, isDialogue, list, offline, parsed} from './store.js';
+import {chooseMedia} from './media.js';
 import {targetFiles} from './targets.js';
-import {$, $$, h, icon, isObject, make, put, toast} from './util.js';
+import {$, $$, asList, debounce, h, icon, isObject, make, put, toast} from './util.js';
 
 let P = null;
+const stack = [];
 
 function read(text) {
   try {
@@ -42,7 +45,7 @@ export function openPicker(o) {
   const span = root && J.find(root, o.path);
   const src = o.read.text;
   const cut = s => src.slice(s.start, s.end);
-  P = {...o, span: span || null, cur: o.i || 0, tab: 'form', mode: 'all', shape: 'none', items: [], listPath: o.path, query: '', owner: document.activeElement, nodes: isDialogue(current()) ? [...M.view(current()).nodes.keys()] : []};
+  P = {...o, span: span || null, cur: o.i || 0, tab: 'form', mode: 'all', shape: 'none', depth: stack.length, items: [], listPath: o.path, query: '', owner: document.activeElement, nodes: isDialogue(current()) ? [...M.view(current()).nodes.keys()] : []};
   if (span) {
     if (span.kind === 'array') {
       P.shape = 'list';
@@ -84,14 +87,15 @@ function draw() {
   const type = t ? termType(P.kind, v) : null;
   const typeList = $('#dlg .tl');
   const scroll = typeList ? typeList.scrollTop : 0;
-  put($('#dlg'), h`<div class="dlg"><div class="dt"><h2>${P.kind === 'cond' ? 'Condition' : 'Actions'}</h2><span class="dim mono ell grow">${P.read.id} &nbsp; ${J.pathText(P.path).slice(1)}</span><button class="btn sm ic ghost" data-pa="close" aria-label="Close">${icon('x')}</button></div>
-<div class="terms">${P.kind === 'cond' ? P.terms.length > 1 ? h`<span class="seg"><button data-pa="mode" data-v="all" aria-pressed="${P.mode === 'all' ? 'true' : 'false'}">All of</button><button data-pa="mode" data-v="any" aria-pressed="${P.mode === 'any' ? 'true' : 'false'}">Any of</button></span>` : h`<span class="mut">Passes when</span>` : h`<span class="mut">In this order</span>`}${P.terms.map((x, i) => h`<span class="term" aria-current="${i === P.cur ? 'true' : 'false'}"><button data-pa="term" data-i="${i}"><span class="ell">${say(x)}</span></button>${P.kind === 'act' && i > 0 ? h`<button class="x" data-pa="up" data-i="${i}" aria-label="Move earlier" title="Earlier">${icon('back')}</button>` : ''}<button class="x" data-pa="del" data-i="${i}" aria-label="Remove">${icon('x')}</button></span>`)}<button class="btn sm ghost" data-pa="add">${icon('plus')}Add</button></div>
+  put($('#dlg'), h`<div class="dlg"><div class="dt">${P.depth ? h`<button class="btn sm ghost" data-pa="close" title="Back without changing">${icon('back')}Back</button>` : ''}<h2>${P.title || (P.kind === 'cond' ? 'Condition' : 'Actions')}</h2><span class="dim mono ell grow">${P.depth ? 'inside ' + stack.map(x => x.title || (x.kind === 'cond' ? 'condition' : 'actions')).join(' › ') : h`${P.read.id} &nbsp; ${J.pathText(P.path).slice(1)}`}</span><button class="btn sm ic ghost" data-pa="${P.depth ? 'closeAll' : 'close'}" aria-label="Close">${icon('x')}</button></div>
+<div class="terms">${P.kind === 'cond' ? P.terms.length > 1 && !P.group ? h`<span class="seg"><button data-pa="mode" data-v="all" aria-pressed="${P.mode === 'all' ? 'true' : 'false'}">All of</button><button data-pa="mode" data-v="any" aria-pressed="${P.mode === 'any' ? 'true' : 'false'}">Any of</button></span>` : h`<span class="mut">Passes when</span>` : h`<span class="mut">In this order</span>`}${P.terms.map((x, i) => h`<span class="term" aria-current="${i === P.cur ? 'true' : 'false'}"><button data-pa="term" data-i="${i}"><span class="ell">${say(x)}</span></button>${P.kind === 'act' && i > 0 ? h`<button class="x" data-pa="up" data-i="${i}" aria-label="Move earlier" title="Earlier">${icon('back')}</button>` : ''}<button class="x" data-pa="del" data-i="${i}" aria-label="Remove">${icon('x')}</button></span>`)}<button class="btn sm ghost" data-pa="add">${icon('plus')}Add</button></div>
 <div class="dbody"><div class="types"><div class="search">${icon('search')}<input class="in" id="pq" placeholder="Find a type" aria-label="Find a type" value="${P.query}" autocomplete="off" spellcheck="false"></div><div class="tl">${types(type)}</div></div>
 <div class="form"><div class="tabs" role="tablist"><button class="tab" role="tab" data-pa="tab" data-v="form" aria-selected="${P.tab === 'form' ? 'true' : 'false'}">Form</button><button class="tab" role="tab" data-pa="tab" data-v="json" aria-selected="${P.tab === 'json' ? 'true' : 'false'}">JSON</button><span class="grow"></span><span class="dim mono ell">${type || ''}</span></div>${!t ? h`<div class="fbody mut">${P.kind === 'cond' ? 'Nothing here. Without a condition it is always on.' : 'No actions.'}</div>` : P.tab === 'json' ? h`<div class="fbody"><textarea class="jsed" id="pj" spellcheck="false" aria-label="JSON">
 ${J.shownText(t.text)}</textarea><div id="pjm" class="fnote" role="status">${read(t.text).error || 'Valid JSON'}</div></div>` : fields(t, v)}</div></div>
-<div class="pf"><button class="btn ghost" data-pa="clear">Remove all</button><span class="grow"></span><button class="btn" data-pa="close">Cancel</button><button class="btn pri" data-pa="ok" ${P.readOnly ? h`disabled` : ''}>Apply</button></div></div>`);
+<div class="pf"><button class="btn ghost" data-pa="clear">Remove all</button><span class="grow"></span><button class="btn" data-pa="close">${P.depth ? 'Back' : 'Cancel'}</button><button class="btn pri" data-pa="ok" ${P.readOnly ? h`disabled` : ''}>${P.depth ? 'Keep these' : 'Apply'}</button></div></div>`);
   const next = $('#dlg .tl');
   if (next) next.scrollTop = scroll;
+  if ($('#xstat')) checkSoon();
 }
 
 function types(type) {
@@ -106,6 +110,8 @@ function types(type) {
 const CHOICES = new Map(Object.entries({
   npc: () => [list('npc').map(x => x.id), 'this NPC'],
   quest: () => [list('quest').map(x => x.id), 'choose'],
+  faction: () => [list('faction').map(x => x.id), 'choose'],
+  battle: help => [list('battle').map(x => x.id), /empty/.test(help || '') ? 'not set' : 'choose'],
   dialogue: () => [list('dialogue').map(x => x.id), 'this dialogue'],
   node: () => [P.nodes, 'choose'],
   gesture: () => [S.catalog.gestures, 'choose'],
@@ -120,17 +126,121 @@ function fields(t, v) {
   const get = k => spec.plain ? v : isObject(v) ? v[k] : undefined;
   const one = ([k, how, label, help]) => {
     const cur = get(k);
-    const shown = cur === undefined || cur === null ? '' : typeof cur === 'number' ? rawOf(t, k) : String(cur);
+    if (how === 'acts' || how === 'conds') return nested(k, how, cur, label, help);
+    const shown = cur === undefined || cur === null ? '' : typeof cur === 'number' ? rawOf(t, k) : Array.isArray(cur) ? cur.join(' ') : String(cur);
     const attrs = h`data-pf="${k}" data-kind="${Array.isArray(how) ? 'text' : how}"`;
     const options = (values, empty) => h`<select class="sel" ${attrs}><option value="">${empty}</option>${values.map(x => h`<option ${x === cur ? h`selected` : ''}>${x}</option>`)}${cur !== undefined && cur !== null && cur !== '' && !values.includes(cur) ? h`<option selected>${String(cur)}</option>` : ''}</select>`;
     let input;
     const choice = Array.isArray(how) ? [how, 'not set'] : CHOICES.has(how) ? CHOICES.get(how)(help) : null;
+    if (how === 'expr') return exprField(k, shown, label);
     if (choice) input = options(...choice);
     else input = h`<input class="in" ${attrs} value="${shown}" ${how === 'num' ? h`inputmode="decimal"` : ''} ${how === 'flag' ? h`list="flags"` : ''} autocomplete="off" spellcheck="false">`;
+    if (how === 'sound' && !P.readOnly) input = h`<span class="act">${input}<button type="button" class="btn sm" data-pa="media" data-f="${k}" data-m="ogg" title="Choose or add a sound">Choose</button></span>`;
+    if (how === 'pos' && gameReady()) input = h`<span class="act">${input}<button type="button" class="btn sm" data-pa="here" data-f="${k}" title="Where you stand in the game">Here</button></span>`;
     const hint = how === 'flag' ? h`<datalist id="flags">${[...new Set([...flags().set.keys(), ...flags().read.keys()])].slice(0, 500).map(x => h`<option value="${x}">`)}</datalist><span class="help" id="fhelp">${flagHelp(shown)}</span>` : typeof help === 'string' ? h`<span class="help">${help}</span>` : '';
     return h`<label class="fl">${label}${input}${hint}</label>`;
   };
   return h`<div class="fbody">${P.kind === 'cond' ? h`<span class="seg start"><button data-pa="not" data-v="0" aria-pressed="${t.not ? 'false' : 'true'}">Must be true</button><button data-pa="not" data-v="1" aria-pressed="${t.not ? 'true' : 'false'}">Must not be true</button></span>` : ''}${spec.fields.map(one)}${spec.fields.length ? '' : h`<p class="mut nomargin">This type has no fields.</p>`}${spec.extra.length ? h`<div class="fnote">Also set: ${spec.extra.map(k => h`<span class="mono">${k}</span> `)}. Change it in the JSON tab.</div>` : ''}${says}</div>`;
+}
+
+function nested(k, how, cur, label, help) {
+  const items = how === 'acts' ? asList(cur) : Array.isArray(cur) ? cur : [];
+  const say = x => how === 'acts' ? actText(x) : condText(x);
+  return h`<div class="fl">${label}<div class="nest">${items.length ? h`<ol>${items.map(x => h`<li>${say(x)}</li>`)}</ol>` : h`<span class="dim">${how === 'acts' ? 'No actions yet' : 'No conditions yet'}</span>`}<button type="button" class="btn sm" data-pa="nest" data-f="${k}" data-kind="${how === 'acts' ? 'act' : 'cond'}">${items.length ? 'Change these' : 'Add some'}</button></div>${typeof help === 'string' ? h`<span class="help">${help}</span>` : ''}</div>`;
+}
+
+const FN_HELP = {
+  flag: ["flag('player.met_smith')", 'true when the flag is set'], var: ["var('player.coins')", "a variable's value"], items: ["items('minecraft:wheat')", 'how many the player carries'],
+  has_item: ["has_item('minecraft:wheat', 3)", 'carries at least that many'], met: ['met()', 'has talked to this NPC before'], times_talked: ['times_talked()', 'conversations with this NPC'],
+  seen: ["seen('node')", 'has been at the node'], visits: ["visits('node')", 'times at the node'], chose: ["chose('node:choice')", 'picked that choice'],
+  advancement: ["advancement('minecraft:story/mine_stone')", 'has the advancement'], kills: ["kills('minecraft:zombie')", 'how many killed'], score: ["score('objective')", 'scoreboard score'],
+  xp_level: ['xp_level()', "the player's level"], day: ['day()', 'the day number'], time: ['time()', 'time of day, 0 to 24000'], dimension: ['dimension()', 'the dimension id'], biome: ['biome()', 'the biome id'],
+  raining: ['raining()', 'it rains'], thundering: ['thundering()', 'it thunders'], distance: ['distance()', 'blocks to the NPC'], npc_activity: ['npc_activity()', 'what the NPC does'],
+  schedule_block: ['schedule_block()', "the NPC's schedule block"], affinity: ['affinity()', 'affinity with this NPC, or affinity(npc)'], affinity_tier: ['affinity_tier()', 'affinity tier'],
+  gifted_today: ['gifted_today()', 'got a gift today'], reputation: ["reputation('faction')", 'standing with a faction'], reputation_tier: ["reputation_tier('faction')", 'reputation tier'],
+  quest: ["quest('quest')", "the quest's state, such as 'active'"], stage: ["stage('quest')", 'the current stage'], quest_completions: ["quest_completions('quest')", 'times completed'],
+  quest_time_left: ["quest_time_left('quest')", 'seconds left, -1 without a timer'], mod: ["mod('modid')", 'the mod is installed'], random: ['random()', 'a random number, 0 to 1'],
+  min: ['min(a, b)', 'the smaller number'], max: ['max(a, b)', 'the larger number'], abs: ['abs(a)', 'without the sign'], floor: ['floor(a)', 'rounded down']
+};
+
+function exprField(k, shown, label) {
+  const fns = (S.catalog.functions || []).map(f => f.name);
+  const names = [...new Set([...flags().set.keys(), ...flags().read.keys()])].sort().slice(0, 400);
+  const ops = [['&&', 'and'], ['||', 'or'], ['!', 'not'], ['==', 'is'], ['!=', 'is not'], ['>=', 'at least'], ['<=', 'at most'], ['>', 'more than'], ['<', 'less than'], ['( )', 'group']];
+  return h`<label class="fl">${label}<textarea class="in mono xexpr" rows="3" data-pf="${k}" data-kind="expr" spellcheck="false" aria-describedby="xstat">${shown}</textarea></label>
+<div class="xstat fnote" id="xstat" role="status">Checking…</div>
+<div class="xpal"><div class="row wrap">${ops.map(([op, word]) => h`<button type="button" class="btn sm mono" data-pa="xins" data-v="${op === '( )' ? '()' : ' ' + op + ' '}" title="${word}">${op}</button>`)}</div>
+<div class="f2"><label class="fl">Add a function<select class="sel" data-xins="fn"><option value="">choose</option>${fns.map(n => h`<option value="${n}">${FN_HELP[n] ? FN_HELP[n][0] + ' · ' + FN_HELP[n][1] : n + '()'}</option>`)}</select></label><label class="fl">Add a flag or variable<select class="sel" data-xins="var"><option value="">choose</option>${names.map(n => h`<option value="${n}">${n}</option>`)}</select></label></div>
+<span class="help">Variables start with player., npc., team., global. or session. Text goes in 'single quotes'. Example: player.coins >= 5 && quest('example:lost_hammer') == 'active'</span></div>`;
+}
+
+let checking = 0;
+const checkSoon = debounce(checkExpression, 250);
+
+async function checkExpression() {
+  const box = $('#dlg .xexpr');
+  const out = $('#xstat');
+  if (!box || !out) return;
+  const text = box.value;
+  const mine = ++checking;
+  if (!text.trim()) {
+    out.className = 'xstat ferr';
+    out.textContent = 'Write an expression.';
+    return;
+  }
+  if (text.includes('{param.')) {
+    out.className = 'xstat fnote';
+    out.textContent = 'It uses template parameters, so it is checked when the template is used.';
+    return;
+  }
+  try {
+    const r = await api.expression(text);
+    if (mine !== checking || !out.isConnected) return;
+    box.setAttribute('aria-invalid', r.ok ? 'false' : 'true');
+    out.className = 'xstat ' + (r.ok ? 'fnote' : 'ferr');
+    if (r.ok) put(out, h`<b>Valid.</b> ${r.reads.length ? h`Reads ${r.reads.map(x => h`<span class="mono">${x}</span> `)}` : ''}${r.calls.length ? h`Uses ${r.calls.map(x => h`<span class="mono">${x}()</span> `)}` : ''}${r.constant ? 'It is always the same value.' : ''}`);
+    else {
+      const at = Math.max(0, Math.min(text.length, r.column - 1));
+      put(out, h`<b>${r.error}</b> at character ${r.column}: <span class="mono xat">${text.slice(Math.max(0, at - 24), at)}<mark>${text.slice(at, at + 1) || ' '}</mark>${text.slice(at + 1, at + 24)}</span>`);
+    }
+  } catch (e) {
+    if (mine === checking && out.isConnected) out.textContent = 'Could not check it now.';
+  }
+}
+
+function insertExpr(piece) {
+  const box = $('#dlg .xexpr');
+  if (!box) return;
+  const from = box.selectionStart ?? box.value.length;
+  const to = box.selectionEnd ?? from;
+  const quote = piece.indexOf("''");
+  box.value = box.value.slice(0, from) + piece + box.value.slice(to);
+  const caret = from + (piece === '()' ? 1 : quote >= 0 ? quote + 1 : piece.endsWith('()') ? piece.length : piece.length);
+  box.focus();
+  box.setSelectionRange(caret, caret);
+  box.dispatchEvent(new Event('input', {bubbles: true}));
+}
+
+function nest(k, kind) {
+  const t = P.terms[P.cur];
+  if (!t) return;
+  let text = t.text;
+  const v = read(text).v;
+  if (typeof v === 'string') text = J.inline({type: v});
+  if (!J.find(J.parse(text), [k])) text = J.apply(text, [{op: 'insert', path: [], key: k, value: new J.Raw('[]')}]).text;
+  const outer = P;
+  const label = kind === 'act' ? 'Actions in the sequence' : read(text).v && read(text).v.any !== undefined || /any$/.test(termType('cond', read(text).v) || '') ? 'One of these passes' : 'All of these pass';
+  stack.push(outer);
+  openPicker({kind, read: {id: outer.read.id, text}, path: [k], readOnly: outer.readOnly, title: label, group: kind === 'cond', commit: (edits, next) => {
+    let out = text;
+    if (edits) out = J.apply(text, edits).text;
+    else {
+      let value = next === undefined ? new J.Raw('[]') : next;
+      if (value instanceof J.Raw && !value.text.trim().startsWith('[')) value = new J.Raw('[' + value.text + ']');
+      out = J.apply(text, [{op: 'set', path: [k], value}]).text;
+    }
+    setTerm(t, out);
+  }});
 }
 
 function rawOf(t, k) {
@@ -155,6 +265,10 @@ function setField(t, k, kind, raw) {
     if (!J.isJsonNumber(raw)) return 'Not a number';
     next = new J.Raw(raw);
   } else if (kind === 'bool') next = raw === 'true';
+  else if (kind === 'pos') {
+    const n = raw.trim().split(/[\s,]+/);
+    next = n.length === 3 && n.every(x => J.isJsonNumber(x)) ? new J.Raw('[' + n.join(', ') + ']') : raw.trim();
+  }
   else if (kind === 'any') next = raw === 'true' || raw === 'false' || J.isJsonNumber(raw) ? new J.Raw(raw) : raw;
   else next = raw;
   const root = J.parse(text);
@@ -202,18 +316,39 @@ function apply() {
     result = P.shape === 'single' && P.terms.length === 1 ? textNow(P.terms[0]) === P.terms[0].original && P.terms[0].index === 0 ? {edits: []} : {next: raws[0]} : {next: raws};
   } else result = {next: P.mode === 'any' ? {any: raws} : raws};
   const commit = P.commit;
+  const inner = P.depth > 0;
   close();
   if (result.edits) {
     if (result.edits.length) commit(result.edits);
   } else commit(null, result.next);
+  if (inner && P) {
+    P.tab = 'form';
+    draw();
+  }
 }
 
 function close() {
+  if (stack.length) {
+    P = stack.pop();
+    draw();
+    const back = $('#dlg [data-pa=nest]');
+    if (back) back.focus();
+    return;
+  }
   const d = $('#dlg');
   if (d.open) d.close();
 }
 
+export function pickerCancel(e) {
+  if (!stack.length) return;
+  e.preventDefault();
+  if ($('#dlg .pop')) return;
+  close();
+}
+
 export function pickerClosed() {
+  if (stack.length) P = stack[0];
+  stack.length = 0;
   if (P && P.owner && P.owner.isConnected) P.owner.focus();
   P = null;
 }
@@ -229,7 +364,26 @@ export function pickerClick(e) {
   const v = b.dataset.v;
   const i = Number(b.dataset.i);
   if (a === 'close') return close();
+  if (a === 'closeAll') {
+    stack.length = 0;
+    const d = $('#dlg');
+    if (d.open) d.close();
+    return;
+  }
   if (a === 'ok') return apply();
+  if (a === 'here') return here(b.dataset.f);
+  if (a === 'nest') return nest(b.dataset.f, b.dataset.kind);
+  if (a === 'xins') return insertExpr(v);
+  if (a === 'media') {
+    const t = P.terms[P.cur];
+    const k = b.dataset.f;
+    const field = $('#dlg [data-pf="' + k + '"]');
+    return chooseMedia(b, {kind: b.dataset.m, hint: 'talkbox/sfx', value: field ? field.value : '', choose: value => {
+      if (!P || P.terms[P.cur] !== t) return;
+      setField(t, k, 'text', value);
+      draw();
+    }});
+  }
   if (a === 'mode') P.mode = v;
   else if (a === 'term') {
     P.cur = i;
@@ -269,6 +423,20 @@ export function pickerClick(e) {
   else $('#dlg [data-pa=ok]').focus();
 }
 
+async function here(k) {
+  const t = P && P.terms[P.cur];
+  if (!t) return;
+  try {
+    const at = await api.here();
+    if (!P || P.terms[P.cur] !== t) return;
+    setField(t, k, 'pos', at.pos.join(' '));
+    draw();
+  } catch (e) {
+    if (e && e.status === 409) toast('Join the world first.');
+    else offline(e);
+  }
+}
+
 export function pickerInput(e) {
   if (!P) return;
   const x = e.target;
@@ -277,6 +445,15 @@ export function pickerInput(e) {
     const t = P.terms[P.cur];
     put($('#dlg .tl'), types(t ? termType(P.kind, read(t.text).v) : null));
     return;
+  }
+  if (x.dataset.xins) {
+    const name = x.value;
+    x.value = '';
+    if (!name) return;
+    if (x.dataset.xins === 'var') return insertExpr(/^(player|npc|team|global|session)\./.test(name) ? name : 'player.' + name);
+    const f = (S.catalog.functions || []).find(y => y.name === name);
+    const sample = FN_HELP[name] ? FN_HELP[name][0] : name + '()';
+    return insertExpr(f && f.min === 0 ? name + '()' : sample.includes("'") ? name + "('')" : sample);
   }
   const t = P.terms[P.cur];
   if (!t) return;
@@ -292,6 +469,7 @@ export function pickerInput(e) {
     x.setAttribute('aria-invalid', problem ? 'true' : 'false');
     x.title = problem || '';
     if (x.dataset.kind === 'flag') $('#fhelp').textContent = flagHelp(x.value);
+    if (x.dataset.kind === 'expr') checkSoon();
     put($('#says'), saysHtml(t));
   } else return;
   const label = $$('#dlg .term > button:first-child .ell')[P.cur];
@@ -302,7 +480,7 @@ export function openTarget(owner, o) {
   const f = o.file;
   const v = M.view(f);
   const cur = typeof o.value === 'string' ? o.value : '';
-  const pop = make(h`<div class="pop" role="dialog" aria-label="Choose a target"><div class="search">${icon('search')}<input class="in" placeholder="Find a node or file" aria-label="Find a target" autocomplete="off" spellcheck="false"></div><div class="tlist"></div><div class="pf left"><button class="btn sm ghost" data-new="1">${icon('plus')}<span>New node</span></button>${o.clear && cur ? h`<button class="btn sm ghost" data-v="">Remove the target</button>` : ''}</div></div>`);
+  const pop = make(h`<div class="pop" role="dialog" aria-label="Choose a target"><div class="search">${icon('search')}<input class="in" placeholder="Find a node or file" aria-label="Find a target" autocomplete="off" spellcheck="false"></div><div class="tlist"></div><div class="pf left"><button class="btn sm ghost" data-new="1">${icon('plus')}<span>New node</span></button>${o.shop ? h`<button class="btn sm ghost" data-shop="1">${icon('trade')}<span>New shop</span></button>` : ''}${o.clear && cur ? h`<button class="btn sm ghost" data-v="">Remove the target</button>` : ''}</div></div>`);
   const name = id => f.ns === id.slice(0, id.indexOf(':')) ? id.slice(id.indexOf(':') + 1) : id;
   const rows = [];
   for (const [id, x] of v.nodes) {
@@ -346,6 +524,9 @@ export function openTarget(owner, o) {
       const q = $('input', pop).value.trim();
       closePops();
       o.create(/^[A-Za-z0-9_\-./]+$/.test(q) && !v.nodes.has(q) ? q : '');
+    } else if (e.target.closest('[data-shop]')) {
+      closePops();
+      o.shop();
     }
   });
   place(pop, owner, innerWidth < 1400 ? 340 : 372, 470, 'left');

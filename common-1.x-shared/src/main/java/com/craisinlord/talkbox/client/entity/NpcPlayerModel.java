@@ -46,6 +46,7 @@ public final class NpcPlayerModel extends PlayerModel<TalkboxNpcEntity> {
         if (NpcGestures.sample(entity, gesture)) {
             NpcGestures.apply(this, gesture);
         }
+        NpcModelAnimations.animate(entity, this, ageInTicks - entity.tickCount);
         syncOuterLayer();
     }
 

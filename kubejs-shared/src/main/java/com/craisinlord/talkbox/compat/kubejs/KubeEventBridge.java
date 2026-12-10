@@ -6,6 +6,7 @@ import com.craisinlord.talkbox.core.api.event.ConversationEndedEvent;
 import com.craisinlord.talkbox.core.api.event.ConversationInfo;
 import com.craisinlord.talkbox.core.api.event.ConversationStartedEvent;
 import com.craisinlord.talkbox.core.api.event.NodeReachedEvent;
+import com.craisinlord.talkbox.core.api.event.NpcAttackEvent;
 import com.craisinlord.talkbox.core.api.event.QuestChangeKind;
 import com.craisinlord.talkbox.core.api.event.QuestChangedEvent;
 import com.craisinlord.talkbox.core.api.event.TalkboxListener;
@@ -47,6 +48,13 @@ final class KubeEventBridge implements TalkboxListener {
         TbId quest = event.quest();
         QuestChangeKind kind = event.kind();
         post(TalkboxKubeEvents.QUEST_CHANGED, () -> ScriptEventData.quest(player, ScriptPlayers.text(quest), kind == null ? "" : kind.key()));
+    }
+
+    @Override
+    public void npcAttack(NpcAttackEvent event) {
+        if (TalkboxKubeEvents.NPC_ATTACK.hasListeners()) {
+            TalkboxKubeEvents.NPC_ATTACK.post(new NpcAttackScriptEvent(event));
+        }
     }
 
     private static void post(EventHandler handler, Supplier<ScriptEventData> data) {

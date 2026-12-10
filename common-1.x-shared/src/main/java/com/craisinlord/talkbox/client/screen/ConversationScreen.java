@@ -389,7 +389,7 @@ public final class ConversationScreen extends TbScreen implements ControllerScre
     }
 
     private void offerHandIn() {
-        view.handIn().filter(handInPanel::canOffer).ifPresent(handIn -> intents.offerHandIn(handIn.count()));
+        view.handIn().filter(handInPanel::canOffer).ifPresent(handIn -> intents.offerHandIn(handIn.totalCount()));
     }
 
     private void setFastForward(boolean held) {

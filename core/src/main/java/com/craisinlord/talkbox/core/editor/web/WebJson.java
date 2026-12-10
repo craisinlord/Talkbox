@@ -130,6 +130,18 @@ final class WebJson {
         poses.add("stand");
         json.add("poses", strings(poses));
         json.add("categories", list(ContentCategories.ALL));
+        JsonArray functions = new JsonArray();
+        com.craisinlord.talkbox.core.logic.expr.FunctionRegistry registry = com.craisinlord.talkbox.core.logic.expr.FunctionRegistry.standard();
+        for (String name : registry.names()) {
+            registry.find(name).ifPresent(definition -> {
+                JsonObject function = new JsonObject();
+                function.addProperty("name", name);
+                function.addProperty("min", definition.minArgs());
+                function.addProperty("max", definition.maxArgs());
+                functions.add(function);
+            });
+        }
+        json.add("functions", functions);
         return json;
     }
 

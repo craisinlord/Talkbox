@@ -7,9 +7,9 @@ const HISTORY = 400;
 
 export const S = {
   mode: 'files', id: '', reason: '', partial: false, title: '', revision: '', live: null, history: null, packs: [], speakers: [],
-  sent: '', catalog: {conditions: [], actions: [], gestures: [], emotes: [], poses: [], categories: []},
+  sent: '', catalog: {conditions: [], actions: [], gestures: [], emotes: [], poses: [], categories: [], functions: []},
   files: new Map(), problems: [], loaded: false, status: 'ok', checking: false, version: 0,
-  key: null, node: null, line: 0, choice: 0, tab: 'graph', npcTab: 'form', view: 'home', pack: '', drawer: false, notes: false, query: '',
+  key: null, node: null, line: 0, choice: 0, tab: 'graph', npcTab: 'form', tradeTab: 'form', view: 'home', pack: '', drawer: false, notes: false, query: '',
   variant: -1, met: true, locked: true, where: 'template', instance: null, open: new Set(['npc', 'dialogue', 'template', 'quest'])
 };
 
@@ -385,6 +385,7 @@ function merge(w) {
   S.speakers = (w.speakers || []).map(s => ({id: String(s.id), name: String(s.name || ''), color: String(s.color || ''), moods: (s.moods || []).map(String), speed: Math.max(1, Number(s.speed) || 40)}));
   const c = w.catalog || {};
   S.catalog = Object.fromEntries(['conditions', 'actions', 'gestures', 'emotes', 'poses', 'categories'].map(k => [k, (c[k] || []).map(String)]));
+  S.catalog.functions = (Array.isArray(c.functions) ? c.functions : []).filter(f => f && typeof f.name === 'string').map(f => ({name: f.name, min: Number(f.min) || 0, max: Number(f.max) || 0}));
   const next = new Map();
   for (const raw of w.files || []) {
     const old = S.files.get(keyOf(raw.source, raw.category, String(raw.id)));

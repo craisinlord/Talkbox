@@ -106,21 +106,36 @@ public final class DialogueParser {
     }
 
     private Entry entry(JsonElement json, String unnamedKey, ParseContext ctx) throws ContentException {
-        ContentFields fields = ContentFields.of(json, ctx, "id", "when", "priority", "weight", "goto");
+        ContentFields fields = ContentFields.of(json, ctx, "id", "when", "priority", "weight", "goto", "marker");
         int weight = fields.optInt("weight", 1);
         if (weight < 0) {
             throw fields.at("weight").fail("Weight must be 0 or more");
         }
         boolean fallback = !fields.has("when");
+        Entry.Marker marker = marker(fields);
         Entry entry = new Entry(
                 Keys.keyOr(fields, StableKeys.FIELD, unnamedKey),
                 fields.condition("when", logic),
                 fallback,
                 fields.optInt("priority", 0),
                 weight,
-                fields.requireTarget("goto"));
+                fields.requireTarget("goto"),
+                marker);
         fields.finish();
         return entry;
+    }
+
+    private static Entry.Marker marker(ContentFields fields) throws ContentException {
+        String value = fields.optString("marker");
+        if (value == null) {
+            return Entry.Marker.NONE;
+        }
+        return switch (value) {
+            case "quest" -> Entry.Marker.QUEST;
+            case "turn_in" -> Entry.Marker.TURN_IN;
+            case "none" -> Entry.Marker.NONE;
+            default -> throw fields.at("marker").fail("Unknown marker '" + value + "' (expected quest, turn_in or none)");
+        };
     }
 
     private static Map<String, Node> nodes(NodeParser nodes, JsonElement json, ParseContext ctx) throws ContentException {

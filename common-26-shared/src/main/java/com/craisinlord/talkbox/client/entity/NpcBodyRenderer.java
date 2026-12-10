@@ -34,6 +34,7 @@ public final class NpcBodyRenderer extends HumanoidMobRenderer<TalkboxNpcEntity,
                 ArmorModelSet.bake(slim ? ModelLayers.PLAYER_SLIM_ARMOR : ModelLayers.PLAYER_ARMOR,
                         context.getModelSet(), NpcArmorModel::new),
                 context.getEquipmentRenderer()));
+        NpcBodyLayers.applyTo(this, context, this::addLayer);
     }
 
     @Override
@@ -44,6 +45,7 @@ public final class NpcBodyRenderer extends HumanoidMobRenderer<TalkboxNpcEntity,
     @Override
     public void extractRenderState(TalkboxNpcEntity entity, AvatarRenderState avatar, float partialTick) {
         super.extractRenderState(entity, avatar, partialTick);
+        NpcBodyLayers.extract(this, entity, avatar);
         if (!(avatar instanceof NpcBodyState state)) {
             return;
         }
@@ -51,6 +53,8 @@ public final class NpcBodyRenderer extends HumanoidMobRenderer<TalkboxNpcEntity,
         state.skinTexture = skin.texture();
         state.npcPose = NpcPose.parse(entity.effectivePose());
         state.hasGesture = NpcGestures.sample(entity, state.gesture);
+        state.riding = state.isPassenger;
+        state.animation = NpcModelAnimations.sample(entity, partialTick);
         state.isPassenger = state.isPassenger || state.npcPose == NpcPose.SIT;
         state.showHat = true;
         state.showJacket = true;
@@ -75,8 +79,13 @@ public final class NpcBodyRenderer extends HumanoidMobRenderer<TalkboxNpcEntity,
     protected void setupRotations(AvatarRenderState state, PoseStack pose, float bodyRot, float scale) {
         super.setupRotations(state, pose, bodyRot, scale);
         NpcPose npcPose = state instanceof NpcBodyState npc ? npc.npcPose : NpcPose.STAND;
+        boolean riding = state instanceof NpcBodyState npc && npc.riding;
         switch (npcPose) {
-            case SIT -> pose.translate(0f, -SIT_DROP, 0f);
+            case SIT -> {
+                if (!riding) {
+                    pose.translate(0f, -SIT_DROP, 0f);
+                }
+            }
             case KNEEL -> pose.translate(0f, -KNEEL_DROP, 0f);
             case LEAN -> PoseRotations.rotate(pose, Axis.XP.rotationDegrees(-LEAN_DEGREES));
             case SLEEP -> {

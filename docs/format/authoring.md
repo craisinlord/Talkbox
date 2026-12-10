@@ -9,6 +9,8 @@ All in-game commands need operator level 2 or the matching [permission node](per
 | `/talkbox dev watch [on\|off]` | Shows or toggles the dev-mode file watcher. |
 | `/talkbox test <npc> [<node>]` | Plays the NPC's dialogue for you without the NPC. See [Testing a dialogue](#testing-a-dialogue). |
 | `/talkbox wand [<npc>]` | Gives a [wand](#the-wand), with the NPC as its preset if you name one. |
+| `/talkbox ship`, `/talkbox ship name <name>` | With Create Aeronautics: the ship you stand on, its controls and your spot on it, or gives it a name. See [Ships](abilities.md#ships). |
+| `/talkbox ship assemble <name> [piece]`, `/talkbox ship moor`, `/talkbox ship unmoor` | With Create Aeronautics: turns the structure piece you stand in into a moored ship, or moors and unmoors the ship you stand on. See [Lift-off](abilities.md#ships). |
 | `/talkbox gesture <entity> <name> [seconds]`, `/talkbox emote <entity> <name> [seconds]` | Plays a [gesture](gestures.md) or [emote](../FORMAT.md#46-emotes) on a bound NPC, for everyone near it. |
 | `/talkbox preview <markup>` | Parses markup and reports the plain text, spans, events and any markup problems. |
 | `/talkbox lint` | Lists every error and warning in the loaded content. |

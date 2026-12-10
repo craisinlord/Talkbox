@@ -7,7 +7,7 @@ import java.util.Objects;
 public record Barrier(int index, Kind kind, int track, TimePoint start, double timeout, TbId event, int step, List<Integer> tracks,
         double staticTime) {
 
-    public enum Kind { EVENT, INPUT, ARRIVAL, TRACKS, STEP }
+    public enum Kind { EVENT, INPUT, ARRIVAL, TRACKS, STEP, DIALOGUE }
 
     public Barrier {
         Objects.requireNonNull(kind, "kind");

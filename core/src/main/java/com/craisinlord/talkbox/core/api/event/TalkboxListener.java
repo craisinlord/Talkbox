@@ -30,4 +30,6 @@ public interface TalkboxListener {
     default void sequenceStarted(SequenceStartedEvent event) {}
 
     default void sequenceEnded(SequenceEndedEvent event) {}
+
+    default void npcAttack(NpcAttackEvent event) {}
 }

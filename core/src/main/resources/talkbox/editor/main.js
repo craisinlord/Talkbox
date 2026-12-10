@@ -1,5 +1,6 @@
 import './actions.js';
 import './input.js';
+import './media.js';
 import {prefs} from './actions.js';
 import {connect} from './api.js';
 import * as M from './model.js';

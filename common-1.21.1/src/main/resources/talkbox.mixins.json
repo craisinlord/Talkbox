@@ -6,10 +6,12 @@
   "mixins": [
     "EntityMixin",
     "LivingEntityMixin",
+    "MobGoalsAccessor",
     "MobMixin",
     "PlayerMixin",
     "ServerEntityMixin",
-    "ServerGamePacketListenerAccessor"
+    "ServerGamePacketListenerAccessor",
+    "SinglePoolElementAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

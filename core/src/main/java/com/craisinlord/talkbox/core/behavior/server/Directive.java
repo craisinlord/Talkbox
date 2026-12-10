@@ -24,6 +24,12 @@ public sealed interface Directive {
         }
     }
 
+    record Ally(UUID player, double distance, double speed, double teleportDistance, long untilTick, boolean crossDimensions) implements Directive {
+        public Ally {
+            Objects.requireNonNull(player, "player");
+        }
+    }
+
     record Lead(UUID player, List<Vec3> waypoints, double speed, double waitDistance, double resumeDistance, double arriveDistance,
             long giveUpTick, DirectiveHook onArrive, DirectiveHook onGiveUp, Then then) implements Directive {
         public Lead {

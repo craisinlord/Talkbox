@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../../../../schema/sequence.schema.json",
+  "format": 1,
+  "letterbox": true,
+  "actors": {
+    "mage": { "npc": "battles:mage", "at": { "relative_to": "player", "offset": [-2, 0, -4] }, "arrive": "portal" },
+    "medic": { "npc": "battles:medic", "at": { "relative_to": "player", "offset": [2, 0, -4] }, "arrive": "portal" },
+    "hand": { "template": "battles:guild_hand", "at": { "relative_to": "mage", "offset": [0, 0, -2] }, "look_at": "medic", "if": { "type": "talkbox:flag", "flag": "player.allies_promised" } }
+  },
+  "tracks": {
+    "main": [
+      { "type": "wait", "seconds": 1 },
+      { "type": "camera_key", "shot": "talkbox:over_shoulder", "of": "mage" },
+      { "type": "line", "speaker": "battles:mage", "text": "The council is here.", "wait_for_input": true },
+      { "type": "npc_look", "npc": "hand", "target": "player" },
+      { "type": "camera_key", "shot": "talkbox:over_shoulder", "of": "medic", "duration": 1 },
+      { "type": "line", "speaker": "battles:medic", "text": "Say what you came to say.", "wait_for_input": true },
+      { "type": "camera_release" }
+    ]
+  }
+}

@@ -1,8 +1,10 @@
 package com.craisinlord.talkbox.core.content;
 
+import com.craisinlord.talkbox.core.ability.NpcAbilities;
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.behavior.BehaviorPlan;
 import com.craisinlord.talkbox.core.behavior.RespawnRule;
+import com.craisinlord.talkbox.core.combat.CombatSpec;
 import com.craisinlord.talkbox.core.logic.Condition;
 import com.craisinlord.talkbox.core.relationship.NpcRelationship;
 import com.craisinlord.talkbox.core.world.ItemStackSpec;
@@ -26,7 +28,9 @@ public record NpcDefinition(
         Condition visibleTo,
         AutoBind autoBind,
         BehaviorPlan plan,
-        NpcRelationship relationship) {
+        NpcRelationship relationship,
+        CombatSpec combat,
+        NpcAbilities abilities) {
     public static final int CURRENT_FORMAT = 1;
 
     public NpcDefinition {
@@ -39,6 +43,25 @@ public record NpcDefinition(
         nameKnown = nameKnown == null ? Condition.ALWAYS : nameKnown;
         plan = plan == null ? BehaviorPlan.from(behavior) : plan;
         relationship = relationship == null ? NpcRelationship.NONE : relationship;
+        abilities = abilities == null ? NpcAbilities.NONE : abilities;
+    }
+
+    public NpcDefinition(TbId id, int format, TextSource name, TextSource title, TextSource unknownName, Condition nameKnown, TbId speaker,
+            TbId dialogue, TbId barks, Behavior behavior, Appearance appearance, List<Variant> variants, Condition visibleTo,
+            AutoBind autoBind, BehaviorPlan plan, NpcRelationship relationship, CombatSpec combat) {
+        this(id, format, name, title, unknownName, nameKnown, speaker, dialogue, barks, behavior, appearance, variants, visibleTo, autoBind,
+                plan, relationship, combat, null);
+    }
+
+    public NpcDefinition(TbId id, int format, TextSource name, TextSource title, TextSource unknownName, Condition nameKnown, TbId speaker,
+            TbId dialogue, TbId barks, Behavior behavior, Appearance appearance, List<Variant> variants, Condition visibleTo,
+            AutoBind autoBind, BehaviorPlan plan, NpcRelationship relationship) {
+        this(id, format, name, title, unknownName, nameKnown, speaker, dialogue, barks, behavior, appearance, variants, visibleTo, autoBind,
+                plan, relationship, null);
+    }
+
+    public boolean fights() {
+        return combat != null;
     }
 
     public NpcDefinition(TbId id, int format, TextSource name, TextSource title, TextSource unknownName, Condition nameKnown, TbId speaker,

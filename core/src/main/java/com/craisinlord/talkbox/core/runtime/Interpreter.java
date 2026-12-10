@@ -329,7 +329,7 @@ final class Interpreter {
         boolean sameSpeaker = speaker(null, dialogue).equals(speaker(null, definition));
         definition = dialogue;
         if (now instanceof Node.HandIn handIn && before instanceof Node.HandIn old) {
-            if (sameSpeaker && handIn.prompt().equals(old.prompt()) && handIn.item().equals(old.item()) && handIn.count() == old.count()) {
+            if (sameSpeaker && handIn.prompt().equals(old.prompt()) && handIn.items().equals(old.items())) {
                 pending = new Prompt(dialogue, handIn);
             } else {
                 promptHandIn(dialogue, handIn);
@@ -698,7 +698,7 @@ final class Interpreter {
     private void promptHandIn(DialogueDefinition dialogue, Node.HandIn handIn) {
         pending = new Prompt(dialogue, handIn);
         session.prompt(SessionState.AWAITING_HAND_IN, seq -> new ConversationEffect.RequestHandIn(
-                seq, handIn.prompt(), speaker(null, dialogue), handIn.item(), handIn.count()));
+                seq, handIn.prompt(), speaker(null, dialogue), handIn.items()));
     }
 
     private void promptInput(DialogueDefinition dialogue, Node.Input input) {

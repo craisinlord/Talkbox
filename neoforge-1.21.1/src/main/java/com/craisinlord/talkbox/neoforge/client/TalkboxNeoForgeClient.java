@@ -2,6 +2,7 @@ package com.craisinlord.talkbox.neoforge.client;
 
 import com.craisinlord.talkbox.Talkbox;
 import com.craisinlord.talkbox.client.TalkboxClient;
+import com.craisinlord.talkbox.client.EditorResourceReload;
 import com.craisinlord.talkbox.client.entity.TalkboxNpcRenderer;
 import com.craisinlord.talkbox.mc.net.TalkboxPayload;
 import com.craisinlord.talkbox.mc.registry.TalkboxObjects;
@@ -26,6 +27,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 @Mod(value = Talkbox.MOD_ID, dist = Dist.CLIENT)
 public final class TalkboxNeoForgeClient {
     public TalkboxNeoForgeClient(IEventBus modBus, ModContainer container) {
+        EditorResourceReload.install();
         TalkboxClient.initClient();
         TalkboxClient.state().platform().setServerSender(frame -> PacketDistributor.sendToServer(new TalkboxPayload(frame)));
         container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) -> TalkboxClient.createSettingsScreen(parent));

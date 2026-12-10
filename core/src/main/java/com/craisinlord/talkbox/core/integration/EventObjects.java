@@ -12,6 +12,7 @@ import com.craisinlord.talkbox.core.api.event.GiftGivenEvent;
 import com.craisinlord.talkbox.core.api.event.ItemsReceivedEvent;
 import com.craisinlord.talkbox.core.api.event.LineShownEvent;
 import com.craisinlord.talkbox.core.api.event.NodeReachedEvent;
+import com.craisinlord.talkbox.core.api.event.NpcAttackEvent;
 import com.craisinlord.talkbox.core.api.event.QuestChangeKind;
 import com.craisinlord.talkbox.core.api.event.QuestChangedEvent;
 import com.craisinlord.talkbox.core.api.event.ReceivedItem;
@@ -37,6 +38,86 @@ final class EventObjects {
     }
 
     record SequenceStarted(UUID player, UUID run, TbId sequence) implements SequenceStartedEvent {}
+
+    static final class NpcAttack implements NpcAttackEvent {
+        private final TbId event;
+        private final TbId npc;
+        private final UUID attacker;
+        private final UUID target;
+        private final TbId targetType;
+        private final String role;
+        private final String side;
+        private final UUID leader;
+        private final TbId battle;
+        private volatile boolean handled;
+
+        NpcAttack(TbId event, TbId npc, UUID attacker, UUID target, TbId targetType, String role, String side, UUID leader, TbId battle) {
+            this.event = event;
+            this.npc = npc;
+            this.attacker = attacker;
+            this.target = target;
+            this.targetType = targetType;
+            this.role = role;
+            this.side = side;
+            this.leader = leader;
+            this.battle = battle;
+        }
+
+        @Override
+        public TbId event() {
+            return event;
+        }
+
+        @Override
+        public TbId npc() {
+            return npc;
+        }
+
+        @Override
+        public UUID attacker() {
+            return attacker;
+        }
+
+        @Override
+        public UUID target() {
+            return target;
+        }
+
+        @Override
+        public TbId targetType() {
+            return targetType;
+        }
+
+        @Override
+        public String role() {
+            return role;
+        }
+
+        @Override
+        public String side() {
+            return side;
+        }
+
+        @Override
+        public Optional<UUID> leader() {
+            return Optional.ofNullable(leader);
+        }
+
+        @Override
+        public Optional<TbId> battle() {
+            return Optional.ofNullable(battle);
+        }
+
+        @Override
+        public boolean handled() {
+            return handled;
+        }
+
+        @Override
+        public void handle() {
+            handled = true;
+        }
+    }
 
     record SequenceEnded(UUID player, UUID run, TbId sequence, SequenceEndKind kind) implements SequenceEndedEvent {}
 

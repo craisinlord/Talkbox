@@ -49,6 +49,41 @@ repositories {
     }
 }
 
+repositories {
+    maven {
+        url = 'https://cursemaven.com'
+        content { includeGroup 'curse.maven' }
+    }
+    maven {
+        url = 'https://code.redspace.io/releases'
+        content { includeGroup 'io.redspace' }
+    }
+    maven {
+        url = 'https://maven.createmod.net'
+        content { includeGroup 'com.simibubi.create' }
+    }
+    maven {
+        url = 'https://maven.twelveiterations.com/repository/maven-public/'
+        content { includeGroup 'net.blay09.mods' }
+    }
+    maven {
+        url = 'https://maven.theillusivec4.top/'
+        content { includeGroup 'top.theillusivec4.curios' }
+    }
+    maven {
+        url = 'https://maven.kosmx.dev/'
+        content { includeGroup 'dev.kosmx.player-anim' }
+    }
+    maven {
+        url = 'https://maven.blamejared.com/'
+        content {
+            includeGroup 'com.hollingsworth.ars_nouveau'
+            includeGroup 'tschipp.carryon'
+            includeGroup 'vazkii.patchouli'
+        }
+    }
+}
+
 apply from: '../gradle/target.gradle'
 
 tasks.withType(JavaCompile).configureEach {
@@ -101,6 +136,95 @@ dependencies {
     compileOnly(fg.deobf("dev.latvian.mods:rhino-forge:${rhino_version}")) { transitive = false }
     compileOnly(fg.deobf("dev.architectury:architectury-forge:${architectury_version}")) { transitive = false }
     compileOnly(fg.deobf("software.bernie.geckolib:geckolib-forge-${minecraft_version}:${geckolib_version}")) { transitive = false }
+}
+
+def abilityMods = [
+    "curse.maven:iceandfire-ce-1040076:${iceandfire_curse_file}",
+    "maven.modrinth:uranus:${uranus_modrinth_version}",
+    "io.redspace:irons_spellbooks:${irons_version}",
+    "com.hollingsworth.ars_nouveau:ars_nouveau-${minecraft_version}:${ars_nouveau_version}",
+    "maven.modrinth:better-combat:${bettercombat_modrinth_version}",
+    "com.simibubi.create:create-${minecraft_version}:${create_version}:slim",
+    "curse.maven:familiarslib-1316458:${familiarslib_curse_file}",
+    "net.blay09.mods:waystones-forge:${waystones_version}",
+    "net.blay09.mods:balm-forge:${balm_version}",
+    "top.theillusivec4.curios:curios-forge:${curios_version}",
+    "dev.kosmx.player-anim:player-animation-lib-forge:${playeranimator_version}",
+    "maven.modrinth:embers-atlas:${embers_atlas_modrinth_version}",
+    "maven.modrinth:embers-teams-and-claims:${embers_claims_modrinth_version}",
+    "tschipp.carryon:carryon-forge-${minecraft_version}:${carryon_version}",
+    "vazkii.patchouli:Patchouli:${patchouli_version}",
+    "maven.modrinth:sophisticated-backpacks:${sophisticated_backpacks_modrinth_version}",
+    "maven.modrinth:sophisticated-core:${sophisticated_core_modrinth_version}",
+    "maven.modrinth:inventorio:${inventorio_modrinth_version}",
+    "maven.modrinth:guard-villagers:${guardvillagers_modrinth_version}",
+    "maven.modrinth:combat-roll:${combatroll_modrinth_version}"
+]
+
+dependencies {
+    abilityMods.each { coordinate -> compileOnly(fg.deobf(coordinate)) { transitive = false } }
+}
+
+sourceSets {
+    linkage {
+        java {
+            srcDir '../neoforge-1.21.1/src/smoke/java'
+            include 'com/craisinlord/talkbox/smoke/LinkageCheck.java'
+        }
+    }
+}
+
+dependencies {
+    linkageImplementation 'org.ow2.asm:asm-tree:9.7'
+}
+
+tasks.register('checkAbilityLinkage', JavaExec) {
+    group = 'verification'
+    description = 'Checks that every class, method and field the ability compat code uses exists in the deobfuscated mod jars'
+    dependsOn 'compileJava'
+    def modules = abilityMods.collect { it.split(':')[1] }
+    def classesDir = sourceSets.main.java.destinationDirectory
+    classpath = sourceSets.linkage.runtimeClasspath + configurations.compileClasspath
+    mainClass = 'com.craisinlord.talkbox.smoke.LinkageCheck'
+    argumentProviders.add({
+        def jars = configurations.compileClasspath.resolvedConfiguration.resolvedArtifacts
+                .findAll { artifact -> modules.any { artifact.moduleVersion.id.name.startsWith(it) } }
+                .collect { it.file.absolutePath }
+        [classesDir.get().asFile.absolutePath] + jars
+    } as CommandLineArgumentProvider)
+}
+
+if (project.hasProperty('tbSmoke')) {
+    sourceSets {
+        smoke {
+            compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+            runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+        }
+    }
+    minecraft.runs {
+        gameTestServer {
+            workingDirectory project.file('build/smoke')
+            jvmArgs '-Dmixin.env.remapRefMap=true', "-Dmixin.env.refMapRemappingFile=${projectDir}/build/createSrgToMcp/output.srg"
+            property 'forge.enabledGameTestNamespaces', 'talkbox'
+            mods {
+                talkbox {
+                    source sourceSets.main
+                    source sourceSets.smoke
+                }
+            }
+        }
+    }
+    tasks.matching { it.name == 'runGameTestServer' }.configureEach { task ->
+        def log = project.file('build/smoke/logs/latest.log')
+        task.doFirst { log.delete() }
+        task.doLast {
+            def text = log.exists() ? log.getText('UTF-8') : ''
+            if (!(text =~ /All \d+ required tests passed/)) {
+                def failed = text.readLines().findAll { it.contains('failed') || it.contains('::') }
+                throw new GradleException('Talkbox Forge gametests did not pass:' + System.lineSeparator() + failed.join(System.lineSeparator()))
+            }
+        }
+    }
 }
 
 mixin {

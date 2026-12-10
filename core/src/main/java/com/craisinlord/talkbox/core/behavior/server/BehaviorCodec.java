@@ -25,6 +25,8 @@ public final class BehaviorCodec {
     private static final String WALK = "walk";
     private static final String FOLLOW = "follow";
     private static final String LEAD = "lead";
+    private static final String ALLY = "ally";
+    private static final String CROSS = "x";
     private static final String TYPE = "t";
     private static final String RADIUS = "r";
     private static final String SPEED = "s";
@@ -132,6 +134,14 @@ public final class BehaviorCodec {
             json.addProperty(SPEED, follow.speed());
             json.addProperty(TELEPORT, follow.teleportDistance());
             json.addProperty(UNTIL, follow.untilTick());
+        } else if (directive instanceof Directive.Ally ally) {
+            json.addProperty(KIND, ALLY);
+            json.addProperty(PLAYER, ally.player().toString());
+            json.addProperty(DISTANCE, ally.distance());
+            json.addProperty(SPEED, ally.speed());
+            json.addProperty(TELEPORT, ally.teleportDistance());
+            json.addProperty(UNTIL, ally.untilTick());
+            json.addProperty(CROSS, ally.crossDimensions());
         } else if (directive instanceof Directive.Lead lead) {
             json.addProperty(KIND, LEAD);
             json.addProperty(PLAYER, lead.player().toString());
@@ -188,6 +198,14 @@ public final class BehaviorCodec {
                 }
                 return Optional.of(new Directive.Follow(player, doubleOf(json, DISTANCE, 3), doubleOf(json, SPEED, 1), doubleOf(json, TELEPORT, 24),
                         longOf(json, UNTIL)));
+            }
+            if (ALLY.equals(kind)) {
+                UUID player = uuidOf(json);
+                if (player == null) {
+                    return Optional.empty();
+                }
+                return Optional.of(new Directive.Ally(player, doubleOf(json, DISTANCE, 4), doubleOf(json, SPEED, 1.1), doubleOf(json, TELEPORT, 32),
+                        longOf(json, UNTIL), boolOf(json, CROSS)));
             }
             if (LEAD.equals(kind)) {
                 UUID player = uuidOf(json);

@@ -1,8 +1,12 @@
 package com.craisinlord.talkbox.core.sequence.server;
 
+import com.craisinlord.talkbox.core.ability.MountSpec;
+import com.craisinlord.talkbox.core.ability.SpellCast;
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.platform.NpcHandle;
+import com.craisinlord.talkbox.core.sequence.StructureFrame;
 import com.craisinlord.talkbox.core.sequence.Vec3;
+import com.craisinlord.talkbox.core.ship.PilotOrder;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,6 +29,48 @@ public interface SequenceStage {
 
     void lookNpc(NpcHandle npc, Vec3 point);
 
+    default Optional<String> npcPose(NpcHandle npc) {
+        return Optional.empty();
+    }
+
+    default void poseNpc(NpcHandle npc, String pose) {}
+
+    default boolean mountNpc(NpcHandle npc, MountSpec mount) {
+        return false;
+    }
+
+    default boolean dismountNpc(NpcHandle npc, boolean removeMount) {
+        return false;
+    }
+
+    default boolean flyNpc(NpcHandle npc, Vec3 target, double speed, boolean land) {
+        return false;
+    }
+
+    default boolean circleNpc(NpcHandle npc, Vec3 center, double radius, double height, int ticks, double speed) {
+        return false;
+    }
+
+    default boolean castSpell(NpcHandle npc, SpellCast cast, Vec3 at, Optional<NpcHandle> targetNpc, UUID targetPlayer, boolean cosmetic) {
+        return false;
+    }
+
+    default boolean boardNpc(NpcHandle npc, Vec3 near, double radius) {
+        return false;
+    }
+
+    default boolean pilotNpc(NpcHandle npc, Vec3 target, PilotOrder order, boolean instant) {
+        return false;
+    }
+
+    default boolean npcPiloting(NpcHandle npc) {
+        return false;
+    }
+
+    default boolean assembleShip(UUID player, String piece, String ship) {
+        return false;
+    }
+
     void gesture(NpcHandle npc, String gesture);
 
     default void gesture(NpcHandle npc, String gesture, int ticks) {
@@ -38,4 +84,12 @@ public interface SequenceStage {
     void sound(UUID player, TbId sound, Vec3 at, float volume, float pitch);
 
     void lockPlayer(UUID player, boolean locked);
+
+    default Optional<StructureFrame> structureAt(UUID player, String selector) {
+        return Optional.empty();
+    }
+
+    default Optional<StructureFrame> pieceAt(UUID player, String selector) {
+        return Optional.empty();
+    }
 }

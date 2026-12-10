@@ -33,9 +33,9 @@ public final class NpcLabelRenderer {
     public static final float BACKGROUND_OPACITY = 0.25f;
     private static final int MAX_CACHED_TEXTS = 256;
 
-    private static final FormattedCharSequence QUEST = marker("!");
-    private static final FormattedCharSequence TURN_IN = marker("?");
-    private static final FormattedCharSequence DIALOGUE = marker("\u2026");
+    private static final FormattedCharSequence QUEST = marker(symbolFor(MarkerKind.QUEST_AVAILABLE));
+    private static final FormattedCharSequence TURN_IN = marker(symbolFor(MarkerKind.TURN_IN));
+    private static final FormattedCharSequence DIALOGUE = marker(symbolFor(MarkerKind.NEW_DIALOGUE));
     private static final FormattedCharSequence BLANK = FormattedCharSequence.EMPTY;
 
     private final Map<String, FormattedCharSequence> parsed = new HashMap<>();
@@ -84,11 +84,11 @@ public final class NpcLabelRenderer {
         return TalkboxClient.ready() && TalkboxClient.state().controller().hidesNameplates();
     }
 
-    private static boolean showsPlate(TalkboxNpcEntity npc) {
+    public static boolean showsPlate(TalkboxNpcEntity npc) {
         return !TalkboxClient.ready() || TalkboxClient.state().controller().showsNameplate(npc.getId());
     }
 
-    private static MarkerKind markerFor(TalkboxNpcEntity npc) {
+    public static MarkerKind markerFor(TalkboxNpcEntity npc) {
         if (!TalkboxClient.ready()) {
             return MarkerKind.NONE;
         }
@@ -137,6 +137,15 @@ public final class NpcLabelRenderer {
         font.drawInBatch8xOutline(glyph, x, y, colorFor(kind), UiColors.MARKER_OUTLINE, pose.last().pose(), buffers,
                 light);
         pose.popPose();
+    }
+
+    public static String symbolFor(MarkerKind kind) {
+        return switch (kind) {
+            case QUEST_AVAILABLE -> "!";
+            case TURN_IN -> "?";
+            case NEW_DIALOGUE -> "…";
+            default -> null;
+        };
     }
 
     public static FormattedCharSequence glyphFor(MarkerKind kind) {

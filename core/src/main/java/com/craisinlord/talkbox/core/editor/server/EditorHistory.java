@@ -18,7 +18,6 @@ import java.util.stream.Stream;
 public final class EditorHistory {
     public static final String FOLDER = "history";
     public static final long DEFAULT_TOTAL_BYTES = 64L * 1024 * 1024;
-    private static final String EXTENSION = ".json";
     private static final int MAX_NAME = 32;
     private static final long UNKNOWN = -1;
 
@@ -82,9 +81,10 @@ public final class EditorHistory {
             throw new IOException("the history folder is behind a link");
         }
         String name = safe(player);
-        Path file = folder.resolve(now + "-" + name + EXTENSION);
+        String extension = EditorPaths.extension(key);
+        Path file = folder.resolve(now + "-" + name + extension);
         for (int copy = 2; Files.exists(file, LinkOption.NOFOLLOW_LINKS); copy++) {
-            file = folder.resolve(now + "-" + copy + "-" + name + EXTENSION);
+            file = folder.resolve(now + "-" + copy + "-" + name + extension);
         }
         Files.write(file, before);
         try {

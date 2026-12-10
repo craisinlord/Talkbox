@@ -15,7 +15,7 @@ public final class NetLimits {
     public static final int MAX_MOD_VERSION_CHARS = 64;
     public static final int MAX_REASON_CHARS = 512;
 
-    public static final int MAX_SPEAKERS = 16;
+    public static final int MAX_SPEAKERS = 32;
     public static final int MAX_LINE_REF_CHARS = 512;
     public static final int MAX_MARKUP_CHARS = 32_768;
     public static final int MAX_TRANSLATE_KEY_CHARS = 256;
@@ -31,6 +31,7 @@ public final class NetLimits {
     public static final int MAX_TIMEOUT_TICKS = 72_000;
 
     public static final int MAX_HAND_IN_COUNT = 4_096;
+    public static final int MAX_HAND_IN_ITEMS = 32;
     public static final int MAX_INPUT_CHARS = 256;
 
 

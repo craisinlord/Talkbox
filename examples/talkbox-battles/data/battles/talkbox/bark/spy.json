@@ -1,0 +1,8 @@
+{
+  "$schema": "../../../../../../schema/bark.schema.json",
+  "format": 1,
+  "speaker": "battles:spy",
+  "barks": [
+    { "id": "gone", "trigger": { "type": "custom", "event": "talkbox:npc_escaped" }, "lines": ["Not today!"] }
+  ]
+}

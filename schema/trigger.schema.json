@@ -17,6 +17,27 @@
   "$defs": {
     "seconds": { "type": "number", "minimum": 0, "maximum": 604800 },
     "matcher": { "description": "An id, or #tag.", "type": "string", "pattern": "^#?([a-z0-9_.-]+:)?[a-z0-9_./-]+$" },
+    "piece": { "description": "A template id, or a prefix ending in * that names its namespace.", "type": "string", "pattern": "^(([a-z0-9_.-]+:)?[a-z0-9_./-]+|[a-z0-9_.-]+:[a-z0-9_./-]*[*])$" },
+    "local_box": {
+      "description": "Corners in blocks from the piece's center, in the piece's own axes (they turn with the piece). Decimals allowed.",
+      "type": "object",
+      "properties": {
+        "from": { "type": "array", "items": { "type": "number", "minimum": -4096, "maximum": 4096 }, "minItems": 3, "maxItems": 3 },
+        "to": { "type": "array", "items": { "type": "number", "minimum": -4096, "maximum": 4096 }, "minItems": 3, "maxItems": 3 }
+      },
+      "required": ["from", "to"],
+      "additionalProperties": false
+    },
+    "local_sphere": {
+      "description": "A sphere around an offset from the piece's center, in the piece's own axes.",
+      "type": "object",
+      "properties": {
+        "center": { "type": "array", "items": { "type": "number", "minimum": -4096, "maximum": 4096 }, "minItems": 3, "maxItems": 3, "default": [0, 0, 0] },
+        "radius": { "type": "number", "exclusiveMinimum": 0, "maximum": 4096 }
+      },
+      "required": ["radius"],
+      "additionalProperties": false
+    },
     "trigger": {
       "type": "object",
       "properties": {
@@ -66,6 +87,28 @@
           },
           "required": ["type"],
           "oneOf": [{ "required": ["box"] }, { "required": ["sphere"] }],
+          "additionalProperties": false
+        },
+        {
+          "description": "A region inside a structure piece: the structure, optionally which pieces, and optionally a box or sphere in the piece's own axes.",
+          "type": "object",
+          "properties": {
+            "type": { "enum": ["region"] },
+            "on": { "enum": ["enter", "leave"], "default": "enter" },
+            "dimension": { "$ref": "common.schema.json#/$defs/id" },
+            "structure": { "description": "A structure id or #tag the player must be inside.", "$ref": "#/$defs/matcher" },
+            "piece": {
+              "description": "Template id of the jigsaw piece, a list of them, or a prefix ending in *. Without it, any piece of the structure.",
+              "anyOf": [
+                { "$ref": "#/$defs/piece" },
+                { "type": "array", "items": { "$ref": "#/$defs/piece" }, "minItems": 1 }
+              ]
+            },
+            "box": { "$ref": "#/$defs/local_box" },
+            "sphere": { "$ref": "#/$defs/local_sphere" }
+          },
+          "required": ["type", "structure"],
+          "not": { "required": ["box", "sphere"] },
           "additionalProperties": false
         },
         {

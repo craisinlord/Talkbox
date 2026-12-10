@@ -32,6 +32,7 @@ public final class BehaviorMemory {
     private static final String SEEN = "seen";
     private static final String POS = "pos";
     private static final String DIMENSION = "dim";
+    private static final String SHIP = "ship";
     private static final String SET = "set";
 
     private static final long GONE = -1L;
@@ -145,6 +146,9 @@ public final class BehaviorMemory {
         if (point.dimension() != null) {
             obj.addProperty(DIMENSION, point.dimension().toString());
         }
+        if (point.ship() != null) {
+            obj.addProperty(SHIP, point.ship());
+        }
         if (set) {
             obj.addProperty(SET, true);
         }
@@ -162,7 +166,8 @@ public final class BehaviorMemory {
         }
         JsonElement dim = obj.get(DIMENSION);
         TbId dimension = dim != null && dim.isJsonPrimitive() ? TbId.tryParse(dim.getAsString(), "minecraft") : null;
-        return new PlaceRef.Point(pos, dimension);
+        JsonElement ship = obj.get(SHIP);
+        return new PlaceRef.Point(pos, dimension, ship != null && ship.isJsonPrimitive() ? ship.getAsString() : null);
     }
 
     static JsonArray vec(Vec3 vec) {

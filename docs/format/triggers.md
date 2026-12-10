@@ -67,7 +67,7 @@ Each trigger's memory (how often and when it fired) is keyed `<set id>#<trigger 
 
 | `type` | Fields | Fires when |
 |---|---|---|
-| `region` | `on`: `enter` (default) or `leave`; `dimension` (optional, any if omitted); exactly one of `box {from, to}` (inclusive block corners) or `sphere {center, radius}` | The player crosses the region's edge. |
+| `region` | `on`: `enter` (default) or `leave`; `dimension` (optional, any if omitted); exactly one of `box {from, to}` (inclusive block corners) or `sphere {center, radius}`. Or, inside a structure: `structure`, optional `piece`, optional `box` or `sphere` in the piece's axes ([below](#regions-in-structure-pieces)) | The player crosses the region's edge. |
 | `item_use` | `item` (id or `#tag`, required); `sneaking` (optional `true`/`false`) | The player right-clicks with the item in hand (not on a block or entity). |
 | `first_join` | none | A brand-new player joins for the first time. With a `delay`, a player who leaves before it ends gets it on their next join. |
 | `join` | none | Any player joins. |
@@ -85,7 +85,35 @@ Each trigger's memory (how often and when it fired) is keyed `<set id>#<trigger 
 | `custom` | `event` (id, required) | `/talkbox event <player> <id>` or `TalkboxServerApi.postEvent(player, id)`. |
 | `othermod:event` | whatever that mod defines | A trigger event from another mod ([Java API](../api.md#trigger-events)). Without that mod, the trigger file does not load, so keep such triggers in a file of their own. |
 
-Ids in `item`, `damage`, `killer`, `entity`, `dimension`, `from`, `to` and `advancement` default to the `minecraft` namespace; `quest` and `custom` ids default to the file's namespace.
+Ids in `item`, `damage`, `killer`, `entity`, `dimension`, `from`, `to`, `advancement`, `structure` and `piece` default to the `minecraft` namespace; `quest` and `custom` ids default to the file's namespace.
+
+### Regions in structure pieces
+
+Generated structures have no fixed coordinates, and in a jigsaw structure the rooms move between seeds. A region with a `structure` is anchored to the structure's pieces instead of the world, so a scene can start in one room:
+
+```json
+{ "id": "echo_grand_library",
+  "event": { "type": "region", "structure": "integrated_stronghold:stronghold",
+             "piece": "integrated_stronghold:grand_library/grand_library",
+             "box": { "from": [-3, -2, -3], "to": [3, 2, 3] } },
+  "once": true, "start": "@sequence:example:echo/grand_library" }
+```
+
+| Field | Default | Meaning |
+|---|---|---|
+| `structure` | required | A structure id or `#tag` the player must be inside. |
+| `piece` | any | The template id of the jigsaw piece, a list of them, or a prefix ending in `*` (`"integrated_stronghold:portal_room/*"`). Without it, any piece of the structure counts. |
+| `box` | whole piece | `{ "from": [x, y, z], "to": [x, y, z] }`: corners in blocks from the center of the piece's bounding box, in the piece's own axes. Decimals are allowed, and the corners are not widened by a block the way world boxes are, so `[-3, -2, -3]` to `[3, 2, 3]` is 6 blocks across. |
+| `sphere` | whole piece | `{ "center": [x, y, z], "radius": r }`, the center an offset from the piece's center (default `[0, 0, 0]`). |
+| `on`, `dimension` | | As for any region. |
+
+Offsets turn with the piece: `[0, 0, -5]` is always the same side of the room, whichever way it generated. x and z are the axes of the template as saved in its structure block (rotation `none`); y is up and does not turn. A box only counts inside the piece's own bounding box.
+
+The player is in the smallest piece around them, so where a corridor's box overlaps a room's, the corridor wins in the overlap. Only pieces built from a single template have a template id (`PoolElementStructurePiece`s from vanilla and Integrated API jigsaw pools); other pieces, such as those of vanilla strongholds or mansions, only match without `piece`.
+
+`/talkbox regions` prints the structure and piece each player stands in, with its template id, rotation, bounding box and the player's offset from its center in the piece's axes: stand where the scene should start and copy the numbers.
+
+Cost: the structure lookup runs on the same sampled position as other regions, only while some trigger names a structure, and only for the structures the triggers name. The piece the player is in is kept until they leave its box, so walking around a room reads no world data.
 
 ### How each event is detected
 
@@ -134,7 +162,7 @@ Memory lives in the player's data (section `triggers`, schema 1) and, for world-
 | `/talkbox triggers list [<player>]` | Every loaded trigger; with a player (or when run by one), how often it fired for them and whether it is ready. |
 | `/talkbox triggers reset <player> [<set> [<id>]]` | Forgets trigger memory: all of the player's, one set or one trigger (world-scope entries too). |
 | `/talkbox triggers fire <player> <set> <id> [force]` | Fires a trigger now. Without `force` its condition and limits still apply. |
-| `/talkbox regions [<player>]` | Which trigger regions each player is in. |
+| `/talkbox regions [<player>]` | Which trigger regions each player is in, the structure pieces they stand in (template, rotation, box, offset from the piece's center), and every piece region. |
 | `/talkbox event <player> <id>` | Posts a custom event (also advances `custom` quest objectives, resumes waiting sequences and plays matching barks). |
 
 The server log at debug level has a line for every trigger that fires or is skipped, with the reason.
@@ -151,6 +179,8 @@ The server log at debug level has a line for every trigger that fires or is skip
 |---|---|
 | Unknown event type | error |
 | Region with neither or both of `box`/`sphere`; radius ≤ 0 | error |
+| `piece` without `structure`; a piece region with both `box` and `sphere` | error |
+| A `piece` prefix with a `*` that is not last, or without a namespace | error |
 | `start` that is not `@dialogue:` or `@sequence:` | error |
 | Unknown dialogue, node or sequence | error |
 | Unknown `npc` | error |
@@ -166,6 +196,8 @@ The server log at debug level has a line for every trigger that fires or is skip
 | `quest` event naming an unknown quest | warning |
 | Empty set | warning |
 | `busy: interrupt` with priority ≤ 0 | info |
-| Region without `dimension` | info |
+| A piece region's `structure` that is not a registered structure or structure tag (on load in the log, and in `/talkbox lint`) | warning |
+| Region without `dimension` (world regions only) | info |
+| A piece region's box or sphere spanning more than 256 blocks | info |
 | Region thinner than 2 blocks horizontally | info |
 | `first_join` with `once` (redundant) | info |

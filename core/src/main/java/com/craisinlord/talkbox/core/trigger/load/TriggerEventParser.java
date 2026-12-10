@@ -13,13 +13,18 @@ import com.craisinlord.talkbox.core.api.Value;
 import com.craisinlord.talkbox.core.state.VariableRef;
 import com.craisinlord.talkbox.core.state.VariableScope;
 import com.craisinlord.talkbox.core.trigger.IdMatcher;
+import com.craisinlord.talkbox.core.trigger.PieceRegion;
 import com.craisinlord.talkbox.core.trigger.Occurrence;
 import com.craisinlord.talkbox.core.trigger.TriggerEvent;
 import com.craisinlord.talkbox.core.trigger.TriggerEventType;
 import com.craisinlord.talkbox.core.world.AreaParser;
+import com.craisinlord.talkbox.core.world.LocalArea;
+import com.craisinlord.talkbox.core.world.PieceMatcher;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -109,13 +114,89 @@ public final class TriggerEventParser {
     }
 
     private static TriggerEvent region(JsonObject obj, ParseContext ctx) throws ContentException {
-        JsonFields.warnUnknown(obj, ctx, List.of("type", "on", "dimension", AreaParser.BOX, AreaParser.SPHERE));
+        JsonFields.warnUnknown(obj, ctx, List.of("type", "on", "dimension", STRUCTURE, PIECE, AreaParser.BOX, AreaParser.SPHERE));
         String on = JsonFields.optToken(obj, "on", "enter", ctx).toLowerCase(Locale.ROOT);
         if (!on.equals("enter") && !on.equals("leave")) {
             throw ctx.at("on").fail("Expected \"enter\" or \"leave\" but found '" + on + "'");
         }
         TbId dimension = JsonFields.optId(obj, "dimension", "minecraft", ctx);
+        if (JsonFields.has(obj, STRUCTURE)) {
+            return new TriggerEvent.Region(null, dimension, on.equals("leave"), pieceRegion(obj, ctx));
+        }
+        if (JsonFields.has(obj, PIECE)) {
+            throw ctx.at(PIECE).fail("\"piece\" needs a \"structure\"; without one, \"box\" and \"sphere\" are world coordinates");
+        }
         return new TriggerEvent.Region(AreaParser.parse(obj, ctx), dimension, on.equals("leave"));
+    }
+
+    private static final String STRUCTURE = "structure";
+    private static final String PIECE = "piece";
+
+    private static PieceRegion pieceRegion(JsonObject obj, ParseContext ctx) throws ContentException {
+        IdMatcher structure = matcher(obj, STRUCTURE, "minecraft", true, ctx);
+        PieceMatcher piece = JsonFields.has(obj, PIECE) ? pieces(obj.get(PIECE), ctx.at(PIECE)) : null;
+        boolean box = JsonFields.has(obj, AreaParser.BOX);
+        boolean sphere = JsonFields.has(obj, AreaParser.SPHERE);
+        if (box && sphere) {
+            throw ctx.fail("A piece region takes \"box\" or \"sphere\", not both");
+        }
+        LocalArea area = box ? localBox(obj.get(AreaParser.BOX), ctx.at(AreaParser.BOX))
+                : sphere ? localSphere(obj.get(AreaParser.SPHERE), ctx.at(AreaParser.SPHERE)) : null;
+        return new PieceRegion(structure, piece, area);
+    }
+
+    public static PieceMatcher pieces(JsonElement json, ParseContext ctx) throws ContentException {
+        List<String> texts = new ArrayList<>();
+        if (json != null && json.isJsonArray()) {
+            JsonArray array = json.getAsJsonArray();
+            if (array.isEmpty()) {
+                throw ctx.fail("Expected at least one template id");
+            }
+            for (int i = 0; i < array.size(); i++) {
+                texts.add(JsonFields.asToken(array.get(i), ctx.at(i)));
+            }
+        } else {
+            texts.add(JsonFields.asToken(json, ctx));
+        }
+        try {
+            return PieceMatcher.of(texts);
+        } catch (IllegalArgumentException e) {
+            throw ctx.fail("Invalid piece: " + e.getMessage() + " (use a template id, a list, or a prefix ending in *)");
+        }
+    }
+
+    private static LocalArea localBox(JsonElement json, ParseContext ctx) throws ContentException {
+        JsonObject box = JsonFields.object(json, ctx);
+        JsonFields.warnUnknown(box, ctx, List.of("from", "to"));
+        double[] from = offset(JsonFields.require(box, "from", ctx), ctx.at("from"));
+        double[] to = offset(JsonFields.require(box, "to", ctx), ctx.at("to"));
+        return new LocalArea.Box(from[0], from[1], from[2], to[0], to[1], to[2]);
+    }
+
+    private static LocalArea localSphere(JsonElement json, ParseContext ctx) throws ContentException {
+        JsonObject sphere = JsonFields.object(json, ctx);
+        JsonFields.warnUnknown(sphere, ctx, List.of("center", "radius"));
+        double[] center = JsonFields.has(sphere, "center") ? offset(sphere.get("center"), ctx.at("center")) : new double[3];
+        double radius = JsonFields.requireDouble(sphere, "radius", ctx);
+        if (!(radius > 0) || radius > AreaParser.MAX_RADIUS) {
+            throw ctx.at("radius").fail("Radius must be above 0 and at most " + (int) AreaParser.MAX_RADIUS + " blocks");
+        }
+        return new LocalArea.Sphere(center[0], center[1], center[2], radius);
+    }
+
+    private static double[] offset(JsonElement json, ParseContext ctx) throws ContentException {
+        JsonArray array = JsonFields.array(json, ctx);
+        if (array.size() != 3) {
+            throw ctx.fail("Expected [x, y, z]");
+        }
+        double[] result = new double[3];
+        for (int i = 0; i < 3; i++) {
+            result[i] = JsonFields.asNumber(array.get(i), ctx.at(i));
+            if (Math.abs(result[i]) > AreaParser.MAX_RADIUS) {
+                throw ctx.at(i).fail("An offset inside a piece must be within " + (int) AreaParser.MAX_RADIUS + " blocks");
+            }
+        }
+        return result;
     }
 
     private static TriggerEvent itemUse(JsonObject obj, ParseContext ctx) throws ContentException {

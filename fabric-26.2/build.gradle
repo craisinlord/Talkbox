@@ -60,3 +60,68 @@ if (project.hasProperty('tbIntegrations')) {
         localRuntime files("../../AntOS/fabric-26.2/build/libs/antos-fabric-26.2-${antos_version}.jar")
     }
 }
+
+repositories {
+    maven {
+        url = 'https://maven.twelveiterations.com/repository/maven-public/'
+        content { includeGroup 'net.blay09.mods' }
+    }
+    maven {
+        url = 'https://maven.theillusivec4.top/'
+        content { includeGroup 'top.theillusivec4.curios' }
+    }
+    maven {
+        url = 'https://maven.shadowsoffire.dev/releases'
+        content { includeGroup 'dev.shadowsoffire' }
+    }
+    maven {
+        url = 'https://cursemaven.com'
+        content { includeGroup 'curse.maven' }
+    }
+}
+
+configurations {
+    abilityMods
+    compileOnly.extendsFrom abilityMods
+}
+
+dependencies {
+    abilityMods("maven.modrinth:better-combat:enlZuzkJ") { transitive = false }
+    abilityMods("maven.modrinth:combat-roll:kI7j1OlP") { transitive = false }
+    abilityMods("maven.modrinth:player-animation-library:k2WulxEq") { transitive = false }
+    abilityMods("net.blay09.mods:waystones-fabric:26.2.0.16") { transitive = false }
+    abilityMods("net.blay09.mods:balm-fabric:26.2.0.10") { transitive = false }
+    abilityMods("tschipp.carryon:carryon-fabric-26.2:2.11.2") { transitive = false }
+    abilityMods("maven.modrinth:embers-atlas:X3fuSP8e") { transitive = false }
+    abilityMods("maven.modrinth:embers-teams-and-claims:OnUpZL9f") { transitive = false }
+    abilityMods("maven.modrinth:guard-villagers-fabricquilt:QJ3t6MkY") { transitive = false }
+}
+
+dependencies {
+    compileOnly files(provider { configurations.abilityMods.filter { it.name.startsWith('player-animation-library') }.collect { zipTree(it).matching { include 'META-INF/jars/*.jar' }.files }.flatten() })
+}
+
+sourceSets {
+    linkage {
+        java {
+            srcDir '../neoforge-1.21.1/src/smoke/java'
+            include '**/LinkageCheck.java'
+        }
+    }
+}
+
+dependencies {
+    linkageImplementation 'org.ow2.asm:asm-tree:9.9.1'
+}
+
+tasks.register('checkAbilityLinkage', JavaExec) {
+    group = 'verification'
+    description = 'Checks that every class, method and field the ability compat code uses exists in the mod jars it was compiled against'
+    dependsOn tasks.named('compileJava')
+    def abilityFiles = configurations.abilityMods
+    def compileFiles = sourceSets.main.compileClasspath
+    classpath = sourceSets.linkage.runtimeClasspath + compileFiles.filter { !(it in abilityFiles.files) }
+    mainClass = 'com.craisinlord.talkbox.smoke.LinkageCheck'
+    def classesDir = sourceSets.main.java.destinationDirectory
+    argumentProviders.add({ [classesDir.get().asFile.absolutePath] + abilityFiles.files.collect { it.absolutePath } } as CommandLineArgumentProvider)
+}

@@ -13,6 +13,7 @@ import com.craisinlord.talkbox.core.runtime.InputResult;
 import com.craisinlord.talkbox.core.runtime.effect.ConversationEffect;
 import com.craisinlord.talkbox.core.runtime.effect.PresentedChoice;
 import com.craisinlord.talkbox.core.text.Localized;
+import com.craisinlord.talkbox.core.world.ItemTake;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -36,8 +37,7 @@ final class SessionEffects {
             TextPacker packer = packer(session, link);
             Localized name = npcName(session, link, handIn.speaker());
             server.outbound().send(link.player(), new RequestHandIn(session.id(), seq(handIn.seq()),
-                    Texts.clip(packer.pack(handIn.prompt()), NetLimits.MAX_PROMPT_CHARS), handIn.item().id(),
-                    handIn.item().tag(), Math.max(1, Math.min(NetLimits.MAX_HAND_IN_COUNT, handIn.count())),
+                    Texts.clip(packer.pack(handIn.prompt()), NetLimits.MAX_PROMPT_CHARS), handInItems(handIn.items()),
                     Texts.translateKey(handIn.prompt()), handIn.speaker(), text(name), key(name), packer.values()));
         } else if (effect instanceof ConversationEffect.RequestInput input) {
             TextPacker packer = packer(session, link);
@@ -53,6 +53,18 @@ final class SessionEffects {
         } else if (effect instanceof ConversationEffect.StartSequence sequence) {
             report(session, server.sequences().start(session, link, sequence, this));
         }
+    }
+
+    private static List<RequestHandIn.Item> handInItems(List<ItemTake> takes) {
+        List<RequestHandIn.Item> items = new ArrayList<>();
+        for (ItemTake take : takes) {
+            if (items.size() == NetLimits.MAX_HAND_IN_ITEMS) {
+                break;
+            }
+            items.add(new RequestHandIn.Item(take.matcher().id(), take.matcher().tag(),
+                    Math.max(1, Math.min(NetLimits.MAX_HAND_IN_COUNT, take.count()))));
+        }
+        return items;
     }
 
     private void report(ConversationSession session, InputResult result) {

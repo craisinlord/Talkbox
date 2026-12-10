@@ -32,11 +32,135 @@
       "required": ["entity_type"],
       "additionalProperties": false
     },
-    "relationship": { "$ref": "#/$defs/relationship" }
+    "relationship": { "$ref": "#/$defs/relationship" },
+    "combat": { "$ref": "#/$defs/combat" },
+    "mount": { "$ref": "common.schema.json#/$defs/mount" },
+    "pet": {
+      "description": "A mob that follows the NPC. A Familiars familiar takes the NPC as its owner.",
+      "anyOf": [
+        { "$ref": "common.schema.json#/$defs/itemId" },
+        {
+          "type": "object",
+          "properties": {
+            "entity": { "$ref": "common.schema.json#/$defs/itemId" },
+            "nbt": { "$ref": "common.schema.json#/$defs/nbt" },
+            "distance": { "description": "How close it stays, in blocks.", "type": "number", "exclusiveMinimum": 0, "maximum": 16, "default": 3 },
+            "invulnerable": { "type": "boolean", "default": true }
+          },
+          "required": ["entity"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "backpack": { "description": "A backpack on the NPC's back, in its Curios back slot (needs Curios). Not with a back entry in curios.", "$ref": "common.schema.json#/$defs/itemStack", "examples": ["sophisticatedbackpacks:backpack", "sophisticatedbackpacks:gold_backpack"] },
+    "curios": {
+      "description": "Items shown in the NPC's Curios slots (needs Curios): a slot id mapped to an item or a list of items.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z0-9_./-]+$", "examples": ["head", "necklace", "back", "body", "belt", "bracelet", "hands", "ring", "charm", "curio"] },
+      "additionalProperties": {
+        "anyOf": [
+          { "$ref": "common.schema.json#/$defs/itemStack" },
+          { "type": "array", "items": { "$ref": "common.schema.json#/$defs/itemStack" } }
+        ]
+      }
+    }
   },
   "required": ["name"],
   "additionalProperties": false,
   "$defs": {
+    "entityFilter": {
+      "type": "array",
+      "maxItems": 64,
+      "items": { "description": "An entity id or #tag.", "type": "string", "pattern": "^#?([a-z0-9_.-]+:)?[a-z0-9_./-]+$" }
+    },
+    "duration": {
+      "description": "Seconds, or a string such as \"20s\", \"2m\" or \"40t\".",
+      "anyOf": [{ "type": "number", "minimum": 0 }, { "type": "string", "pattern": "^[0-9]+([.][0-9]+)?[smt]$" }]
+    },
+    "combat": {
+      "description": "How this NPC fights as an ally or in a battle. Combat only runs during a battle or a talkbox:ally directive.",
+      "type": "object",
+      "properties": {
+        "role": { "enum": ["melee", "ranged", "caster", "guard", "support"] },
+        "side": { "description": "player: fights for the player. hostile: attacks the player and player-side allies.", "enum": ["player", "hostile"], "default": "player" },
+        "weapon": { "description": "Item put in the main hand while fighting, if the hand is empty. Ranged NPCs default to a bow.", "$ref": "common.schema.json#/$defs/itemId" },
+        "attack_damage": { "type": "number", "minimum": 0, "default": 4 },
+        "attack_speed": { "description": "Attacks per second.", "type": "number", "exclusiveMinimum": 0, "maximum": 20, "default": 1 },
+        "range": { "description": "Blocks the NPC looks for targets in. Defaults by role: melee 16, ranged 24, caster 24, guard 12, support 16.", "type": "number", "exclusiveMinimum": 0, "maximum": 64 },
+        "health": { "description": "Max health while fighting.", "type": "number", "exclusiveMinimum": 0, "maximum": 1024, "default": 20 },
+        "armor": { "type": "number", "minimum": 0, "maximum": 30, "default": 0 },
+        "targets": { "description": "Extra entities to attack, even when they are not hostile.", "$ref": "#/$defs/entityFilter" },
+        "avoid": { "description": "Entities never attacked, even when they attack first. A battle's enemies list overrides this.", "$ref": "#/$defs/entityFilter" },
+        "downed": {
+          "description": "Kneel instead of dying. true uses the defaults.",
+          "anyOf": [
+            { "type": "boolean" },
+            {
+              "type": "object",
+              "properties": {
+                "at": { "description": "Share of max health at which the NPC goes down.", "type": "number", "exclusiveMinimum": 0, "maximum": 1, "default": 0.1 },
+                "recover_after": { "description": "Time before standing up again; 0 waits for the player to revive them by talking to them.", "$ref": "#/$defs/duration" },
+                "escape": {
+                  "description": "Escape instead of kneeling: an effect, then the NPC goes home hidden. true uses smoke and five minutes.",
+                  "anyOf": [
+                    { "type": "boolean" },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "effect": { "enum": ["smoke", "portal", "none"], "default": "smoke" },
+                        "hide_until": { "description": "Hidden until this is true for the player who saw the escape.", "$ref": "common.schema.json#/$defs/condition" },
+                        "hide_for": { "description": "Hidden for at most this long. Defaults to 5m without hide_until, else 0 (wait for the condition only).", "$ref": "#/$defs/duration" }
+                      },
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "projectile": {
+          "description": "Caster only: the entity shot, as an id or an object.",
+          "anyOf": [
+            { "$ref": "common.schema.json#/$defs/itemId" },
+            {
+              "type": "object",
+              "properties": {
+                "entity": { "$ref": "common.schema.json#/$defs/itemId" },
+                "speed": { "type": "number", "exclusiveMinimum": 0, "maximum": 10, "default": 1.6 },
+                "damage": { "description": "Only applies to arrow-like projectiles.", "type": "number", "minimum": 0 },
+                "cooldown": { "$ref": "#/$defs/duration" }
+              },
+              "required": ["entity"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "spells": {
+          "description": "Iron's Spells or Ars Nouveau spells cast in battle, tried in order.",
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "object",
+            "allOf": [{ "$ref": "common.schema.json#/$defs/spellCast" }],
+            "properties": {
+              "spell": true, "glyphs": true, "level": true,
+              "cooldown": { "$ref": "#/$defs/duration", "default": "5s" },
+              "target": { "enum": ["enemy", "ally", "self"], "default": "enemy" },
+              "range": { "type": "number", "minimum": 0, "maximum": 64 },
+              "health_below": { "description": "Only cast when the target's health share is below this.", "type": "number", "exclusiveMinimum": 0, "maximum": 1, "default": 1 }
+            },
+            "additionalProperties": false
+          }
+        },
+        "better_combat": { "description": "With Better Combat, melee uses the weapon's reach, combo and sweep.", "type": "boolean", "default": true },
+        "combat_roll": { "description": "With Combat Roll, the NPC sometimes rolls out of the way of a hit.", "type": "boolean", "default": true },
+        "on_attack": { "description": "Name posted with the KubeJS event TalkboxEvents.npcAttack; when a script calls event.handle(), it replaces the default attack.", "$ref": "common.schema.json#/$defs/id" }
+      },
+      "required": ["role"],
+      "additionalProperties": false
+    },
     "templateInstance": {
       "description": "A dialogue built from a template. Other dialogue fields (nodes, entries, speaker, ...) override the template.",
       "type": "object",
@@ -106,7 +230,8 @@
           "anyOf": [
             { "const": "spawn" },
             { "$ref": "#/$defs/coordinates" },
-            { "type": "object", "properties": { "pos": { "$ref": "#/$defs/coordinates" }, "dimension": { "$ref": "common.schema.json#/$defs/id" } }, "required": ["pos"], "additionalProperties": false }
+            { "type": "object", "properties": { "pos": { "$ref": "#/$defs/coordinates" }, "dimension": { "$ref": "common.schema.json#/$defs/id" } }, "required": ["pos"], "additionalProperties": false },
+            { "description": "A spot on a Create Aeronautics ship.", "type": "object", "properties": { "ship": { "type": "string", "minLength": 1 }, "pos": { "$ref": "#/$defs/coordinates" }, "dimension": { "$ref": "common.schema.json#/$defs/id" } }, "required": ["ship"], "additionalProperties": false }
           ]
         },
         "home_radius": { "description": "Walk home when farther than this. Default max(8, wander_radius + 4).", "type": "number", "exclusiveMinimum": 0 },
@@ -125,7 +250,36 @@
             { "type": "object", "properties": { "at": { "$ref": "#/$defs/place" }, "from": { "$ref": "#/$defs/dayTime" }, "to": { "$ref": "#/$defs/dayTime" } }, "additionalProperties": false }
           ]
         },
-        "schedule": { "type": "array", "items": { "$ref": "#/$defs/scheduleBlock" } }
+        "schedule": { "type": "array", "items": { "$ref": "#/$defs/scheduleBlock" } },
+        "voyage": { "$ref": "#/$defs/voyage" }
+      },
+      "additionalProperties": false
+    },
+    "voyage": {
+      "description": "A daily timetable for a Create Aeronautics ship. See docs/format/abilities.md#ships.",
+      "type": "object",
+      "required": ["ship", "stops"],
+      "properties": {
+        "ship": { "type": "string", "minLength": 1 },
+        "stops": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["at", "from", "to"],
+            "properties": {
+              "id": { "type": "string" },
+              "at": { "$ref": "#/$defs/place" },
+              "from": { "$ref": "#/$defs/dayTime" },
+              "to": { "$ref": "#/$defs/dayTime" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "speed": { "type": "number", "exclusiveMinimum": 0, "maximum": 40, "default": 8 },
+        "assist": { "type": "number", "minimum": 0, "maximum": 1, "default": 1 },
+        "altitude": { "type": "number" },
+        "land": { "type": "boolean", "default": false }
       },
       "additionalProperties": false
     },
@@ -153,7 +307,7 @@
     "coordinates": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
     "position": { "$ref": "common.schema.json#/$defs/position" },
     "place": {
-      "description": "A place name, [x, y, z], {\"pos\", \"dimension\"} or {\"relative_to\", \"offset\"}. here and player are not allowed in stored places.",
+      "description": "A place name, [x, y, z], {\"pos\", \"dimension\"}, {\"ship\", \"pos\"} or {\"relative_to\", \"offset\"}. here and player are not allowed in stored places.",
       "$ref": "common.schema.json#/$defs/position"
     },
     "dayTime": {

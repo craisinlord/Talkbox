@@ -13,5 +13,8 @@ public final class NpcPlayerModel extends PlayerModel {
     public void setupAnim(AvatarRenderState state) {
         super.setupAnim(state);
         NpcBodyPoses.apply(this, state);
+        if (state instanceof NpcBodyState npc) {
+            NpcModelAnimations.apply(npc.animation, this);
+        }
     }
 }

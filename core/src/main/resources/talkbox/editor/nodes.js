@@ -66,7 +66,7 @@ export const TYPES = new Map(Object.entries({
   },
   end: {label: 'End', cls: 't-call', icon: 'end', fields: []},
   hand_in: {
-    label: 'Hand in', cls: 't-item', icon: 'hand', fields: ['prompt', 'item', 'count', 'consume', 'on_success', 'on_cancel'],
+    label: 'Hand in', cls: 't-item', icon: 'hand', fields: ['prompt', 'item', 'items', 'count', 'consume', 'on_success', 'on_cancel'],
     links: (n, raw, add) => {
       add(['on_success'], 'handed over', raw.on_success);
       add(['on_cancel'], 'backs out', raw.on_cancel);

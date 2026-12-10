@@ -42,8 +42,11 @@ public final class EditorSources {
 
     public Access access(String source, ContentKey key, String text) {
         PackSource pack = PackSource.parse(source);
+        if (!pack.refusal(key).isEmpty()) {
+            return new Access(null, false, false, pack.refusal(key));
+        }
         Optional<Path> packs = pack.folder(game);
-        boolean copy = pack.isDatapacks();
+        boolean copy = pack.isDatapacks() && !PackSource.isAsset(key);
         String problem = "";
         try {
             if (packs.isPresent()) {

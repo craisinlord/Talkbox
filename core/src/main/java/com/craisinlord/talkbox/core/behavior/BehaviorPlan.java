@@ -1,6 +1,7 @@
 package com.craisinlord.talkbox.core.behavior;
 
 import com.craisinlord.talkbox.core.content.NpcDefinition;
+import com.craisinlord.talkbox.core.ship.VoyageSpec;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,7 +18,8 @@ public record BehaviorPlan(
         List<ScheduleBlock> schedule,
         double speed,
         double wanderSpeed,
-        boolean sleepAtNight) {
+        boolean sleepAtNight,
+        VoyageSpec voyage) {
     public static final double DEFAULT_SPEED = 1.0;
     public static final double DEFAULT_WANDER_SPEED = 0.6;
     public static final double MIN_HOME_RADIUS = 8.0;
@@ -34,6 +36,11 @@ public record BehaviorPlan(
         speed = speed <= 0 ? DEFAULT_SPEED : speed;
         wanderSpeed = wanderSpeed <= 0 ? DEFAULT_WANDER_SPEED : wanderSpeed;
         homeRadius = homeRadius <= 0 ? defaultHomeRadius(idle) : homeRadius;
+    }
+
+    public BehaviorPlan(Activity idle, boolean idleExplicit, HomeSpec home, double homeRadius, Map<String, PlaceRef> places, PlaceRef idleAt,
+            PatrolSpec patrol, List<ScheduleBlock> schedule, double speed, double wanderSpeed, boolean sleepAtNight) {
+        this(idle, idleExplicit, home, homeRadius, places, idleAt, patrol, schedule, speed, wanderSpeed, sleepAtNight, null);
     }
 
     public static BehaviorPlan from(NpcDefinition.Behavior behavior) {

@@ -5,7 +5,7 @@ apply from: '../gradle/target.gradle'
 java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
 
 neoForge {
-    version = project.hasProperty('tbIntegrations') ? neoforge_version_1_21_1_integrations : neoforge_version_1_21_1
+    version = project.hasProperty('tbIntegrations') || project.hasProperty('tbSmoke') ? neoforge_version_1_21_1_integrations : neoforge_version_1_21_1
     mods {
         create('talkbox') { sourceSet sourceSets.main }
     }
@@ -32,6 +32,58 @@ dependencies {
     compileOnly("dev.latvian.mods:rhino:${rhino_version_1_21_1}") { transitive = false }
 }
 
+def abilityMods = file(project.findProperty('abilityModsDir') ?: 'C:/Users/maxlo/curseforge/minecraft/Instances/IMC 2.0/mods')
+def abilityJars = [
+    'IceAndFireCE-2.2.2-1.21.1-neoforge.jar',
+    'uranus-3.0-beta.1.jar',
+    'jupiter-2.3.7-1.21.1-neoforge.jar',
+    'irons_spellbooks-1.21.1-3.16.4.jar',
+    'irons_lib-1.21.1-2.4.0.jar',
+    'ars_nouveau-1.21.1-5.14.0.jar',
+    'bettercombat-neoforge-2.4.0+1.21.1.jar',
+    'create-1.21.1-6.0.10.jar',
+    'alshanex_familiars-1.21.1_v5.1.jar',
+    'familiarslib-1.21.1-2.1.jar',
+    'waystones-neoforge-1.21.1-21.1.48.jar',
+    'balm-neoforge-1.21.1-21.0.68.jar',
+    'curios-neoforge-9.6.1-1.21.1.jar',
+    'player-animation-lib-forge-2.0.4+1.21.1.jar',
+    'Patchouli-1.21.1-93-NEOFORGE.jar',
+    'embersatlas-neoforge-1.21.1-1.0.0.jar',
+    'embersclaims-neoforge-1.21.1-1.0.0.jar',
+    'sophisticatedbackpacks-1.21.1-3.26.23.2263.jar',
+    'sophisticatedcore-1.21.1-1.5.44.2506.jar',
+    'inventorio-mc1.21.1-neoforge-v1.11.0.jar',
+    'Apotheosis-1.21.1-8.9.0.jar',
+    'Placebo-1.21.1-9.9.4.jar',
+    'guardvillagers-2.4.12-1.21.1.jar',
+    'combat_roll-neoforge-2.0.6+1.21.1.jar',
+    'sable-neoforge-1.21.1-2.0.6.jar'
+]
+def nestedJars = [
+    'create-aeronautics-bundled-1.21.1-1.3.3.jar': 'simulated-neoforge-1.21.1-1.3.3.jar',
+    'sable-neoforge-1.21.1-2.0.6.jar': 'sable-companion-common-1.21.1-1.6.0.jar',
+    'create-1.21.1-6.0.10.jar': 'ponder-neoforge-1.0.82+mc1.21.1.jar'
+]
+def nestedDir = layout.buildDirectory.dir('nested-mods')
+def extractNested = tasks.register('extractNestedMods', Copy) {
+    nestedJars.each { outer, inner ->
+        def jar = new File(abilityMods, outer)
+        if (jar.isFile()) {
+            from(zipTree(jar)) {
+                include "META-INF/jarjar/*${inner}"
+                eachFile { it.path = inner }
+                includeEmptyDirs = false
+            }
+        }
+    }
+    into nestedDir
+}
+dependencies {
+    abilityJars.each { name -> compileOnly files(new File(abilityMods, name)) }
+    compileOnly files(nestedJars.values().collect { nestedDir.get().file(it).asFile }) { builtBy extractNested }
+}
+
 processResources {
     inputs.property 'version', project.version
     filesMatching('META-INF/neoforge.mods.toml') { expand 'version': project.version }
@@ -54,5 +106,160 @@ if (project.hasProperty('tbIntegrations')) {
         runtimeOnly("dev.latvian.mods:rhino:${rhino_version_1_21_1}") { transitive = false }
         runtimeOnly("software.bernie.geckolib:geckolib-neoforge-1.21.1:${geckolib_version_1_21_1}") { transitive = false }
         runtimeOnly files("../../AntOS/neoforge-1.21.1/build/libs/antos-neoforge-1.21.1-${antos_version}.jar")
+    }
+}
+
+def smokeTargets = ['iceandfire', 'irons_spellbooks', 'ars_nouveau', 'bettercombat', 'create', 'sable', 'familiarslib', 'waystones', 'curios',
+    'playeranimator', 'embersatlas', 'embersclaims', 'carryon', 'patchouli', 'sophisticatedbackpacks', 'inventorio', 'apotheosis', 'guardvillagers',
+    'combat_roll', 'jade', 'aeronautics_bundled', 'integrated_villages', 'supplementaries']
+
+def readModJars = { File dir ->
+    def owners = [:]
+    def required = [:]
+    def languages = [:]
+    (dir.listFiles() ?: []).findAll { it.name.endsWith('.jar') }.sort { it.name }.each { jar ->
+        def zip = new java.util.zip.ZipFile(jar)
+        try {
+            def entry = zip.getEntry('META-INF/neoforge.mods.toml')
+            if (entry == null) return
+            def toml = zip.getInputStream(entry).getText('UTF-8')
+            def ids = (toml =~ /(?s)\[\[mods\]\][^\[]*?modId\s*=\s*"([^"]+)"/).collect { it[1] }
+            ids.each { owners.putIfAbsent(it, jar) }
+            def loader = toml =~ /modLoader\s*=\s*"([^"]+)"/
+            if (loader.find() && !(loader.group(1) in ['javafml', 'lowcodefml'])) {
+                def provider = dir.listFiles().find { it.name.startsWith(loader.group(1)) && it.name.endsWith('.jar') }
+                if (provider != null) ids.each { languages[it] = provider }
+            }
+            toml.split(/\n(?=\s*\[\[)/).each { block ->
+                def header = block.trim() =~ /^\[\[dependencies\.["']?([^\]"']+)["']?\]\]/
+                if (!header.find()) return
+                def modId = block =~ /modId\s*=\s*"([^"]+)"/
+                def type = block =~ /type\s*=\s*"([^"]+)"/
+                def mandatory = block =~ /mandatory\s*=\s*(true|false)/
+                boolean needed = type.find() ? type.group(1).equalsIgnoreCase('required') : (mandatory.find() && mandatory.group(1) == 'true')
+                if (modId.find() && needed) {
+                    required.computeIfAbsent(header.group(1), { [] as Set }) << modId.group(1)
+                }
+            }
+        } finally {
+            zip.close()
+        }
+    }
+    [owners: owners, required: required, languages: languages]
+}
+
+def smokeModJars = { File dir ->
+    def mods = readModJars(dir)
+    def seen = [] as Set
+    def pending = smokeTargets.findAll { mods.owners.containsKey(it) } as LinkedList
+    while (!pending.isEmpty()) {
+        def modId = pending.removeFirst()
+        if (!seen.add(modId)) continue
+        (mods.required[modId] ?: []).each { dep ->
+            if (mods.owners.containsKey(dep) && !(dep in ['minecraft', 'neoforge', 'java'])) pending << dep
+        }
+    }
+    (seen.collect { mods.owners[it] } + seen.findResults { mods.languages[it] }).unique().sort { it.name }
+}
+
+sourceSets {
+    smoke {
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.output
+    }
+}
+
+neoForge.addModdingDependenciesTo(sourceSets.smoke)
+
+dependencies {
+    smokeImplementation 'org.ow2.asm:asm-tree:9.7'
+}
+
+tasks.register('checkAbilityLinkage', JavaExec) {
+    group = 'verification'
+    description = 'Checks that every class, method and field the ability compat code uses exists in the mod jars in abilityModsDir'
+    dependsOn tasks.named('compileJava')
+    onlyIf { abilityMods.isDirectory() }
+    def abilityFiles = (abilityJars.collect { new File(abilityMods, it) } + nestedJars.values().collect { nestedDir.get().file(it).asFile }) as Set
+    classpath = sourceSets.smoke.runtimeClasspath + sourceSets.main.compileClasspath.filter { !(it in abilityFiles) }
+    mainClass = 'com.craisinlord.talkbox.smoke.LinkageCheck'
+    def classesDir = sourceSets.main.java.destinationDirectory
+    dependsOn extractNested
+    argumentProviders.add({ [classesDir.get().asFile.absolutePath] + smokeModJars(abilityMods).collect { it.absolutePath } +
+            nestedJars.values().collect { nestedDir.get().file(it).asFile.absolutePath } } as CommandLineArgumentProvider)
+}
+
+def expectInLog = { Task task, File log, String pattern, String label ->
+    task.doFirst {
+        log.parentFile.mkdirs()
+        def file = new FileOutputStream(log)
+        task.standardOutput = new OutputStream() {
+            void write(int b) { System.out.write(b); file.write(b) }
+            void write(byte[] bytes, int offset, int length) { System.out.write(bytes, offset, length); file.write(bytes, offset, length) }
+            void flush() { System.out.flush(); file.flush() }
+            void close() { file.close() }
+        }
+    }
+    task.doLast {
+        task.standardOutput.flush()
+        def text = log.getText('UTF-8')
+        if (!(text =~ pattern)) {
+            def failed = text.readLines().findAll { it.contains('required tests failed') || it.contains('checks failed') || it.contains('FAIL:') || it.trim().startsWith('- ') || it.contains('Failed to start') || it.contains('did not finish') }
+            throw new GradleException(label + ' did not pass:' + System.lineSeparator() + failed.join(System.lineSeparator()))
+        }
+    }
+}
+
+if (project.hasProperty('tbSmoke')) {
+    neoForge {
+        mods.named('talkbox') { sourceSet sourceSets.smoke }
+        runs {
+            smoke {
+                type = 'gameTestServer'
+                sourceSet = sourceSets.smoke
+                gameDirectory = project.file('build/smoke')
+                systemProperty 'neoforge.enabledGameTestNamespaces', 'talkbox'
+            }
+            airshipSmoke {
+                client()
+                sourceSet = sourceSets.smoke
+                gameDirectory = project.file('build/smoke-airship')
+                systemProperty 'talkbox.airshipSmoke', 'true'
+                programArguments.addAll('--width', '1280', '--height', '720')
+            }
+            clientSmoke {
+                client()
+                sourceSet = sourceSets.smoke
+                gameDirectory = project.file('build/smoke-client')
+                systemProperty 'talkbox.clientSmoke', 'true'
+                programArguments.addAll('--width', '960', '--height', '540')
+            }
+        }
+    }
+    dependencies {
+        smokeModJars(abilityMods).each { smokeRuntimeOnly files(it) }
+    }
+    tasks.named('runSmoke') { task ->
+        task.doFirst { project.delete(project.file('build/smoke/world')) }
+        expectInLog(task, project.file('build/smoke/smoke-output.log'), /All \d+ required tests passed/, 'Talkbox smoke tests')
+    }
+    tasks.named('runAirshipSmoke') { task ->
+        def options = project.file('build/smoke-airship/options.txt')
+        task.doFirst {
+            options.parentFile.mkdirs()
+            options.text = ['onboardAccessibility:false', 'pauseOnLostFocus:false', 'narrator:0', 'renderDistance:16', 'simulationDistance:8',
+                'maxFps:60', 'soundCategory_master:0.0', 'tutorialStep:none', 'joinedFirstServer:true', 'skipMultiplayerWarning:true']
+                .join(System.lineSeparator())
+        }
+    }
+    tasks.named('runClientSmoke') { task ->
+        def options = project.file('build/smoke-client/options.txt')
+        task.doFirst {
+            options.parentFile.mkdirs()
+            options.text = ['onboardAccessibility:false', 'pauseOnLostFocus:false', 'narrator:0', 'renderDistance:4', 'simulationDistance:5',
+                'maxFps:60', 'soundCategory_master:0.0', 'tutorialStep:none', 'joinedFirstServer:true', 'skipMultiplayerWarning:true']
+                .join(System.lineSeparator())
+        }
+        expectInLog(task, project.file('build/smoke-client/smoke-output.log'), /Talkbox client smoke: \d+ checks passed/, 'Talkbox client smoke test')
     }
 }

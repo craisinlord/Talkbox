@@ -40,6 +40,10 @@ public final class ContentReloader {
         return gameDirectory.resolve("talkbox").resolve("dev");
     }
 
+    public static Path resourcePacksFolder(Path gameDirectory) {
+        return gameDirectory.resolve(RESOURCE_PACKS);
+    }
+
     public static List<Path> assetPacks(Path gameDirectory) {
         List<Path> packs = new ArrayList<>();
         if (gameDirectory != null) {

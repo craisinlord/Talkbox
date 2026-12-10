@@ -33,13 +33,17 @@ kind('npc', {
 });
 kind('dialogue', {title: 'Dialogues', icon: 'dialogue', ...nodes});
 kind('template', {title: 'Dialogue templates', ...nodes});
-kind('quest', {title: 'Quests', label: titled, search: f => object(f) ? plain(textOf(object(f).title)) : ''});
-kind('trade', {title: 'Trades'});
-kind('sequence', {title: 'Cutscenes'});
-kind('bark', {title: 'Barks'});
-kind('trigger', {title: 'Triggers'});
-kind('relationship', {title: 'Relationships'});
-kind('faction', {title: 'Factions'});
+kind('quest', {title: 'Quests', views: ['form', 'json'], tab: 'questTab', labels: {form: 'Quest'}, label: titled, search: f => object(f) ? plain(textOf(object(f).title)) : ''});
+kind('trade', {title: 'Trades', views: ['form', 'json'], tab: 'tradeTab', labels: {form: 'Shop'}, label: titled, search: f => object(f) ? plain(textOf(object(f).title)) : ''});
+const form = {views: ['form', 'json'], tab: 'formTab', labels: {form: 'Form'}};
+kind('sequence', {title: 'Cutscenes', views: ['timeline', 'form', 'json'], tab: 'formTab', labels: {timeline: 'Timeline', form: 'Form'}});
+kind('bark', {title: 'Barks', ...form});
+kind('trigger', {title: 'Triggers', ...form});
+kind('relationship', {title: 'Relationships', ...form});
+kind('faction', {title: 'Factions', ...form, label: f => object(f) && textOf(object(f).name) ? h`${textOf(object(f).name)}` : null});
+kind('battle', {title: 'Battles', ...form});
+for (const [category, title, schema] of [['asset:speakers', 'Speakers', 'speaker'], ['asset:themes', 'Themes', 'theme'], ['asset:cameras', 'Cameras', 'camera'], ['asset:gestures', 'Gestures', 'gesture'], ['asset:emotes', 'Emotes', 'emote'], ['asset:models', 'Models', 'model'], ['asset:styles', 'Styles', 'style']]) kind(category, {title, views: ['form', 'json'], tab: 'formTab', labels: {form: 'Form'}, schema});
+kind('asset:lang', {title: 'Translations', views: ['form', 'json'], tab: 'formTab', labels: {form: 'Translations'}});
 
 export const kinds = () => [...KINDS.values()];
 export const kindOf = category => KINDS.get(category) || {...OTHER, category, title: pretty(category)};

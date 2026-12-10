@@ -16,7 +16,7 @@ export function place(pop, owner, width, maxHeight, side) {
   closePops();
   popOwner = owner;
   const r = owner.getBoundingClientRect();
-  document.body.append(pop);
+  (owner.closest('dialog[open]') || document.body).append(pop);
   const bottom = innerHeight - 8;
   pop.style.width = width + 'px';
   pop.style.maxHeight = Math.min(maxHeight, bottom - 12) + 'px';

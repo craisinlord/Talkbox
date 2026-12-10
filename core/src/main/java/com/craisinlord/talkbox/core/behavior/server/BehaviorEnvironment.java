@@ -38,4 +38,16 @@ public interface BehaviorEnvironment {
     RandomGenerator random();
 
     default void debug(String message) {}
+
+    default void allyEngaged(NpcHandle npc, UUID player, double distance) {}
+
+    default void allyEnded(NpcHandle npc) {}
+
+    default boolean isFighting(NpcHandle npc) {
+        return false;
+    }
+
+    default boolean travel(NpcHandle npc, TbId dimension, Vec3 pos) {
+        return false;
+    }
 }

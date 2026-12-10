@@ -50,7 +50,7 @@
         {
           "type": "object",
           "properties": {
-            "type": { "type": "string", "examples": ["talkbox:has_item", "talkbox:flag", "talkbox:times_talked", "talkbox:seen_node", "talkbox:npc_activity", "talkbox:npc_alive", "talkbox:schedule", "talkbox:affinity", "talkbox:affinity_tier", "talkbox:reputation", "talkbox:reputation_tier", "talkbox:gifted_today"] },
+            "type": { "type": "string", "examples": ["talkbox:has_item", "talkbox:flag", "talkbox:times_talked", "talkbox:seen_node", "talkbox:npc_activity", "talkbox:npc_alive", "talkbox:schedule", "talkbox:voyage", "talkbox:on_ship", "talkbox:ship_near", "talkbox:ship_moving", "talkbox:affinity", "talkbox:affinity_tier", "talkbox:reputation", "talkbox:reputation_tier", "talkbox:gifted_today", "talkbox:battle_active", "talkbox:battle_won", "talkbox:npc_side", "talkbox:npc_escaped", "talkbox:waystone_activated", "talkbox:wears_curio", "talkbox:in_team", "talkbox:world_tier", "talkbox:knows_glyph", "talkbox:knows_spell", "talkbox:max_mana"] },
             "not": { "$ref": "#/$defs/condition" },
             "all": { "type": "array", "items": { "$ref": "#/$defs/condition" } },
             "any": { "type": "array", "items": { "$ref": "#/$defs/condition" } }
@@ -64,7 +64,7 @@
         { "type": "string" },
         {
           "type": "object",
-          "properties": { "type": { "type": "string", "examples": ["talkbox:set_flag", "talkbox:give_item", "talkbox:take_item", "talkbox:play_sound", "talkbox:walk_to", "talkbox:follow", "talkbox:lead", "talkbox:stop_moving", "talkbox:go_home", "talkbox:set_home", "talkbox:set_idle", "talkbox:add_affinity", "talkbox:set_affinity", "talkbox:reset_affinity", "talkbox:add_reputation", "talkbox:set_reputation"] }, "toast": { "description": "Only talkbox:give_item and talkbox:give_loot: false gives the items without an \"Item Received\" toast.", "type": "boolean", "default": true } },
+          "properties": { "type": { "type": "string", "examples": ["talkbox:set_flag", "talkbox:give_item", "talkbox:take_item", "talkbox:play_sound", "talkbox:walk_to", "talkbox:follow", "talkbox:lead", "talkbox:stop_moving", "talkbox:go_home", "talkbox:set_home", "talkbox:set_idle", "talkbox:pilot_to", "talkbox:add_affinity", "talkbox:set_affinity", "talkbox:reset_affinity", "talkbox:add_reputation", "talkbox:set_reputation", "talkbox:ally", "talkbox:start_battle", "talkbox:end_battle", "talkbox:set_side", "talkbox:open_book", "talkbox:unlock_glyph", "talkbox:learn_spell"] }, "toast": { "description": "Only talkbox:give_item and talkbox:give_loot: false gives the items without an \"Item Received\" toast.", "type": "boolean", "default": true } },
           "required": ["type"]
         }
       ]
@@ -74,7 +74,7 @@
       "anyOf": [{ "$ref": "#/$defs/action" }, { "type": "array", "items": { "$ref": "#/$defs/action" } }]
     },
     "position": {
-      "description": "Where an NPC goes: [x, y, z], a place name from the NPC's \"places\", \"home\", \"here\", \"player\", {\"pos\": [x, y, z], \"dimension\": id} or {\"relative_to\": \"player\" | \"npc\" | \"home\" | <place>, \"offset\": [x, y, z]}.",
+      "description": "Where an NPC goes: [x, y, z], a place name from the NPC's \"places\", \"home\", \"here\", \"player\", {\"pos\": [x, y, z], \"dimension\": id}, {\"ship\": name, \"pos\": [x, y, z]} or {\"relative_to\": \"player\" | \"npc\" | \"home\" | <place>, \"offset\": [x, y, z]}.",
       "anyOf": [
         { "type": "string", "examples": ["home", "here", "player", "counter"] },
         { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
@@ -85,6 +85,17 @@
             "dimension": { "$ref": "#/$defs/id" }
           },
           "required": ["pos"],
+          "additionalProperties": false
+        },
+        {
+          "description": "A spot on a Create Aeronautics ship, measured from the ship's center block. /talkbox ship shows the spot you stand on.",
+          "type": "object",
+          "properties": {
+            "ship": { "type": "string", "minLength": 1 },
+            "pos": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+            "dimension": { "$ref": "#/$defs/id" }
+          },
+          "required": ["ship"],
           "additionalProperties": false
         },
         {
@@ -128,6 +139,35 @@
       "type": "string",
       "pattern": "^(@end|@return|@dialogue:\\S+|@trade:\\S+|@sequence:\\S+|[A-Za-z0-9_./-]+)$",
       "examples": ["menu", "@end", "@return", "@dialogue:mypack:shared/rumors#start", "@trade:mypack:brom_smithing"]
+    },
+    "nbt": {
+      "description": "Extra entity data: an SNBT compound string or an object.",
+      "anyOf": [{ "type": "string", "pattern": "^\\s*\\{" }, { "type": "object" }]
+    },
+    "mount": {
+      "description": "A mob the NPC rides. Ice and Fire dragons fly on command. Ids default to minecraft.",
+      "anyOf": [
+        { "$ref": "#/$defs/itemId" },
+        {
+          "type": "object",
+          "properties": {
+            "entity": { "$ref": "#/$defs/itemId" },
+            "nbt": { "$ref": "#/$defs/nbt" },
+            "invulnerable": { "type": "boolean", "default": true },
+            "tame": { "description": "Tame it to the NPC; horses get a saddle.", "type": "boolean", "default": true }
+          },
+          "required": ["entity"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "spellCast": {
+      "properties": {
+        "spell": { "description": "An Iron's Spells id; the namespace defaults to irons_spellbooks.", "type": "string", "examples": ["irons_spellbooks:fireball", "irons_spellbooks:heal"] },
+        "glyphs": { "description": "Ars Nouveau glyphs, form first. The glyph_ prefix and ars_nouveau namespace are added.", "type": "array", "minItems": 1, "maxItems": 10, "items": { "type": "string" }, "examples": [["projectile", "harm", "amplify"], ["touch", "heal"]] },
+        "level": { "type": "integer", "minimum": 1, "maximum": 10, "default": 1 }
+      },
+      "oneOf": [{ "required": ["spell"] }, { "required": ["glyphs"] }]
     },
     "itemStack": {
       "anyOf": [

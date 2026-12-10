@@ -10,10 +10,12 @@ import com.craisinlord.talkbox.core.trigger.TriggerBusy;
 import com.craisinlord.talkbox.core.trigger.TriggerDefinition;
 import com.craisinlord.talkbox.core.trigger.TriggerEvent;
 import com.craisinlord.talkbox.core.trigger.TriggerSet;
+import com.craisinlord.talkbox.core.world.LocalArea;
 import java.util.List;
 
 public final class TriggerLint {
     public static final double MIN_REGION_THICKNESS = 2.0;
+    public static final double MAX_PLAUSIBLE_PIECE = 256.0;
 
     private TriggerLint() {}
 
@@ -60,7 +62,17 @@ public final class TriggerLint {
         if (event instanceof TriggerEvent.Quest quest && quest.quest() != null && !content.contains(ContentCategories.QUEST, quest.quest())) {
             ctx.at("event").at("quest").warn("Unknown quest '" + quest.quest() + "'");
         }
-        if (event instanceof TriggerEvent.Region region) {
+        if (event instanceof TriggerEvent.Region region && region.inPiece()) {
+            LocalArea area = region.piece().area();
+            if (area != null && area.largestSpan() > MAX_PLAUSIBLE_PIECE) {
+                ctx.at("event").info("The " + (area instanceof LocalArea.Sphere ? "sphere" : "box") + " spans more than " + (int) MAX_PLAUSIBLE_PIECE
+                        + " blocks, larger than any plausible piece; it only counts inside the piece's own box");
+            }
+            if (area != null && area.minHorizontalThickness() < MIN_REGION_THICKNESS) {
+                ctx.at("event").info("Region is thinner than " + (int) MIN_REGION_THICKNESS
+                        + " blocks; movement is sampled about once a second, so players can cross it unseen");
+            }
+        } else if (event instanceof TriggerEvent.Region region) {
             if (region.dimension() == null) {
                 ctx.at("event").info("Region without \"dimension\" matches the same coordinates in every dimension");
             }

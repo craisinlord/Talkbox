@@ -2,6 +2,7 @@ package com.craisinlord.talkbox.neoforge.client;
 
 import com.craisinlord.talkbox.Talkbox;
 import com.craisinlord.talkbox.client.TalkboxClient;
+import com.craisinlord.talkbox.client.EditorResourceReload;
 import com.craisinlord.talkbox.client.entity.TalkboxNpcRenderer;
 import com.craisinlord.talkbox.mc.net.TalkboxPayload;
 import com.craisinlord.talkbox.mc.registry.TalkboxObjects;
@@ -28,6 +29,7 @@ public final class TalkboxNeoForgeClient {
     private static final Identifier CLIENT_CONTENT_LISTENER = Identifier.fromNamespaceAndPath(Talkbox.MOD_ID, "client_content");
 
     public TalkboxNeoForgeClient(IEventBus modBus, ModContainer container) {
+        EditorResourceReload.install();
         TalkboxClient.initClient();
         TalkboxClient.state().platform().setServerSender(frame -> ClientPacketDistributor.sendToServer(new TalkboxPayload(frame)));
         container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) -> TalkboxClient.createSettingsScreen(parent));

@@ -1,5 +1,7 @@
 package com.craisinlord.talkbox.core.server;
 
+import com.craisinlord.talkbox.core.battle.BattleDefinition;
+import com.craisinlord.talkbox.core.battle.load.BattleCategoryLoader;
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.bark.BarkTrigger;
 import com.craisinlord.talkbox.core.content.Target;
@@ -11,9 +13,11 @@ import com.craisinlord.talkbox.core.platform.NpcHandle;
 import com.craisinlord.talkbox.core.api.QuestState;
 import com.craisinlord.talkbox.core.quest.engine.QuestChange;
 import com.craisinlord.talkbox.core.quest.objective.QuestEvent;
+import com.craisinlord.talkbox.core.sequence.Vec3;
 import com.craisinlord.talkbox.core.api.Value;
 import com.craisinlord.talkbox.core.state.VariableRef;
 import com.craisinlord.talkbox.core.trigger.Occurrence;
+import com.craisinlord.talkbox.core.trigger.TriggerEvent;
 import com.craisinlord.talkbox.core.trigger.TriggerSet;
 import com.craisinlord.talkbox.core.trigger.load.TriggerCategoryLoader;
 import com.craisinlord.talkbox.core.trigger.server.ItemUse;
@@ -21,11 +25,14 @@ import com.craisinlord.talkbox.core.trigger.server.ItemUseResult;
 import com.craisinlord.talkbox.core.trigger.server.TriggerEnvironment;
 import com.craisinlord.talkbox.core.trigger.server.TriggerLaunch;
 import com.craisinlord.talkbox.core.trigger.server.TriggerMemory;
+import com.craisinlord.talkbox.core.trigger.server.TriggerIndex;
 import com.craisinlord.talkbox.core.trigger.server.TriggerService;
+import com.craisinlord.talkbox.core.world.PieceFrame;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.UUID;
@@ -61,7 +68,60 @@ final class TriggerBridge implements TriggerEnvironment, ServerService {
 
     @Override
     public void contentReloaded(ContentSet content) {
-        service.reload(TriggerCategoryLoader.all(content).values());
+        List<TriggerSet> sets = new ArrayList<>(TriggerCategoryLoader.all(content).values());
+        for (BattleDefinition battle : BattleCategoryLoader.all(content).values()) {
+            if (battle.start() != null) {
+                sets.add(battle.start());
+            }
+        }
+        service.reload(sets);
+        for (String line : unknownStructures()) {
+            server.platform().log().warn("Talkbox: " + line);
+        }
+    }
+
+    List<String> where(UUID player) {
+        List<PieceFrame> pieces;
+        Vec3 at;
+        try {
+            pieces = server.platform().piecesAt(player);
+            at = pieces.isEmpty() ? null : server.platform().sequenceStage().playerPosition(player);
+        } catch (RuntimeException e) {
+            return List.of("  structure pieces could not be read: " + e.getMessage());
+        }
+        if (pieces.isEmpty()) {
+            return service.index().hasPieceRegions() ? List.of("  not inside a structure piece") : List.of();
+        }
+        List<PieceFrame> tracked = service.regions().pieces(player);
+        List<String> lines = new ArrayList<>();
+        for (PieceFrame piece : pieces) {
+            Vec3 local = piece.toLocal(at.x(), at.y(), at.z());
+            lines.add("  in " + piece.describe() + ", local offset [" + round(local.x()) + ", " + round(local.y()) + ", " + round(local.z()) + "]"
+                    + (tracked.contains(piece) ? ", watched by triggers" : ""));
+        }
+        return lines;
+    }
+
+    private static String round(double value) {
+        return String.valueOf(Math.round(value * 10.0) / 10.0);
+    }
+
+    List<String> unknownStructures() {
+        List<String> lines = new ArrayList<>();
+        Map<String, Boolean> known = new HashMap<>();
+        for (TriggerIndex.Entry entry : service.index().pieceRegions()) {
+            String structure = ((TriggerEvent.Region) entry.trigger().event()).piece().structure().toString();
+            boolean exists;
+            try {
+                exists = known.computeIfAbsent(structure, key -> server.platform().structureExists(key));
+            } catch (RuntimeException e) {
+                exists = true;
+            }
+            if (!exists) {
+                lines.add("WARNING [" + entry.ref() + "] Unknown structure '" + structure + "'; the region never fires");
+            }
+        }
+        return lines;
     }
 
     void tick() {
@@ -244,6 +304,10 @@ final class TriggerBridge implements TriggerEnvironment, ServerService {
             Set<String> inside = service.regions().inside(player);
             String dimension = service.regions().dimension(player).map(TbId::toString).orElse("unknown dimension");
             lines.add(server.playerName(player) + " (" + dimension + "): " + (inside.isEmpty() ? "in no trigger region" : String.join(", ", inside)));
+            lines.addAll(where(player));
+        }
+        for (TriggerIndex.Entry entry : service.index().pieceRegions()) {
+            lines.add("Piece region " + entry.ref() + ": " + ((TriggerEvent.Region) entry.trigger().event()).piece().describe());
         }
         return lines;
     }
