@@ -9,7 +9,7 @@ import com.craisinlord.talkbox.core.server.hooks.CommandActor;
 import com.craisinlord.talkbox.core.server.hooks.CommandFeedback;
 import com.craisinlord.talkbox.core.load.ContentCategories;
 import com.craisinlord.talkbox.mc.interact.Feedback;
-import com.mojang.brigadier.arguments.StringArgumentType;
+
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -18,7 +18,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.selector.EntitySelector;
@@ -101,8 +101,8 @@ public final class StoryCommands {
     }
 
     private static SuggestionProvider<CommandSourceStack> respawning() {
-        return (ctx, builder) -> SharedSuggestionProvider.suggestResource(Talkbox.isInitialized()
-                ? Talkbox.runtime().hooks().respawnSuggestions().stream().map(McIds::toLocation).toList() : List.of(), builder);
+        return (ctx, builder) -> TalkboxCommandSuggestions.identifiers(Talkbox.isInitialized()
+                ? Talkbox.runtime().hooks().respawnSuggestions().stream().map(McIds::toLocation) : java.util.stream.Stream.empty(), builder);
     }
 
     private static int runRespawn(CommandContext<CommandSourceStack> ctx, String action, boolean withNpc) {
@@ -122,12 +122,12 @@ public final class StoryCommands {
                                 .executes(ctx -> runTriggers(ctx, "reset", true, false, false, false))
                                 .then(Commands.argument(ARG_SET, IdentifierArgument.id()).suggests(triggerSets())
                                         .executes(ctx -> runTriggers(ctx, "reset", true, true, false, false))
-                                        .then(Commands.argument(ARG_TRIGGER, StringArgumentType.string())
+                                        .then(Commands.argument(ARG_TRIGGER, TalkboxStringArguments.string())
                                                 .executes(ctx -> runTriggers(ctx, "reset", true, true, true, false))))))
                 .then(Commands.literal("fire")
                         .then(PlayerTargets.argument()
                                 .then(Commands.argument(ARG_SET, IdentifierArgument.id()).suggests(triggerSets())
-                                        .then(Commands.argument(ARG_TRIGGER, StringArgumentType.string())
+                                        .then(Commands.argument(ARG_TRIGGER, TalkboxStringArguments.string())
                                                 .executes(ctx -> runTriggers(ctx, "fire", true, true, true, false))
                                                 .then(Commands.literal("force")
                                                         .executes(ctx -> runTriggers(ctx, "fire", true, true, true, true)))))));
@@ -144,7 +144,7 @@ public final class StoryCommands {
             boolean force) throws CommandSyntaxException {
         List<Target> players = withPlayer ? PlayerTargets.online(ctx) : List.of();
         TbId set = withSet ? TalkboxCommands.id(ctx, ARG_SET) : null;
-        String id = withId ? StringArgumentType.getString(ctx, ARG_TRIGGER) : null;
+        String id = withId ? TalkboxStringArguments.getString(ctx, ARG_TRIGGER) : null;
         CommandActor actor = Feedback.actor(ctx.getSource());
         if (!withPlayer) {
             return TalkboxCommands.forward(ctx, hooks -> hooks.triggers(actor, actor.playerOrNull(), action, set, id, force));
@@ -161,7 +161,7 @@ public final class StoryCommands {
     }
 
     private static SuggestionProvider<CommandSourceStack> triggerSets() {
-        return (ctx, builder) -> SharedSuggestionProvider.suggest(Talkbox.isInitialized()
+        return (ctx, builder) -> TalkboxCommandSuggestions.strings(Talkbox.isInitialized()
                 ? Talkbox.runtime().hooks().triggerSetSuggestions() : List.of(), builder);
     }
 
@@ -176,7 +176,7 @@ public final class StoryCommands {
     }
 
     private static SuggestionProvider<CommandSourceStack> sequences() {
-        return (ctx, builder) -> SharedSuggestionProvider.suggest(Talkbox.isInitialized()
+        return (ctx, builder) -> TalkboxCommandSuggestions.strings(Talkbox.isInitialized()
                 ? Talkbox.runtime().hooks().sequenceSuggestions() : List.of(), builder);
     }
 

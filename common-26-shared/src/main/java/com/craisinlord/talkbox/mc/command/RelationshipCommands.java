@@ -17,7 +17,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+
 import net.minecraft.commands.arguments.IdentifierArgument;
 
 public final class RelationshipCommands {
@@ -84,7 +84,7 @@ public final class RelationshipCommands {
     }
 
     private static SuggestionProvider<CommandSourceStack> factions() {
-        return (ctx, builder) -> SharedSuggestionProvider.suggest(Talkbox.isInitialized()
+        return (ctx, builder) -> TalkboxCommandSuggestions.strings(Talkbox.isInitialized()
                 ? Talkbox.runtime().hooks().factionSuggestions() : List.of(), builder);
     }
 }

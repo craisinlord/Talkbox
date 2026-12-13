@@ -6,6 +6,7 @@ import com.craisinlord.talkbox.client.platform.McScreens;
 import com.craisinlord.talkbox.client.screen.SettingsScreen;
 import com.craisinlord.talkbox.mc.net.TalkboxNetwork;
 import com.craisinlord.talkbox.client.render.TbGraphics;
+import com.craisinlord.talkbox.client.input.ControllerSupport;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -58,6 +59,7 @@ public final class TalkboxClient {
         if (state != null) {
             state.tick();
         }
+        ControllerSupport.get().tick();
     }
 
     public static void onRenderFrame(float partialTick) {

@@ -3,7 +3,7 @@ def targets = [
     'fabric-1.21.1': ['common-1.21.1', 'common-1.x-shared', 'common-shared'],
     'neoforge-1.21.1': ['common-1.21.1', 'common-1.x-shared', 'common-shared', 'kubejs-shared']
 ]
-['26.1', '26.2', '26.3'].each { version ->
+['26.1', '26.2', '26.3', '26.4'].each { version ->
     ['fabric', 'neoforge'].each { loader ->
         targets["${loader}-${version}".toString()] = ["common-${version}".toString(), 'common-26-shared', 'common-shared', "${loader}-26-shared".toString()]
     }
@@ -14,9 +14,9 @@ ext.talkboxTargets = targets
 ext.talkboxSharedTrees = [
     'common-shared': ['common-1.20.1', 'common-1.21.1', 'common-26-shared'],
     'common-1.x-shared': ['common-1.20.1', 'common-1.21.1'],
-    'common-26-shared': ['common-26.1', 'common-26.2', 'common-26.3'],
-    'fabric-26-shared': ['fabric-26.1', 'fabric-26.2', 'fabric-26.3'],
-    'neoforge-26-shared': ['neoforge-26.1', 'neoforge-26.2', 'neoforge-26.3'],
+    'common-26-shared': ['common-26.1', 'common-26.2', 'common-26.3', 'common-26.4'],
+    'fabric-26-shared': ['fabric-26.1', 'fabric-26.2', 'fabric-26.3', 'fabric-26.4'],
+    'neoforge-26-shared': ['neoforge-26.1', 'neoforge-26.2', 'neoforge-26.3', 'neoforge-26.4'],
     'kubejs-shared': ['forge-1.20.1', 'neoforge-1.21.1', 'neoforge-26.1']
 ]
 ext.talkboxPairs = [

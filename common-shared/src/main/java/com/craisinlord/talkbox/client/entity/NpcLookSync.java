@@ -69,7 +69,7 @@ public final class NpcLookSync {
         }
         if (!look.nameJson().equals(name.json) || look.nameplateVisible() != name.visible) {
             name.json = look.nameJson();
-            name.visible = look.nameplateVisible();
+            name.setVisible(look.nameplateVisible());
             name.shown = McText.parse(look.nameJson(), living.level().registryAccess());
         }
         if (!Objects.equals(living.getCustomName(), name.shown)) {

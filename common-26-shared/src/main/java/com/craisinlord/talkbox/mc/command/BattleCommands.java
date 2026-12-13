@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+
 import net.minecraft.commands.arguments.IdentifierArgument;
 
 final class BattleCommands {
@@ -43,7 +43,7 @@ final class BattleCommands {
     }
 
     private static SuggestionProvider<CommandSourceStack> battles() {
-        return (ctx, builder) -> SharedSuggestionProvider.suggest(Talkbox.isInitialized()
+        return (ctx, builder) -> TalkboxCommandSuggestions.strings(Talkbox.isInitialized()
                 ? Talkbox.runtime().hooks().battleSuggestions() : List.of(), builder);
     }
 

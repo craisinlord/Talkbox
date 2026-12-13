@@ -14,7 +14,6 @@ import java.util.Optional;
 import java.util.function.Function;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 
 public final class AnimationCommands {
@@ -39,7 +38,7 @@ public final class AnimationCommands {
         return Commands.literal(name)
                 .then(Commands.argument(TalkboxCommands.ARG_ENTITY, EntityArgument.entity())
                         .then(Commands.argument(ARG_NAME, StringArgumentType.greedyString())
-                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Talkbox.isInitialized()
+                                .suggests((ctx, builder) -> TalkboxCommandSuggestions.strings(Talkbox.isInitialized()
                                         ? suggestions.apply(Talkbox.runtime().hooks()) : List.of(), builder))
                                 .executes(ctx -> run(ctx, play))));
     }

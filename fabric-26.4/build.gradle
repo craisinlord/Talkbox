@@ -1,0 +1,192 @@
+plugins { id 'net.fabricmc.fabric-loom' }
+
+apply from: '../gradle/target.gradle'
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(25) }
+    withSourcesJar()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version_26_4}"
+    implementation "net.fabricmc:fabric-loader:${project.hasProperty('tbIntegrations') ? fabric_loader_version_26_4_integrations : fabric_loader_version_26_4}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.hasProperty('tbIntegrations') ? fabric_api_version_26_4_integrations : fabric_api_version_26_4}"
+    compileOnly("maven.modrinth:lzVo0Dll:E4EZ9Z6S") { transitive = false }
+    compileOnly "maven.modrinth:jade:${jade_version_26_4}+fabric"
+    compileOnly("dev.ftb.mods:ftb-quests:${ftb_quests_version_26_1}") { transitive = false }
+    compileOnly("dev.ftb.mods:ftb-quests-fabric:${ftb_quests_version_26_1}") { transitive = false }
+    compileOnly("dev.ftb.mods:ftb-library:${ftb_library_version_26_1}") { transitive = false }
+    compileOnly("dev.ftb.mods:ftb-library-fabric:${ftb_library_version_26_1}") { transitive = false }
+    compileOnly("dev.ftb.mods:ftb-teams:${ftb_teams_version_26_1}") { transitive = false }
+    compileOnly("dev.ftb.mods:ftb-teams-fabric:${ftb_teams_version_26_1}") { transitive = false }
+    compileOnly "de.marhali:json5-java:${json5_version}"
+    compileOnly("dev.tysontheember.embersquesting:embersquesting-fabric-26.3:${embers_version}") { transitive = false }
+    compileOnly "mezz.jei:jei-26.4-fabric-api:${jei_version_26_4}"
+    compileOnly("maven.modrinth:geckolib:${geckolib_modrinth_fabric_26_4}") { transitive = false }
+    compileOnly("maven.modrinth:modmenu:hlDwy5VJ") { transitive = false }
+    compileOnly "dev.isxander:controlify:${controlify_version_26_4}@jar"
+    compileOnly("mcp.mobius.waila:wthit-api:mojmap-${wthit_version_26_4}") { transitive = false }
+    compileOnly("info.journeymap:journeymap-api-common:${journeymap_api_26_2}") { transitive = false }
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    inputs.property 'version', project.version
+    inputs.property 'minecraft_version', minecraft_version_26_4
+    inputs.property 'fabric_loader_version', fabric_loader_version_26_4
+    filesMatching('fabric.mod.json') {
+        expand version: project.version,
+                minecraft_version: minecraft_version_26_4,
+                fabric_loader_version: fabric_loader_version_26_4
+    }
+}
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['-Xmaxerrs', '2000']
+}
+
+loom {
+    runs.configureEach {
+        vmArg '-XX:StackShadowPages=32'
+    }
+    if (project.hasProperty('quickPlayWorld')) {
+        runs.named('client') { programArgs '--quickPlaySingleplayer', project.property('quickPlayWorld').toString() }
+    }
+}
+
+if (project.hasProperty('tbGameTests')) {
+    sourceSets {
+        gametest {
+            compileClasspath += main.compileClasspath + main.output
+            runtimeClasspath += main.runtimeClasspath + main.output
+        }
+    }
+    loom {
+        runs {
+            gametest {
+                server()
+                name 'Game tests'
+                source sourceSets.gametest
+                vmArg '-Dfabric-api.gametest'
+                vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.file('gametest/report.xml').get().asFile}"
+                runDir 'build/gametest'
+            }
+        }
+    }
+    def runDirectory = project.file('build/gametest')
+    def report = layout.buildDirectory.file('gametest/report.xml').get().asFile
+    def metadata = layout.buildDirectory.file('resources/main/fabric.mod.json').get().asFile
+    def metadataBackup = new File(runDirectory, 'fabric.mod.json.backup')
+    def restoreMetadata = tasks.register('restoreGametestMetadata') {
+        doLast {
+            if (metadataBackup.isFile()) {
+                metadata.text = metadataBackup.getText('UTF-8')
+                metadataBackup.delete()
+            }
+        }
+    }
+    tasks.named('runGametest') { task ->
+        task.finalizedBy(restoreMetadata)
+        task.doFirst {
+            runDirectory.mkdirs()
+            new File(runDirectory, 'eula.txt').text = 'eula=true'
+            new File(runDirectory, 'server.properties').text = 'online-mode=false\nserver-port=0\n'
+            if (!metadata.isFile()) {
+                throw new GradleException('Fabric 26.4 mod metadata was not processed before GameTests')
+            }
+            metadataBackup.text = metadata.getText('UTF-8')
+            metadata.text = metadataBackup.getText('UTF-8').replace('"entrypoints": {', '"entrypoints": {\n    "fabric-gametest": ["com.craisinlord.talkbox.smoke.FabricSmokeTests"],')
+            if (metadata.text == metadataBackup.getText('UTF-8')) {
+                throw new GradleException('Fabric GameTest entrypoint could not be added to the development metadata')
+            }
+        }
+        task.doLast {
+            if (!report.isFile()) {
+                throw new GradleException('Fabric 26.4 GameTest report was not written')
+            }
+            def output = report.getText('UTF-8')
+            def tests = output.findAll(/<testcase classname="fabric-gametest-api-v1:empty" name="talkbox:/).size()
+            if (tests != 3 || output.contains('<failure') || output.contains('<error')) {
+                throw new GradleException('Talkbox Fabric 26.4 GameTests did not report all 3 tests passing')
+            }
+        }
+    }
+}
+
+if (project.hasProperty('tbIntegrations')) {
+    dependencies {
+        localRuntime "maven.modrinth:jade:${jade_version_26_4}+fabric"
+        localRuntime("mezz.jei:jei-26.4-fabric:${jei_version_26_4}") { transitive = false }
+        if (project.hasProperty('tbFtb261')) {
+            localRuntime("dev.ftb.mods:ftb-quests-fabric:${ftb_quests_version_26_1}") { transitive = false }
+            localRuntime("dev.ftb.mods:ftb-library-fabric:${ftb_library_version_26_1}") { transitive = false }
+            localRuntime("dev.ftb.mods:ftb-teams-fabric:${ftb_teams_version_26_1}") { transitive = false }
+            localRuntime("teamreborn:energy:5.0.0") { transitive = false }
+            localRuntime("de.marhali:json5-java:${json5_version}") { transitive = false }
+            localRuntime("org.glavo:webp:0.2.0") { transitive = false }
+        }
+        localRuntime("dev.tysontheember.embersquesting:embersquesting-fabric-26.3:${embers_version}") { transitive = false }
+        localRuntime("maven.modrinth:geckolib:${geckolib_modrinth_fabric_26_4}") { transitive = false }
+        localRuntime files("../../AntOS/fabric-26.4/build/libs/antos-fabric-26.4-${antos_version}.jar")
+    }
+}
+
+repositories {
+    maven {
+        url = 'https://maven.twelveiterations.com/repository/maven-public/'
+        content { includeGroup 'net.blay09.mods' }
+    }
+    maven {
+        url = 'https://maven.theillusivec4.top/'
+        content { includeGroup 'top.theillusivec4.curios' }
+    }
+    maven {
+        url = 'https://maven.shadowsoffire.dev/releases'
+        content { includeGroup 'dev.shadowsoffire' }
+    }
+    maven {
+        url = 'https://cursemaven.com'
+        content { includeGroup 'curse.maven' }
+    }
+}
+
+configurations {
+    abilityMods
+    compileOnly.extendsFrom abilityMods
+}
+
+dependencies {
+    abilityMods("maven.modrinth:better-combat:8Vyq1h9a") { transitive = false }
+    abilityMods("maven.modrinth:combat-roll:OuZGcMyV") { transitive = false }
+    abilityMods("maven.modrinth:player-animation-library:caGZhbw9") { transitive = false }
+    abilityMods("maven.modrinth:waystones:FZJWE5Zn") { transitive = false }
+    abilityMods("maven.modrinth:balm:B4Tv0yfy") { transitive = false }
+}
+
+dependencies {
+    compileOnly files(provider { configurations.abilityMods.filter { it.name.startsWith('player-animation-library') }.collect { zipTree(it).matching { include 'META-INF/jars/*.jar' }.files }.flatten() })
+}
+
+sourceSets {
+    linkage {
+        java {
+            srcDir '../neoforge-1.21.1/src/smoke/java'
+            include '**/LinkageCheck.java'
+        }
+    }
+}
+
+dependencies {
+    linkageImplementation 'org.ow2.asm:asm-tree:9.9.1'
+}
+
+tasks.register('checkAbilityLinkage', JavaExec) {
+    group = 'verification'
+    description = 'Checks that every class, method and field the ability compat code uses exists in the mod jars it was compiled against'
+    dependsOn tasks.named('compileJava')
+    def abilityFiles = configurations.abilityMods
+    def compileFiles = sourceSets.main.compileClasspath
+    classpath = sourceSets.linkage.runtimeClasspath + compileFiles.filter { !(it in abilityFiles.files) }
+    mainClass = 'com.craisinlord.talkbox.smoke.LinkageCheck'
+    def classesDir = sourceSets.main.java.destinationDirectory
+    argumentProviders.add({ [classesDir.get().asFile.absolutePath] + abilityFiles.files.collect { it.absolutePath } } as CommandLineArgumentProvider)
+}

@@ -9,6 +9,8 @@ public final class ControllerSupport {
         boolean active();
 
         Component glyph(ControllerAction action);
+
+        default void tick() {}
     }
 
     public static final Provider NONE = new Provider() {

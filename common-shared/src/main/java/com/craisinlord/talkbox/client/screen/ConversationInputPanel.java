@@ -27,7 +27,7 @@ public final class ConversationInputPanel {
         field.setHint(HINT);
         field.setMaxLength(DEFAULT_MAX_LENGTH);
         field.setValue(previous);
-        field.visible = active;
+        field.setVisible(active);
         field.active = active;
         adder.accept(field);
     }
@@ -38,7 +38,7 @@ public final class ConversationInputPanel {
         }
         if (shouldBeActive != active) {
             active = shouldBeActive;
-            field.visible = active;
+            field.setVisible(active);
             field.active = active;
             field.setValue("");
             if (active) {

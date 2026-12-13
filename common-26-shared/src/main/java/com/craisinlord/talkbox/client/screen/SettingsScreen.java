@@ -238,7 +238,7 @@ public final class SettingsScreen extends Screen implements ControllerScreen {
                 if (selected || index == hovered) {
                     graphics.fill(x, y, x + columnWidth - 2, y + ROW_HEIGHT, selected ? UiColors.ROW_SELECTED : UiColors.ROW_HOVER);
                 }
-                String label = font.substrByWidth(Labels.of(picker.label(index)), columnWidth - 6).getString();
+                String label = font.plainSubstrByWidth(Labels.of(picker.label(index)).getString(), columnWidth - 6);
                 graphics.text(font, label, x + 2, y + 3, selected ? theme.nameColor() : theme.textColor());
             }
         }
@@ -284,7 +284,7 @@ public final class SettingsScreen extends Screen implements ControllerScreen {
         Component shown = ChoicePicker.canPick(option) ? Component.empty().append(value).append(CHOICE_LIST)
                 : option.kind() == SettingOption.Kind.CHOICE
                 ? Component.empty().append(CHOICE_LEFT).append(value).append(CHOICE_RIGHT) : value;
-        String clipped = font.substrByWidth(shown, CONTROL_WIDTH - 4).getString();
+        String clipped = font.plainSubstrByWidth(shown.getString(), CONTROL_WIDTH - 4);
         int textX = controlX + (CONTROL_WIDTH - font.width(clipped)) / 2;
         graphics.text(font, clipped, textX, rowY + 3, valueColor);
     }

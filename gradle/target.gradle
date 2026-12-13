@@ -36,3 +36,57 @@ tasks.named('processResources') {
         filter { line -> line.replace('https://json-schema.org/draft/2020-12/schema', 'draft-2020-12') }
     }
 }
+
+tasks.named('sourcesJar') {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+tasks.named('compileJava') {
+    if (project.name in ['fabric-26.4', 'neoforge-26.4']) {
+        source = sourceSets.main.java.matching {
+            exclude 'com/craisinlord/talkbox/client/render/TbGraphics.java'
+            exclude 'com/craisinlord/talkbox/client/entity/NpcSkinTextures.java'
+            exclude 'com/craisinlord/talkbox/client/entity/NpcLookSync.java'
+            exclude 'com/craisinlord/talkbox/compat/controlify/TalkboxControlify.java'
+            exclude 'com/craisinlord/talkbox/compat/controlify/TalkboxScreenProcessor.java'
+            exclude 'com/craisinlord/talkbox/client/screen/ConversationScreen.java'
+            exclude 'com/craisinlord/talkbox/client/screen/JournalScreen.java'
+            exclude 'com/craisinlord/talkbox/client/screen/NpcPickerScreen.java'
+            exclude 'com/craisinlord/talkbox/client/screen/PortraitRenderer.java'
+            exclude 'com/craisinlord/talkbox/client/screen/QuickFixScreen.java'
+            exclude 'com/craisinlord/talkbox/client/screen/SettingsScreen.java'
+            exclude 'com/craisinlord/talkbox/client/screen/TradeScreen.java'
+            exclude 'com/craisinlord/talkbox/mc/command/SummonCommand.java'
+            exclude 'com/craisinlord/talkbox/mc/combat/BattlePlaces.java'
+            exclude 'com/craisinlord/talkbox/mc/quest/QuestEvents.java'
+            exclude 'com/craisinlord/talkbox/mc/registry/TalkboxContent.java'
+            exclude 'com/craisinlord/talkbox/mc/server/ItemMatching.java'
+            exclude 'com/craisinlord/talkbox/mc/server/McPieces.java'
+            exclude 'com/craisinlord/talkbox/mc/server/McStructures.java'
+            exclude 'com/craisinlord/talkbox/mc/server/McWorldView.java'
+            exclude 'com/craisinlord/talkbox/mc/command/TalkboxCommands.java'
+            exclude 'com/craisinlord/talkbox/mc/command/StoryCommands.java'
+            exclude 'com/craisinlord/talkbox/mc/command/BattleCommands.java'
+            exclude 'com/craisinlord/talkbox/mc/command/RelationshipCommands.java'
+            exclude 'com/craisinlord/talkbox/mc/command/TalkboxStringArguments.java'
+            exclude 'com/craisinlord/talkbox/mc/command/AnimationCommands.java'
+            exclude 'com/craisinlord/talkbox/mc/command/AuthoringCommands.java'
+        } + fileTree(new File(repository, 'common-26.4/src/main/java'))
+        if (project.name == 'fabric-26.4') {
+            source = source - fileTree(new File(repository, 'fabric-26-shared/src/main/java')) {
+                include 'com/craisinlord/talkbox/fabric/compat/LuckoPermissions.java'
+            } + fileTree(new File(repository, 'fabric-26.4/src/main/java'))
+            source = source - fileTree(new File(repository, 'common-26.4/src/main/java')) {
+                include 'com/craisinlord/talkbox/mc/command/TalkboxCommandPermissionChecks.java'
+            } + fileTree(new File(repository, 'fabric-26.4/src/main/java'))
+            source = source - fileTree(new File(repository, 'fabric-26-shared/src/main/java')) {
+                include 'com/craisinlord/talkbox/fabric/client/TalkboxFabricClient.java'
+            } + fileTree(new File(repository, 'fabric-26.4/src/main/java'))
+        }
+        if (project.name == 'neoforge-26.4') {
+            source = source - fileTree(new File(repository, 'neoforge-26-shared/src/main/java')) {
+                include 'com/craisinlord/talkbox/neoforge/client/TalkboxNeoForgeClient.java'
+            } + fileTree(new File(repository, 'neoforge-26.4/src/main/java'))
+        }
+    }
+}

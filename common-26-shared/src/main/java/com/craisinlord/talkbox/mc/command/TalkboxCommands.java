@@ -19,7 +19,7 @@ import com.craisinlord.talkbox.mc.interact.WandActions;
 import com.craisinlord.talkbox.mc.item.TalkboxWandItem;
 import com.craisinlord.talkbox.mc.server.ItemDrops;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
+
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -31,7 +31,7 @@ import java.util.function.Function;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.server.level.ServerPlayer;
@@ -65,13 +65,13 @@ public final class TalkboxCommands {
                 .then(Commands.argument(ARG_TARGETS, EntityArgument.players())
                         .then(Commands.argument(ARG_DIALOGUE, IdentifierArgument.id()).suggests(ids(ContentCategories.DIALOGUE))
                                 .executes(ctx -> start(ctx, null))
-                                .then(Commands.argument(ARG_NODE, StringArgumentType.word())
-                                        .executes(ctx -> start(ctx, StringArgumentType.getString(ctx, ARG_NODE)))))));
+                                .then(Commands.argument(ARG_NODE, TalkboxStringArguments.word())
+                                        .executes(ctx -> start(ctx, TalkboxStringArguments.getString(ctx, ARG_NODE)))))));
         add(root, TalkboxPermission.COMMAND_TEST, Commands.literal("test")
                 .then(Commands.argument(ARG_NPC, IdentifierArgument.id()).suggests(ids(ContentCategories.NPC))
                         .executes(ctx -> test(ctx, null))
-                        .then(Commands.argument(ARG_NODE, StringArgumentType.string())
-                                .executes(ctx -> test(ctx, StringArgumentType.getString(ctx, ARG_NODE))))));
+                        .then(Commands.argument(ARG_NODE, TalkboxStringArguments.string())
+                                .executes(ctx -> test(ctx, TalkboxStringArguments.getString(ctx, ARG_NODE))))));
         add(root, TalkboxPermission.COMMAND_SUMMON, SummonCommand.build(buildContext));
         add(root, TalkboxPermission.COMMAND_BIND, Commands.literal("bind")
                 .then(Commands.argument(ARG_ENTITY, EntityArgument.entity())
@@ -96,24 +96,24 @@ public final class TalkboxCommands {
                 .then(PlayerTargets.argument()
                         .then(Commands.argument(ARG_QUEST, IdentifierArgument.id()).suggests(ids(ContentCategories.QUEST))
                                 .executes(ctx -> quest(ctx, null))
-                                .then(Commands.argument(ARG_ACTION, StringArgumentType.word())
-                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Talkbox.isInitialized()
+                                .then(Commands.argument(ARG_ACTION, TalkboxStringArguments.word())
+                                        .suggests((ctx, builder) -> TalkboxCommandSuggestions.strings(Talkbox.isInitialized()
                                                 ? Talkbox.runtime().hooks().questActions() : List.of(), builder))
-                                        .executes(ctx -> quest(ctx, StringArgumentType.getString(ctx, ARG_ACTION)))))));
+                                        .executes(ctx -> quest(ctx, TalkboxStringArguments.getString(ctx, ARG_ACTION)))))));
         add(root, TalkboxPermission.EDITOR, Commands.literal("edit")
                 .executes(ctx -> edit(ctx, null, null))
                 .then(Commands.argument(ARG_DIALOGUE, IdentifierArgument.id()).suggests(ids(ContentCategories.DIALOGUE))
-                        .then(Commands.argument(ARG_NODE, StringArgumentType.string())
-                                .executes(ctx -> edit(ctx, id(ctx, ARG_DIALOGUE), StringArgumentType.getString(ctx, ARG_NODE))))));
+                        .then(Commands.argument(ARG_NODE, TalkboxStringArguments.string())
+                                .executes(ctx -> edit(ctx, id(ctx, ARG_DIALOGUE), TalkboxStringArguments.getString(ctx, ARG_NODE))))));
         root.then(Commands.literal("editor").requires(TalkboxCommands::isOwner).executes(TalkboxCommands::editorPage));
         add(root, TalkboxPermission.COMMAND_DEBUG, Commands.literal("debug")
                 .executes(ctx -> debug(ctx, null))
                 .then(Commands.literal("on").executes(ctx -> debug(ctx, Boolean.TRUE)))
                 .then(Commands.literal("off").executes(ctx -> debug(ctx, Boolean.FALSE))));
         add(root, TalkboxPermission.COMMAND_PREVIEW, Commands.literal("preview")
-                .then(Commands.argument(ARG_MARKUP, StringArgumentType.greedyString())
+                .then(Commands.argument(ARG_MARKUP, TalkboxStringArguments.greedyString())
                         .executes(ctx -> forward(ctx, hooks -> hooks.preview(Feedback.actor(ctx.getSource()),
-                                StringArgumentType.getString(ctx, ARG_MARKUP))))));
+                                TalkboxStringArguments.getString(ctx, ARG_MARKUP))))));
         add(root, TalkboxPermission.COMMAND_PREVIEW, AnimationCommands.gesture());
         add(root, TalkboxPermission.COMMAND_PREVIEW, AnimationCommands.emote());
         add(root, TalkboxPermission.COMMAND_SEQUENCE, StoryCommands.sequence());
@@ -142,7 +142,7 @@ public final class TalkboxCommands {
     static SuggestionProvider<CommandSourceStack> ids(String category) {
         return (ctx, builder) -> {
             Collection<TbId> known = Talkbox.isInitialized() ? Talkbox.runtime().hooks().knownIds(category) : List.of();
-            return SharedSuggestionProvider.suggestResource(known.stream().map(McIds::toLocation), builder);
+            return TalkboxCommandSuggestions.identifiers(known.stream().map(McIds::toLocation), builder);
         };
     }
 

@@ -70,7 +70,7 @@ public final class QuickFixScreen extends Screen implements EditorPanel {
         int half = (layout.width() - QuickFixLayout.GAP) / 2;
         fieldButton = button(QuickFixText.fieldButton(model), layout.left(), layout.selectorsY(), half, () -> model.moveField(1));
         placeButton = button(QuickFixText.placeButton(model), layout.left() + half + QuickFixLayout.GAP, layout.selectorsY(), half, model::nextPlace);
-        fieldButton.visible = fields;
+        fieldButton.setVisible(fields);
         box = MultiLineEditBox.builder().setX(layout.left()).setY(layout.editY()).setPlaceholder(QuickFixText.EDIT)
                 .build(font, layout.width(), layout.editHeight(), QuickFixText.EDIT);
         box.setCharacterLimit(EditorSave.MAX_TEXT_CHARS);
@@ -144,7 +144,7 @@ public final class QuickFixScreen extends Screen implements EditorPanel {
         box.active = model.editable();
         fieldButton.setMessage(QuickFixText.fieldButton(model));
         placeButton.setMessage(QuickFixText.placeButton(model));
-        placeButton.visible = model.field().map(field -> field.places().size() > 1).orElse(false);
+        placeButton.setVisible(model.field().map(field -> field.places().size() > 1).orElse(false));
         undoButton.active = model.canUndo();
         redoButton.active = model.canRedo();
         saveButton.active = model.primary() != QuickFixModel.Action.NONE;

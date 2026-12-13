@@ -82,7 +82,7 @@ tasks.named('jar') { enabled = false }
     }
 }
 
-['26.1': '261', '26.2': '262', '26.3': '263'].each { version, suffix ->
+['26.1': '261', '26.2': '262', '26.3': '263', '26.4': '264'].each { version, suffix ->
     ['fabric', 'neoforge'].each { loader ->
         def prefix = "${loader}${suffix}"
         def projectPath = "${loader}-${version}"

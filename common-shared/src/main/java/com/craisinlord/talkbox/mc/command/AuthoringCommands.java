@@ -13,7 +13,6 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class AuthoringCommands {
     static final String ARG_ARGS = "args";
@@ -63,7 +62,7 @@ public final class AuthoringCommands {
     private static SuggestionProvider<CommandSourceStack> withFormats(List<String> formats) {
         return (ctx, builder) -> {
             List<String> scopes = Talkbox.isInitialized() ? Talkbox.runtime().hooks().exportScopeSuggestions() : List.of();
-            return SharedSuggestionProvider.suggest(AuthoringArgs.suggestions(builder.getRemaining(), scopes, formats), builder);
+            return TalkboxCommandSuggestions.strings(AuthoringArgs.suggestions(builder.getRemaining(), scopes, formats), builder);
         };
     }
 

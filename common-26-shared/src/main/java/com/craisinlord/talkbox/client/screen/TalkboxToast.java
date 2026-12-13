@@ -57,9 +57,9 @@ public final class TalkboxToast implements Toast {
             textX = TEXT_X_WITH_ICON;
         }
         int maxWidth = width() - textX - TEXT_X_PLAIN;
-        graphics.text(font, font.substrByWidth(title, maxWidth).getString(), textX, TITLE_Y, UiColors.TOAST_TITLE);
+        graphics.text(font, font.plainSubstrByWidth(title.getString(), maxWidth), textX, TITLE_Y, UiColors.TOAST_TITLE);
         if (page.subtitle() != null) {
-            graphics.text(font, font.substrByWidth(page.subtitle(), maxWidth).getString(), textX, SUBTITLE_Y,
+            graphics.text(font, font.plainSubstrByWidth(page.subtitle().getString(), maxWidth), textX, SUBTITLE_Y,
                     UiColors.TOAST_SUBTITLE);
         }
     }

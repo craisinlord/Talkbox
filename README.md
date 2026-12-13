@@ -224,6 +224,16 @@ To ship it, put `talkbox/packs/mypack` and the resource pack in the modpack. As 
 
 Only the owner of a single-player world can open it (also while open to LAN); dedicated servers never have it. Without the game, `.\gradlew.bat talkboxTool --args="edit <folder>"` opens a pack folder. Saving keeps the file's spacing and order. See [Editor page](docs/format/web-editor.md).
 
+### Using the editor for more than dialogues
+
+Open `/talkbox editor`, choose a pack and use **New file of another kind** to create a battle, cutscene, faction, relationship, translation, theme, gesture, emote or other supported file. Open a dialogue and switch between graph and script views; use the forms to edit conditions, actions and NPC fields. **Check** reports problems before saving. **Used by** shows incoming references, **Stats** locates flags and variables, and **?** opens the relevant format guide inside the editor.
+
+For a cutscene, open its sequence file, edit the tracks and steps in the timeline, then use **Play in game** to run it or select a step and choose **Play from here**. For pictures and sounds, open **Pictures and sounds** to upload PNG or Ogg files into a resource pack; use **Choose** beside supported fields to assign them. Save an asset into an enabled folder under `resourcepacks/`, then the game reloads resources. In offline folder mode, save the files and press F3+T in game.
+
+To make an NPC fight, add a `combat` block to its NPC file with a `role` such as `melee`, `ranged`, `caster`, `guard` or `support`. Set `side` to `player` for allies or `hostile` for named enemies. Use the `talkbox:ally` action to have an NPC follow and defend the player, or create a battle file with `allies`, `enemies`, a `boss` and an `end_when` rule. See [Allies and battles](docs/format/battles.md) for complete examples and limits.
+
+For Create Aeronautics (Sable) on NeoForge 1.21.1, use `npc_board` to seat an NPC on a ship and `npc_pilot` or `talkbox:pilot_to` to fly it to a destination. Ships recorded in the same fleet follow the piloted ship in formation; Talkbox also supports mooring, assembling ships and Integrated Villages airship lift-off. See [Ships](docs/format/abilities.md#ships).
+
 ### Quick-fix panel
 
 Edits the line, choice or prompt on screen while you talk to an NPC, with a live preview. Open it with the pencil in the corner of the box, the **Edit This Line** key (unbound) or `/talkbox edit [<dialogue> <node>]`. On servers it needs `editor.enabled: true` and `talkbox.editor`. See [Quick-fix panel](docs/format/editor.md).
