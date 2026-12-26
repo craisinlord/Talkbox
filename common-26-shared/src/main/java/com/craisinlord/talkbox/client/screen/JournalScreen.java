@@ -118,13 +118,14 @@ public final class JournalScreen extends Screen implements ControllerScreen {
         }
         scroll = Math.max(0, Math.min(scroll, Math.max(0, contentHeight - (listBottom - listTop))));
         graphics.scissor(listX, listTop, listX + innerWidth, listBottom);
+        TbId chosen = selectedQuestId();
         for (Row row : rows) {
             int y = listTop + row.y() - scroll;
             if (y + font.lineHeight < listTop || y > listBottom) {
                 continue;
             }
             boolean hovered = row.quest() != null && (row.header() || row.abandon()) && hit(row, mouseX, mouseY, innerWidth);
-            if (row.header() && row.quest() != null && row.quest().equals(selectedQuestId())) {
+            if (row.header() && row.quest() != null && row.quest().equals(chosen)) {
                 graphics.fill(listX, y, listX + innerWidth, y + font.lineHeight, UiColors.ROW_SELECTED);
             }
             int color = hovered ? theme.choiceColors().hover() : row.color();

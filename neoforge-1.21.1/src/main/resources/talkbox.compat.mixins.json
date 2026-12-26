@@ -1,0 +1,13 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.craisinlord.talkbox.neoforge.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "DragonGroundFireMixin",
+    "RiderHitMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

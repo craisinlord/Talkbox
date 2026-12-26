@@ -11,10 +11,20 @@ import java.util.Optional;
 
 final class SessionVariables implements Variables {
     private final Variables base;
-    private final Map<String, Value> session = new LinkedHashMap<>();
+    private final Map<String, Value> session;
 
     SessionVariables(Variables base) {
+        this(base, new LinkedHashMap<>());
+    }
+
+    private SessionVariables(Variables base, Map<String, Value> session) {
         this.base = Objects.requireNonNull(base, "base");
+        this.session = session;
+    }
+
+    @Override
+    public Variables unobserved() {
+        return new SessionVariables(base.unobserved(), session);
     }
 
     @Override

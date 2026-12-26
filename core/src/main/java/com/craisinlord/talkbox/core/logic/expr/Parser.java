@@ -8,10 +8,13 @@ import java.util.List;
 
 final class Parser {
     private static final int PREFIX_POWER = 70;
+    private static final int MAX_DEPTH = 200;
+    private static final int MAX_TOKENS = 4000;
 
     private final List<Token> tokens;
     private final FunctionRegistry functions;
     private int index;
+    private int depth;
 
     private Parser(List<Token> tokens, FunctionRegistry functions) {
         this.tokens = tokens;
@@ -23,6 +26,9 @@ final class Parser {
         if (tokens.get(0).type() == TokenType.END) {
             throw new ExpressionSyntaxException("Empty expression", tokens.get(0).column());
         }
+        if (tokens.size() > MAX_TOKENS) {
+            throw new ExpressionSyntaxException("The expression is too long", tokens.get(MAX_TOKENS).column());
+        }
         Parser parser = new Parser(tokens, functions);
         Node root = parser.expression(0);
         Token trailing = parser.peek();
@@ -33,11 +39,15 @@ final class Parser {
     }
 
     private Node expression(int rightPower) throws ExpressionSyntaxException {
+        if (++depth > MAX_DEPTH) {
+            throw new ExpressionSyntaxException("The expression is nested more than " + MAX_DEPTH + " levels deep", peek().column());
+        }
         Node left = prefix();
         while (true) {
             Token operator = peek();
             int leftPower = infixPower(operator.type());
             if (leftPower <= rightPower) {
+                depth--;
                 return left;
             }
             index++;
@@ -104,7 +114,7 @@ final class Parser {
         VariableScope scope = dot > 0 ? VariableScope.byPrefix(text.substring(0, dot)).orElse(null) : null;
         if (scope == null) {
             throw new ExpressionSyntaxException("Unknown name '" + text
-                    + "'; variables start with player., npc., global. or session.", token.column());
+                    + "'; variables start with player., npc., team., village., global. or session.", token.column());
         }
         String name = text.substring(dot + 1);
         if (!VariableRef.isValidName(name) || name.startsWith(".") || name.endsWith(".")) {

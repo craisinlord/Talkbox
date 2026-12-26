@@ -79,20 +79,27 @@ public record RequestHandIn(UUID sessionId, int seq, String prompt, List<Item> i
         handler.onRequestHandIn(this);
     }
 
-    public record Item(TbId itemId, boolean isTag, int count) {
+    public record Item(TbId itemId, boolean isTag, int count, int stored) {
         public Item {
             Objects.requireNonNull(itemId, "itemId");
             Checks.range(count, 1, NetLimits.MAX_HAND_IN_COUNT, "count");
+            Checks.range(stored, 0, NetLimits.MAX_HAND_IN_COUNT, "stored");
+        }
+
+        public Item(TbId itemId, boolean isTag, int count) {
+            this(itemId, isTag, count, 0);
         }
 
         static Item read(ByteReader in) throws MalformedMessageException {
-            return new Item(in.readId(), in.readBoolean(), in.readUnsignedVarInt(NetLimits.MAX_HAND_IN_COUNT));
+            return new Item(in.readId(), in.readBoolean(), in.readUnsignedVarInt(NetLimits.MAX_HAND_IN_COUNT),
+                    in.readUnsignedVarInt(NetLimits.MAX_HAND_IN_COUNT));
         }
 
         void write(ByteWriter out) {
             out.writeId(itemId);
             out.writeBoolean(isTag);
             out.writeVarInt(count);
+            out.writeVarInt(stored);
         }
     }
 }

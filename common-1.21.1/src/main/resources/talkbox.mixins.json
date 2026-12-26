@@ -8,6 +8,7 @@
     "LivingEntityMixin",
     "MobGoalsAccessor",
     "MobMixin",
+    "MountAllyMixin",
     "PlayerMixin",
     "ServerEntityMixin",
     "ServerGamePacketListenerAccessor",

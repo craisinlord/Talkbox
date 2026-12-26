@@ -28,6 +28,7 @@ public enum TalkboxPermission {
     COMMAND_TRIGGERS("command.triggers", "List, fire and reset triggers"),
     COMMAND_REGIONS("command.regions", "List the regions and structure pieces players are in"),
     COMMAND_BATTLE("command.battle", "Start, stop and list battles"),
+    COMMAND_BUILD("command.build", "Start and list structure builds"),
     COMMAND_RELATIONSHIP("command.relationship", "View and change relationships"),
     COMMAND_REPUTATION("command.reputation", "View and change faction reputation"),
     COMMAND_DEV("command.dev", "Control the content file watcher"),

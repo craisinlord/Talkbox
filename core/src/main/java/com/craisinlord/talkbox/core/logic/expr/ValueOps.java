@@ -26,7 +26,9 @@ public final class ValueOps {
         if (a instanceof Value.Text && b instanceof Value.Text) {
             return Integer.signum(a.asString().compareTo(b.asString()));
         }
-        return Double.compare(a.asNumber(), b.asNumber());
+        double left = a.asNumber();
+        double right = b.asNumber();
+        return left == right ? 0 : Double.compare(left, right);
     }
 
     public static Value add(Value a, Value b) {

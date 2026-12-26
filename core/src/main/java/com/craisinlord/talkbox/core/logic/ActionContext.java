@@ -1,6 +1,7 @@
 package com.craisinlord.talkbox.core.logic;
 
 import com.craisinlord.talkbox.core.behavior.server.NpcDirector;
+import com.craisinlord.talkbox.core.construct.BuildControl;
 import com.craisinlord.talkbox.core.quest.QuestControl;
 import com.craisinlord.talkbox.core.relationship.server.RelationshipControl;
 import com.craisinlord.talkbox.core.api.event.ReceivedItem;
@@ -16,6 +17,10 @@ public interface ActionContext extends EvalContext {
 
     default NpcDirector npcDirector() {
         return NpcDirector.NONE;
+    }
+
+    default BuildControl builds() {
+        return BuildControl.NONE;
     }
 
     default RelationshipControl relationshipControl() {

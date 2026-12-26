@@ -76,10 +76,11 @@ final class ShipPilots implements AbilityHooks.Ships {
         }
         ServerSubLevel ship = found.get();
         release(npc);
+        releaseShip(ship.getUniqueId());
         double keel = keel(ship);
         Vec3 aim = target.add(0, keel, 0);
         if (instant) {
-            place(ship, aim);
+            VoyageRunner.relocate(level, ship, aim);
             return true;
         }
         double clear = clearBottom(level, ship, target);
@@ -244,6 +245,10 @@ final class ShipPilots implements AbilityHooks.Ships {
         });
     }
 
+    void clear() {
+        pilots.clear();
+    }
+
     static double clearBottom(ServerLevel level, ServerSubLevel ship, Vec3 target) {
         double bottom = ShipIndex.worldBox(ship).minY;
         return clearBottom(level, ship, target, bottom - CLEARANCE, bottom);
@@ -279,15 +284,28 @@ final class ShipPilots implements AbilityHooks.Ships {
         int maxX = (int) Math.ceil(Math.max(center.x, center.x + dx) + halfX);
         int minZ = (int) Math.floor(Math.min(center.z, center.z + dz) - halfZ);
         int maxZ = (int) Math.ceil(Math.max(center.z, center.z + dz) + halfZ);
-        for (int x = minX; x <= maxX; x += GROUND_STEP) {
-            for (int z = minZ; z <= maxZ; z += GROUND_STEP) {
-                if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null || !swept(center, dx, dz, x - halfX, x + halfX, z - halfZ, z + halfZ)) {
+        for (int chunkX = minX >> 4; chunkX <= maxX >> 4; chunkX++) {
+            int west = chunkX << 4;
+            for (int chunkZ = minZ >> 4; chunkZ <= maxZ >> 4; chunkZ++) {
+                int north = chunkZ << 4;
+                if (!swept(center, dx, dz, west - halfX, west + 15 + halfX, north - halfZ, north + 15 + halfZ)
+                        || level.getChunkSource().getChunkNow(chunkX, chunkZ) == null) {
                     continue;
                 }
-                top = Math.max(top, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, x, z));
+                for (int x = firstStep(minX, west); x <= Math.min(maxX, west + 15); x += GROUND_STEP) {
+                    for (int z = firstStep(minZ, north); z <= Math.min(maxZ, north + 15); z += GROUND_STEP) {
+                        if (swept(center, dx, dz, x - halfX, x + halfX, z - halfZ, z + halfZ)) {
+                            top = Math.max(top, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, x, z));
+                        }
+                    }
+                }
             }
         }
         return top;
+    }
+
+    private static int firstStep(int min, int edge) {
+        return edge <= min ? min : edge + Math.floorMod(min - edge, GROUND_STEP);
     }
 
     private static boolean swept(Vec3 from, double dx, double dz, double minX, double maxX, double minZ, double maxZ) {

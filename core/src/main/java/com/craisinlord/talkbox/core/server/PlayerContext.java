@@ -4,6 +4,8 @@ import com.craisinlord.talkbox.core.battle.BattleAccess;
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.behavior.server.NpcDirector;
 import com.craisinlord.talkbox.core.behavior.server.NpcStatus;
+import com.craisinlord.talkbox.core.construct.BuildControl;
+import com.craisinlord.talkbox.core.construct.BuildView;
 import com.craisinlord.talkbox.core.logic.ActionContext;
 import com.craisinlord.talkbox.core.quest.QuestControl;
 import com.craisinlord.talkbox.core.quest.QuestView;
@@ -44,11 +46,14 @@ final class PlayerContext implements ActionContext {
     private final BiConsumer<List<ReceivedItem>, Boolean> received;
     private final Predicate<TbId> alive;
     private final BattleAccess battles;
+    private final BuildControl builds;
+    private final BuildView buildView;
 
     PlayerContext(UUID player, String playerName, TbId npc, Variables variables, MemoryView memory, OnlinePlayer quests,
             WorldView world, WorldEffects effects, RandomGenerator random, LongSupplier clock, NpcDirector director,
             Function<TbId, Optional<NpcStatus>> status, RelationshipView relationships, RelationshipControl relationshipControl,
-            ResumeAccess resumes, BiConsumer<List<ReceivedItem>, Boolean> received, Predicate<TbId> alive, BattleAccess battles) {
+            ResumeAccess resumes, BiConsumer<List<ReceivedItem>, Boolean> received, Predicate<TbId> alive, BattleAccess battles,
+            BuildControl builds, BuildView buildView) {
         this.player = Objects.requireNonNull(player, "player");
         this.playerName = playerName == null ? "" : playerName;
         this.npc = npc;
@@ -67,6 +72,18 @@ final class PlayerContext implements ActionContext {
         this.received = received == null ? (items, toast) -> {} : received;
         this.alive = alive == null ? id -> true : alive;
         this.battles = battles == null ? BattleAccess.NONE : battles;
+        this.builds = builds == null ? BuildControl.NONE : builds;
+        this.buildView = buildView == null ? BuildView.NONE : buildView;
+    }
+
+    @Override
+    public BuildControl builds() {
+        return builds;
+    }
+
+    @Override
+    public BuildView buildView() {
+        return buildView;
     }
 
     @Override

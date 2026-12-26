@@ -106,6 +106,7 @@ public final class TalkboxNpcRenderer extends DisguiseCulledRenderer<NpcRenderSt
             }
         } else if (state.disguise != null) {
             PoseStack own = copy(pose);
+            state.disguise.outlineColor = state.outlineColor;
             own.scale(state.disguiseScale, state.disguiseScale, state.disguiseScale);
             try {
                 entityRenderDispatcher.getRenderer(state.disguise).submit(state.disguise, own, collector, camera);

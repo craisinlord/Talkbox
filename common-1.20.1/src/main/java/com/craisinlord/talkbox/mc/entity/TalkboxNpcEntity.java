@@ -4,6 +4,7 @@ import com.craisinlord.talkbox.mc.registry.TalkboxContent;
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.facing.FacingMode;
 import com.craisinlord.talkbox.core.npc.NpcLook;
+import com.craisinlord.talkbox.core.npc.VillagerDress;
 import com.craisinlord.talkbox.mc.text.McText;
 import com.craisinlord.talkbox.mc.ability.NpcPet;
 import com.craisinlord.talkbox.mc.ability.NpcRiding;
@@ -52,12 +53,15 @@ public class TalkboxNpcEntity extends PathfinderMob {
     private static final String TAG_MODEL = "Model";
     private static final String TAG_NAME = "Name";
     private static final String TAG_TITLE = "Title";
+    private static final String TAG_COMBAT_STATS = "CombatStats";
+    private static final String TAG_COMBAT_WEAPON = "CombatWeapon";
     private static final String TAG_SCALE = "Scale";
     private static final float MIN_SCALE = 0.0625F;
     private static final float MAX_SCALE = 16.0F;
     private static final Set<EquipmentSlot> ARMOR = EnumSet.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
     private static final float LOOK_AT_PLAYER_RANGE = 8.0F;
     private static final float LOOK_TURN_SPEED = 30.0F;
+    private static final int ANIMATION_TICKS = 40;
     private static final int SCRIPTED_LOOK_TICKS = 600;
     private static final int GOAL_FLOAT = 0;
     private static final int GOAL_LOOK_AT_PLAYER = 1;
@@ -94,11 +98,13 @@ public class TalkboxNpcEntity extends PathfinderMob {
     private double wanderSpeed = 0.6;
     private boolean persistent = true;
     private int animationSerial;
+    private int animationUntil;
 
     private String parsedModelRaw = "";
     private TbId parsedModel;
     private String parsedDisguiseRaw = "";
     private Optional<ResourceLocation> parsedDisguise = Optional.empty();
+    private VillagerDress parsedDress;
 
     public TalkboxNpcEntity(EntityType<? extends TalkboxNpcEntity> type, Level level) {
         super(type, level);
@@ -133,6 +139,7 @@ public class TalkboxNpcEntity extends PathfinderMob {
             return;
         }
         animationSerial = (animationSerial + 1) & 0xFFFF;
+        animationUntil = tickCount + ANIMATION_TICKS;
         entityData.set(DATA_ANIMATION, animationSerial + "|" + animation.strip());
     }
 
@@ -180,6 +187,9 @@ public class TalkboxNpcEntity extends PathfinderMob {
         riding.tick();
         companion.tick();
         combat.tick();
+        if (tickCount > animationUntil && !animation().isEmpty()) {
+            entityData.set(DATA_ANIMATION, "");
+        }
         if (scriptedLook != null && tickCount > scriptedLookUntil) {
             scriptedLook = null;
         }
@@ -283,7 +293,28 @@ public class TalkboxNpcEntity extends PathfinderMob {
 
     @Override
     public boolean shouldBeSaved() {
-        return !getTags().contains(CombatTags.STAND_IN) && !getTags().contains(CombatTags.ACTOR) && super.shouldBeSaved();
+        return !passing() && super.shouldBeSaved();
+    }
+
+    @Override
+    public boolean saveAsPassenger(CompoundTag tag) {
+        return !passing() && super.saveAsPassenger(tag);
+    }
+
+    private boolean passing() {
+        return getTags().contains(CombatTags.STAND_IN) || getTags().contains(CombatTags.ACTOR);
+    }
+
+    @Override
+    protected void removeAfterChangingDimensions() {
+        leaveDimension();
+        super.removeAfterChangingDimensions();
+    }
+
+    private void leaveDimension() {
+        combat.discardShots();
+        riding.abandon();
+        companion.remove();
     }
 
     @Override
@@ -294,6 +325,8 @@ public class TalkboxNpcEntity extends PathfinderMob {
         if (!level().isClientSide() && (reason.shouldDestroy() || !shouldBeSaved())) {
             riding.remove();
             companion.remove();
+        } else if (!level().isClientSide() && reason == RemovalReason.CHANGED_DIMENSION) {
+            leaveDimension();
         }
         super.remove(reason);
     }
@@ -314,7 +347,7 @@ public class TalkboxNpcEntity extends PathfinderMob {
             return;
         }
         boolean busy = !talkingWith.isEmpty() || scriptedMove || scriptedLook != null || combat.engaged() || riding.flying()
-                || getTags().contains(CombatTags.ACTOR) || getTags().contains(CombatTags.STAND_IN);
+                || passing();
         noCulling = busy;
         Entity mount = riding.mountEntity();
         if (mount != null) {
@@ -374,7 +407,7 @@ public class TalkboxNpcEntity extends PathfinderMob {
             return;
         }
         clientLook = next;
-        clientDisguise = clientLook == null ? null : NpcPresentationApplier.disguise(clientLook.disguise());
+        clientDisguise = clientLook == null ? null : NpcPresentationApplier.disguise(clientLook.disguise(), clientLook.villager());
     }
 
     public String skin() {
@@ -448,10 +481,16 @@ public class TalkboxNpcEntity extends PathfinderMob {
     public Optional<ResourceLocation> disguiseType() {
         String raw = disguiseRaw();
         if (!raw.equals(parsedDisguiseRaw)) {
-            parsedDisguise = raw.isEmpty() ? Optional.empty() : Optional.ofNullable(ResourceLocation.tryParse(raw));
+            int dress = raw.indexOf(NpcPresentationApplier.DRESS_SEPARATOR);
+            parsedDisguise = raw.isEmpty() ? Optional.empty() : Optional.ofNullable(ResourceLocation.tryParse(dress < 0 ? raw : raw.substring(0, dress)));
+            parsedDress = dress < 0 ? null : VillagerDress.decode(raw.substring(dress + 1));
             parsedDisguiseRaw = raw;
         }
         return parsedDisguise;
+    }
+
+    public VillagerDress villagerDress() {
+        return disguiseType().isEmpty() ? null : parsedDress;
     }
 
     public String modelRaw() {
@@ -519,6 +558,12 @@ public class TalkboxNpcEntity extends PathfinderMob {
         data.putString(TAG_NAME, displayNameRaw());
         data.putString(TAG_TITLE, titleRaw());
         data.putFloat(TAG_SCALE, npcScale());
+        if (combat.statsApplied()) {
+            data.putBoolean(TAG_COMBAT_STATS, true);
+        }
+        if (combat.weaponGiven()) {
+            data.putBoolean(TAG_COMBAT_WEAPON, true);
+        }
         tag.put(TAG_ROOT, data);
     }
 
@@ -538,6 +583,7 @@ public class TalkboxNpcEntity extends PathfinderMob {
         setModel(TbId.tryParse(data.getString(TAG_MODEL), TbId.DEFAULT_NAMESPACE));
         setDisplayNameRaw(data.getString(TAG_NAME));
         setTitleRaw(data.getString(TAG_TITLE));
+        combat.loaded(data.getBoolean(TAG_COMBAT_STATS), data.getBoolean(TAG_COMBAT_WEAPON));
         if (data.contains(TAG_SCALE, Tag.TAG_FLOAT)) {
             setNpcScale(data.getFloat(TAG_SCALE));
         }

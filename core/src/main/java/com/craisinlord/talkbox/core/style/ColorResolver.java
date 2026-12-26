@@ -1,5 +1,6 @@
 package com.craisinlord.talkbox.core.style;
 
+import java.util.Locale;
 import java.util.Objects;
 import java.util.OptionalInt;
 
@@ -31,11 +32,12 @@ public final class ColorResolver {
         if (ColorCodec.looksLikeHex(value)) {
             return ColorCodec.parseHex(value);
         }
-        OptionalInt fromSpeaker = speakerPalette.find(value);
+        String token = value.toLowerCase(Locale.ROOT);
+        OptionalInt fromSpeaker = speakerPalette.find(token);
         if (fromSpeaker.isPresent()) {
             return fromSpeaker;
         }
-        OptionalInt fromTheme = themePalette.find(value);
+        OptionalInt fromTheme = themePalette.find(token);
         if (fromTheme.isPresent()) {
             return fromTheme;
         }

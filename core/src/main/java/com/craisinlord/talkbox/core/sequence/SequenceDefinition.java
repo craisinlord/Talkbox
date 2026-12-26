@@ -18,7 +18,8 @@ public record SequenceDefinition(
         double letterboxSize,
         Map<String, TbId> participants,
         List<Track> tracks,
-        Map<String, SequenceActor> actors) {
+        Map<String, SequenceActor> actors,
+        boolean protectPlayer) {
 
     public static final double DEFAULT_LETTERBOX_SIZE = 0.12;
     public static final int MAX_ACTORS = 24;
@@ -33,7 +34,7 @@ public record SequenceDefinition(
 
     public SequenceDefinition(TbId id, SkipRule skip, boolean lockPlayer, boolean hideHud, boolean letterbox, double letterboxSize,
             Map<String, TbId> participants, List<Track> tracks) {
-        this(id, skip, lockPlayer, hideHud, letterbox, letterboxSize, participants, tracks, Map.of());
+        this(id, skip, lockPlayer, hideHud, letterbox, letterboxSize, participants, tracks, Map.of(), lockPlayer);
     }
 
     public record Track(String name, List<Step> steps) {

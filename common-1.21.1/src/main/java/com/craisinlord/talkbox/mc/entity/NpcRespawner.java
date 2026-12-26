@@ -109,6 +109,9 @@ public final class NpcRespawner {
             return RespawnResult.INVALID;
         }
         living.setUUID(id);
+        if (living instanceof TalkboxNpcEntity npc) {
+            npc.combat().disengage();
+        }
         living.setHealth(living.getMaxHealth());
         living.setAirSupply(living.getMaxAirSupply());
         runtime.bindings().set(living, request.npc());

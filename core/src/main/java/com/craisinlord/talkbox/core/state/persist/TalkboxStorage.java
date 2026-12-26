@@ -188,7 +188,7 @@ public final class TalkboxStorage implements AutoCloseable {
             return true;
         }
         Path file = paths.playerFile(playerId);
-        return writes.exclusive(() -> Files.exists(file) || Files.exists(AtomicFileWriter.backupFile(file)));
+        return writes.exclusive(() -> writes.unwritten(file).isPresent() || Files.exists(file) || Files.exists(AtomicFileWriter.backupFile(file)));
     }
 
     public boolean editPlayer(UUID playerId, Consumer<PlayerState> edit) {
@@ -276,9 +276,15 @@ public final class TalkboxStorage implements AutoCloseable {
     }
 
     private PlayerState readPlayer(UUID playerId) {
-        return load(paths.playerFile(playerId), schemas.player(),
-                (json, issues) -> PlayerStateCodec.decode(playerId, json, limits, issues),
-                () -> new PlayerState(playerId, limits));
+        Path file = paths.playerFile(playerId);
+        BiFunction<JsonObject, Consumer<String>, PlayerState> decoder = (json, issues) -> PlayerStateCodec.decode(playerId, json, limits, issues);
+        Optional<PlayerState> unwritten = writes.unwritten(file)
+                .flatMap(text -> documents.readText(text, schemas.player()))
+                .map(loaded -> decode(file, loaded, decoder));
+        if (unwritten.isPresent()) {
+            return reportingSections(file, unwritten.get());
+        }
+        return load(file, schemas.player(), decoder, () -> new PlayerState(playerId, limits));
     }
 
     private boolean enqueuePlayer(PlayerState state, boolean renderNow) {
@@ -320,6 +326,10 @@ public final class TalkboxStorage implements AutoCloseable {
         if (state == null) {
             state = fresh.get();
         }
+        return reportingSections(file, state);
+    }
+
+    private <S extends TrackedState> S reportingSections(Path file, S state) {
         state.sections().onEvent((key, event, error) -> reportSection(file, key, event, error));
         return state;
     }

@@ -32,6 +32,7 @@ public final class BattleService {
     public static final int CHECK_TICKS = 10;
     public static final int MAX_SERVER_ALLIES = 64;
     public static final int OFFLINE_END_TICKS = 6_000;
+    public static final int ENEMY_SEARCH_TICKS = 200;
     public static final int BOSS_GRACE_TICKS = 600;
     public static final int BOSS_GONE_TICKS = 40;
     public static final int LEFTOVER_SWEEP_TICKS = 200;
@@ -55,6 +56,7 @@ public final class BattleService {
     private final BattleEnvironment env;
     private final Map<UUID, BattleRun> runs = new LinkedHashMap<>();
     private final Set<String> standIns = new HashSet<>();
+    private final Set<String> oldLeftovers = new HashSet<>();
     private boolean loaded;
     private long ticks;
 
@@ -124,6 +126,11 @@ public final class BattleService {
 
     public void escaped(TbId npc, String entity, UUID player, CombatSpec.Escape escape) {
         long now = env.gameTime();
+        for (BattleRun run : runs.values()) {
+            if (run.spawned().removeIf(each -> each.origin().enemy() && each.entity().equals(entity))) {
+                save(run);
+            }
+        }
         if (escape != null && escape.hides()) {
             int ticks = escape.hideTicks() > 0 || player != null ? escape.hideTicks() : CombatSpec.Escape.DEFAULT_HIDE_TICKS;
             env.memory().hide(npc, new BattleMemory.Hidden(player, ticks > 0 ? now + ticks : 0));
@@ -181,6 +188,7 @@ public final class BattleService {
                 if (env.battle(run.battle()).isEmpty()) {
                     memory.removeRun(id);
                     memory.addLeftover(run.tag());
+                    rememberStrays(run);
                     continue;
                 }
                 runs.put(run.id(), run);
@@ -192,6 +200,7 @@ public final class BattleService {
             } catch (RuntimeException e) {
                 env.debug("Talkbox dropped a stored battle: " + e);
                 memory.removeRun(id);
+                memory.addLeftover(BattleRun.tag(id));
             }
         }
         env.memoryChanged();
@@ -200,6 +209,7 @@ public final class BattleService {
     public void unload() {
         runs.clear();
         standIns.clear();
+        oldLeftovers.clear();
         loaded = false;
     }
 
@@ -301,6 +311,7 @@ public final class BattleService {
         ticks++;
         if (ticks % LEFTOVER_SWEEP_TICKS == 0) {
             sweepLeftovers();
+            sweepStrays();
         }
         if (runs.isEmpty() || ticks % CHECK_TICKS != 0) {
             return;
@@ -316,12 +327,42 @@ public final class BattleService {
 
     private void sweepLeftovers() {
         BattleMemory memory = env.memory();
-        for (String tag : new ArrayList<>(memory.leftovers())) {
-            env.combat().removeTagged(tag);
+        if (!memory.leftovers().isEmpty()) {
+            env.combat().removeTagged(Set.copyOf(memory.leftovers()));
         }
         if (ticks % (LEFTOVER_SWEEP_TICKS * 30L) == 0 && !memory.leftovers().isEmpty()) {
-            new ArrayList<>(memory.leftovers()).forEach(memory::removeLeftover);
+            oldLeftovers.forEach(memory::removeLeftover);
+            oldLeftovers.clear();
+            oldLeftovers.addAll(memory.leftovers());
             env.memoryChanged();
+        }
+    }
+
+    private void sweepStrays() {
+        BattleMemory memory = env.memory();
+        if (memory.strays().isEmpty()) {
+            return;
+        }
+        for (String entity : new ArrayList<>(memory.strays())) {
+            if (env.combat().state(entity) != AllyState.MISSING) {
+                env.combat().remove(entity, EFFECT_NONE);
+                memory.removeStray(entity);
+                env.memoryChanged();
+            }
+        }
+    }
+
+    private void rememberStrays(BattleRun run) {
+        BattleMemory memory = env.memory();
+        for (BattleRun.Spawned spawned : run.spawned()) {
+            if (spawned.savedWithChunk() && env.combat().state(spawned.entity()) == AllyState.MISSING) {
+                memory.addStray(spawned.entity());
+            }
+        }
+        for (String entity : run.lost()) {
+            if (env.combat().state(entity) == AllyState.MISSING) {
+                memory.addStray(entity);
+            }
         }
     }
 
@@ -340,6 +381,9 @@ public final class BattleService {
                 run.offlineSince(now);
             }
             run.leaderPresent(false);
+            if (run.spawned().removeIf(each -> each.origin().enemy() && combat.state(each.entity()) == AllyState.DEAD)) {
+                save(run);
+            }
             if (now - run.offlineSince() > OFFLINE_END_TICKS) {
                 finish(run, BattleAccess.Outcome.LOST);
             }
@@ -372,8 +416,15 @@ public final class BattleService {
             save(run);
         }
         boolean present = run.dimension() == null || playerDimension.isEmpty() || run.dimension().equals(playerDimension.get());
-        checkSpawned(run, battle, present);
+        boolean strayed = present
+                && env.motion().playerPosition(player).distanceTo(run.anchor()) > Math.max(battle.where().radius(), BattleArea.DEFAULT_RADIUS);
+        boolean returned = present && !strayed && run.leaderStrayed();
+        if (returned || present && !run.leaderPresent() && (run.bossSeen() || !run.spawned().isEmpty())) {
+            run.searchUntil(now + ENEMY_SEARCH_TICKS);
+        }
+        checkSpawned(run, now, present, strayed, returned);
         run.leaderPresent(present);
+        run.leaderStrayed(strayed || !present && run.leaderStrayed());
         run.resumed(false);
         if (!present) {
             return;
@@ -384,7 +435,7 @@ public final class BattleService {
         }
     }
 
-    private void checkSpawned(BattleRun run, BattleDefinition battle, boolean present) {
+    private void checkSpawned(BattleRun run, long now, boolean present, boolean strayed, boolean returned) {
         boolean changed = false;
         CombatStage combat = env.combat();
         Iterator<BattleRun.Spawned> iterator = run.spawned().iterator();
@@ -393,11 +444,21 @@ public final class BattleService {
             BattleRun.Spawned spawned = iterator.next();
             AllyState state = combat.state(spawned.entity());
             if (!state.present()) {
+                boolean lostEnemy = spawned.origin().enemy() && state == AllyState.MISSING;
+                if (lostEnemy && strayed) {
+                    continue;
+                }
+                boolean lostTrack = run.resumed() || !run.leaderPresent() || !present;
+                if (lostEnemy && spawned.origin().kind() == BattleDefinition.AllyKind.ENTITY && (lostTrack || now < run.searchUntil())) {
+                    continue;
+                }
                 iterator.remove();
                 standIns.remove(spawned.entity());
+                if (state == AllyState.MISSING && spawned.savedWithChunk()) {
+                    run.lost().add(spawned.entity());
+                }
                 changed = true;
-                boolean lostTrack = run.resumed() || !run.leaderPresent() || !present;
-                if (spawned.standIn() && lostTrack) {
+                if (lostTrack && spawned.standIn() || (lostTrack || returned) && lostEnemy) {
                     requeue.add(spawned.origin());
                 }
                 continue;
@@ -417,7 +478,7 @@ public final class BattleService {
             run.pending().addFirst(requeue.get(i));
         }
         if (!requeue.isEmpty()) {
-            run.nextArrivalAt(env.gameTime());
+            run.nextArrivalAt(now);
         }
         if (changed) {
             save(run);
@@ -510,6 +571,7 @@ public final class BattleService {
                     run.bossSeen(true);
                     save(run);
                 }
+                run.bossDied(false);
                 run.bossMissingSince(-1);
                 if (!run.bossScaled() && battle.bossHealthPerAlly() > 0 && run.pending().isEmpty()) {
                     combat.scaleBoss(area(run, battle), battle.boss(), 1 + battle.bossHealthPerAlly() * run.allyCount());
@@ -524,6 +586,13 @@ public final class BattleService {
                     run.bossPhase(stance);
                 }
             } else if (battle.endWhen() == BattleDefinition.EndWhen.BOSS_DEAD) {
+                if (boss.found()) {
+                    run.bossDied(true);
+                }
+                if (!run.bossDied() && (run.leaderStrayed() || now < run.searchUntil())) {
+                    run.bossMissingSince(-1);
+                    return false;
+                }
                 if (run.bossMissingSince() < 0) {
                     run.bossMissingSince(now);
                 }
@@ -592,6 +661,7 @@ public final class BattleService {
             barkAll(run, BATTLE_WON);
         }
         CombatStage combat = env.combat();
+        rememberStrays(run);
         String effect = battle.map(BattleService::leaveEffect).orElse(EFFECT_NONE);
         for (BattleRun.Spawned spawned : run.spawned()) {
             standIns.remove(spawned.entity());

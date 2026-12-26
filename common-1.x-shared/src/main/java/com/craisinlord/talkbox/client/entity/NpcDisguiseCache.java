@@ -1,9 +1,12 @@
 package com.craisinlord.talkbox.client.entity;
 
 import com.craisinlord.talkbox.client.TalkboxClient;
+import com.craisinlord.talkbox.client.platform.McIds;
+import com.craisinlord.talkbox.core.npc.VillagerDress;
 import com.craisinlord.talkbox.mc.entity.TalkboxNpcEntity;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -13,6 +16,10 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.npc.VillagerData;
+import net.minecraft.world.entity.npc.VillagerDataHolder;
+import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.npc.VillagerType;
 import net.minecraft.world.level.Level;
 import org.slf4j.LoggerFactory;
 
@@ -21,6 +28,10 @@ public final class NpcDisguiseCache {
     private final Set<ResourceLocation> rejected = new HashSet<>();
     private final NpcDisguiseEquipment equipment = new NpcDisguiseEquipment();
     private static final int EVICT_TICKS = 100;
+
+    private final Map<Entity, VillagerDress> dressed = new IdentityHashMap<>();
+
+    private final VillagerPieces pieces = new VillagerPieces();
 
     private Level level;
     private int ticks;
@@ -45,6 +56,18 @@ public final class NpcDisguiseCache {
             reject(typeId, e);
             return null;
         }
+    }
+
+    public VillagerDress dressOf(Entity drawn) {
+        return dressed.get(drawn);
+    }
+
+    public VillagerPieces.Look pieces(VillagerDress dress) {
+        return pieces.of(dress.profession());
+    }
+
+    public void reloadPieces() {
+        pieces.reload();
     }
 
     public void failed(Entity dummy, RuntimeException error) {
@@ -76,6 +99,14 @@ public final class NpcDisguiseCache {
         }
         if (dummy.frame != frame || !same(npc, dummy.entity)) {
             copyState(npc, dummy.entity);
+            if (dummy.entity instanceof VillagerDataHolder villager) {
+                dress(npc.villagerDress(), villager);
+                if (npc.villagerDress() == null) {
+                    dressed.remove(dummy.entity);
+                } else {
+                    dressed.put(dummy.entity, npc.villagerDress());
+                }
+            }
             if (dummy.entity instanceof LivingEntity living) {
                 equipment.copy(npc, living);
             }
@@ -110,11 +141,13 @@ public final class NpcDisguiseCache {
                 }
                 return gone;
             });
+            dressed.keySet().removeIf(entity -> dummies.values().stream().noneMatch(dummy -> dummy.entity == entity));
         }
     }
 
     public void clear() {
         dummies.clear();
+        dressed.clear();
         rejected.clear();
         equipment.clear();
         level = null;
@@ -123,6 +156,17 @@ public final class NpcDisguiseCache {
     private static EntityType<?> typeFor(ResourceLocation id) {
         Optional<EntityType<?>> type = BuiltInRegistries.ENTITY_TYPE.getOptional(id);
         return type.filter(t -> t != EntityType.PLAYER).orElse(null);
+    }
+
+    private static void dress(VillagerDress dress, VillagerDataHolder villager) {
+        VillagerProfession profession = dress == null || dress.profession() == null ? VillagerProfession.NONE
+                : BuiltInRegistries.VILLAGER_PROFESSION.getOptional(McIds.toMc(dress.profession())).orElse(VillagerProfession.NONE);
+        VillagerType biome = dress == null || dress.biome() == null ? VillagerType.PLAINS
+                : BuiltInRegistries.VILLAGER_TYPE.getOptional(McIds.toMc(dress.biome())).orElse(VillagerType.PLAINS);
+        VillagerData worn = villager.getVillagerData();
+        if (worn.getProfession() != profession || worn.getType() != biome) {
+            villager.setVillagerData(new VillagerData(biome, profession, 1));
+        }
     }
 
     private static void swing(TalkboxNpcEntity npc, LivingEntity living) {

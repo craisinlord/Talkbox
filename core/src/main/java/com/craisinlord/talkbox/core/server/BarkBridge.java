@@ -124,7 +124,7 @@ final class BarkBridge implements BarkEnvironment, ServerService {
     }
 
     void conversationEnded(UUID player, NpcHandle handle, TbId dialogue, EndReason reason) {
-        if (handle != null) {
+        if (handle != null && server.online(player).isPresent()) {
             fire(BarkTrigger.DialogueEnded.of(handle, player, dialogue, reason));
         }
     }
@@ -182,14 +182,7 @@ final class BarkBridge implements BarkEnvironment, ServerService {
 
     @Override
     public boolean inConversation(UUID player, NpcHandle npc) {
-        if (npc == null) {
-            return false;
-        }
-        return sessions.manager().session(player)
-                .flatMap(session -> sessions.link(session.id()))
-                .map(SessionLink::handle)
-                .filter(handle -> OnlinePlayer.key(handle).equals(OnlinePlayer.key(npc)))
-                .isPresent();
+        return npc != null && sessions.takesPart(player, npc);
     }
 
     @Override

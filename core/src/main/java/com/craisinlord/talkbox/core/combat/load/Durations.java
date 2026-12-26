@@ -38,7 +38,7 @@ public final class Durations {
                 if (value < 0 || !Double.isFinite(value)) {
                     throw ctx.fail("A duration must be 0 or more");
                 }
-                return (int) Math.round(value);
+                return clamp(value);
             case 's':
                 return fromSeconds(value, ctx);
             case 'm':
@@ -52,6 +52,10 @@ public final class Durations {
         if (seconds < 0 || !Double.isFinite(seconds)) {
             throw ctx.fail("A duration must be 0 or more");
         }
-        return (int) Math.round(seconds * TICKS_PER_SECOND);
+        return clamp(seconds * TICKS_PER_SECOND);
+    }
+
+    private static int clamp(double ticks) {
+        return (int) Math.min(Integer.MAX_VALUE, Math.round(ticks));
     }
 }

@@ -85,6 +85,10 @@ public final class ContentSet implements ContentLookup {
         return loader.type().isInstance(value) ? Optional.of(loader.type().cast(value)) : Optional.empty();
     }
 
+    public Optional<Object> value(ContentKey key) {
+        return Optional.ofNullable(values.getOrDefault(key.category(), Map.of()).get(key.id()));
+    }
+
     public Set<String> categories() {
         return values.keySet();
     }

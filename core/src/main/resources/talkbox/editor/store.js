@@ -191,18 +191,21 @@ export function discard(f) {
 const changeOf = f => ({source: f.save.source, category: f.category, id: f.id, base: f.base, text: f.text});
 
 const MAX_CHANGES = 200;
-const MAX_SIZE = 5000000;
+const MAX_SIZE = 7000000;
+const encoder = new TextEncoder();
+const sizeOf = f => f.text === null ? 0 : encoder.encode(JSON.stringify(f.text)).length;
 
 export function batches(files) {
   const out = [];
   let size = 0;
   for (const f of files) {
-    if (!out.length || out[out.length - 1].length >= MAX_CHANGES || size + f.text.length > MAX_SIZE) {
+    const own = sizeOf(f);
+    if (!out.length || out[out.length - 1].length >= MAX_CHANGES || size + own > MAX_SIZE) {
       out.push([]);
       size = 0;
     }
     out[out.length - 1].push(f);
-    size += f.text.length;
+    size += own;
   }
   return out;
 }

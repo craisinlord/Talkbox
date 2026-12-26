@@ -8,6 +8,7 @@ import com.craisinlord.talkbox.core.combat.CombatSpec;
 import com.craisinlord.talkbox.core.logic.Condition;
 import com.craisinlord.talkbox.core.relationship.NpcRelationship;
 import com.craisinlord.talkbox.core.world.ItemStackSpec;
+import com.craisinlord.talkbox.core.npc.VillagerDress;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -104,8 +105,9 @@ public record NpcDefinition(
             boolean nameplateVisible,
             boolean showMarker,
             boolean showArmor,
-            TbId model) {
-        public static final Appearance DEFAULT = new Appearance(null, null, false, "stand", Map.of(), 1.0f, true, true, true, null);
+            TbId model,
+            VillagerDress villager) {
+        public static final Appearance DEFAULT = new Appearance(null, null, false, "stand", Map.of(), 1.0f, true, true, true, null, null);
 
         public Appearance {
             equipment = equipment == null ? Map.of() : Map.copyOf(equipment);

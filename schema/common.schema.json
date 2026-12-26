@@ -50,7 +50,7 @@
         {
           "type": "object",
           "properties": {
-            "type": { "type": "string", "examples": ["talkbox:has_item", "talkbox:flag", "talkbox:times_talked", "talkbox:seen_node", "talkbox:npc_activity", "talkbox:npc_alive", "talkbox:schedule", "talkbox:voyage", "talkbox:on_ship", "talkbox:ship_near", "talkbox:ship_moving", "talkbox:affinity", "talkbox:affinity_tier", "talkbox:reputation", "talkbox:reputation_tier", "talkbox:gifted_today", "talkbox:battle_active", "talkbox:battle_won", "talkbox:npc_side", "talkbox:npc_escaped", "talkbox:waystone_activated", "talkbox:wears_curio", "talkbox:in_team", "talkbox:world_tier", "talkbox:knows_glyph", "talkbox:knows_spell", "talkbox:max_mana"] },
+            "type": { "type": "string", "examples": ["talkbox:has_item", "talkbox:flag", "talkbox:times_talked", "talkbox:seen_node", "talkbox:npc_activity", "talkbox:npc_alive", "talkbox:build", "talkbox:schedule", "talkbox:voyage", "talkbox:on_ship", "talkbox:ship_near", "talkbox:ship_moving", "talkbox:affinity", "talkbox:affinity_tier", "talkbox:reputation", "talkbox:reputation_tier", "talkbox:gifted_today", "talkbox:battle_active", "talkbox:battle_won", "talkbox:npc_side", "talkbox:npc_escaped", "talkbox:waystone_activated", "talkbox:wears_curio", "talkbox:in_team", "talkbox:world_tier", "talkbox:knows_glyph", "talkbox:knows_spell", "talkbox:max_mana"] },
             "not": { "$ref": "#/$defs/condition" },
             "all": { "type": "array", "items": { "$ref": "#/$defs/condition" } },
             "any": { "type": "array", "items": { "$ref": "#/$defs/condition" } }
@@ -64,7 +64,7 @@
         { "type": "string" },
         {
           "type": "object",
-          "properties": { "type": { "type": "string", "examples": ["talkbox:set_flag", "talkbox:give_item", "talkbox:take_item", "talkbox:play_sound", "talkbox:walk_to", "talkbox:follow", "talkbox:lead", "talkbox:stop_moving", "talkbox:go_home", "talkbox:set_home", "talkbox:set_idle", "talkbox:pilot_to", "talkbox:add_affinity", "talkbox:set_affinity", "talkbox:reset_affinity", "talkbox:add_reputation", "talkbox:set_reputation", "talkbox:ally", "talkbox:start_battle", "talkbox:end_battle", "talkbox:set_side", "talkbox:open_book", "talkbox:unlock_glyph", "talkbox:learn_spell"] }, "toast": { "description": "Only talkbox:give_item and talkbox:give_loot: false gives the items without an \"Item Received\" toast.", "type": "boolean", "default": true } },
+          "properties": { "type": { "type": "string", "examples": ["talkbox:set_flag", "talkbox:give_item", "talkbox:take_item", "talkbox:play_sound", "talkbox:walk_to", "talkbox:follow", "talkbox:lead", "talkbox:stop_moving", "talkbox:go_home", "talkbox:set_home", "talkbox:set_idle", "talkbox:pilot_to", "talkbox:add_affinity", "talkbox:set_affinity", "talkbox:reset_affinity", "talkbox:add_reputation", "talkbox:set_reputation", "talkbox:ally", "talkbox:start_battle", "talkbox:end_battle", "talkbox:set_side", "talkbox:build", "talkbox:supply_build", "talkbox:open_book", "talkbox:unlock_glyph", "talkbox:learn_spell"] }, "toast": { "description": "Only talkbox:give_item and talkbox:give_loot: false gives the items without an \"Item Received\" toast.", "type": "boolean", "default": true } },
           "required": ["type"]
         }
       ]

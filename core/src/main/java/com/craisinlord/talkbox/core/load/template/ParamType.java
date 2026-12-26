@@ -113,6 +113,13 @@ public enum ParamType {
     }
 
     private static String number(JsonPrimitive primitive) {
+        double value = primitive.getAsDouble();
+        if (value == 0) {
+            return "0";
+        }
+        if (!Double.isFinite(value)) {
+            return primitive.getAsString();
+        }
         BigDecimal decimal = primitive.getAsBigDecimal().stripTrailingZeros();
         return decimal.scale() <= 0 ? decimal.toBigInteger().toString() : decimal.toPlainString();
     }

@@ -1,13 +1,13 @@
 import {api} from './api.js';
 import {closeBox, show} from './dialogs.js';
 import {openFile} from './panes.js';
-import {S, file} from './store.js';
+import {file, winner} from './store.js';
 import {$, h, on, toast} from './util.js';
 
 const totalLabels = [['dialogues', 'Dialogues'], ['nodes', 'Nodes'], ['lines', 'Lines'], ['choices', 'Choices'], ['words', 'Words'], ['barkLines', 'Bark lines'], ['questTexts', 'Quest texts']];
 
 function item(row) {
-  const target = row.category && row.id ? [...S.files.values()].find(f => f.winner && f.category === row.category && f.id === row.id) : null;
+  const target = row.category && row.id ? winner(row.category, row.id) : null;
   return target ? h`<button class="statrow" data-a="statOpen" data-k="${target.key}" data-node="${row.node || ''}">${row.text}</button>` : h`<div class="statrow plain">${row.text}</div>`;
 }
 
@@ -30,7 +30,7 @@ on({statOpen: b => {
   closeBox(true);
   openFile(f.key, {node, tab: f.category === 'dialogue' || f.category === 'template' ? undefined : 'form'});
 }, flagOpen: b => {
-  const f = [...S.files.values()].find(x => x.winner && x.category === b.dataset.category && x.id === b.dataset.id);
+  const f = winner(b.dataset.category, b.dataset.id);
   if (!f) return;
   closeBox(true);
   openFile(f.key, {tab: f.category === 'dialogue' || f.category === 'template' ? 'json' : 'form'});

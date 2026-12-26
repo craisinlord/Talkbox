@@ -52,6 +52,7 @@ public final class NpcBrain {
     private boolean lostSignaled;
     private SchedulePlanner.Plan current;
     private Vec3 target;
+    private Vec3 wanderCenter;
     private Phase phase = Phase.TRAVEL;
     private int patrolIndex;
     private int patrolStep = 1;
@@ -439,8 +440,7 @@ public final class NpcBrain {
     }
 
     private SchedulePlanner.Plan choose(long now, BehaviorEnvironment env) {
-        BehaviorEnvironment.NpcClock clock = env.clock(handle);
-        SchedulePlanner.Plan scheduled = SchedulePlanner.plan(plan, clock.timeOfDay(), clock.day(), clock.test());
+        SchedulePlanner.Plan scheduled = scheduled(env);
         if (override != null) {
             if (override.expired(now, scheduled.blockId())) {
                 override = null;
@@ -452,9 +452,28 @@ public final class NpcBrain {
         return scheduled;
     }
 
-    private String scheduledBlock(BehaviorEnvironment env) {
+    private SchedulePlanner.Plan scheduled(BehaviorEnvironment env) {
+        if (plan.schedule().isEmpty()) {
+            return new SchedulePlanner.Plan(null, plan.idleAt(), plan.idle());
+        }
         BehaviorEnvironment.NpcClock clock = env.clock(handle);
-        return SchedulePlanner.plan(plan, clock.timeOfDay(), clock.day(), clock.test()).blockId();
+        return SchedulePlanner.plan(plan, clock.timeOfDay(), clock.day(), clock.test());
+    }
+
+    private boolean onShip(PlaceRef place, int depth) {
+        if (place == null || depth > MAX_PLACE_DEPTH) {
+            return false;
+        }
+        if (place instanceof PlaceRef.Point point) {
+            return point.onShip();
+        }
+        if (place instanceof PlaceRef.Named named) {
+            return onShip(plan.places().get(named.name()), depth + 1);
+        }
+        if (place instanceof PlaceRef.Relative relative) {
+            return onShip(relative.base(), depth + 1);
+        }
+        return place instanceof PlaceRef.Home && home().filter(PlaceRef.Point::onShip).isPresent();
     }
 
     private boolean drives(SchedulePlanner.Plan next) {
@@ -488,6 +507,8 @@ public final class NpcBrain {
         }
         if (target == null) {
             target = resolve(current.at(), null, env).orElse(pos);
+        } else if (onShip(current.at(), 0)) {
+            target = resolve(current.at(), null, env).orElse(target);
         }
         double distance = pos.distanceTo(target);
         if (phase == Phase.ACTIVE) {
@@ -496,6 +517,9 @@ public final class NpcBrain {
                 phase = Phase.RETURNING;
                 resetStuck(now);
             } else {
+                if (wanderApplied && wanderCenter.distanceTo(target) >= SAME_GOAL) {
+                    applyActivity(activity, target, stage);
+                }
                 if (activity instanceof Activity.Sleep) {
                     sleepEmote(now, pos, env);
                 }
@@ -646,6 +670,7 @@ public final class NpcBrain {
             if (wander.radius() > 0) {
                 stage.setWanderArea(handle, at, (int) Math.ceil(wander.radius()), wander.speed());
                 wanderApplied = true;
+                wanderCenter = at;
             }
             return;
         }
@@ -720,14 +745,15 @@ public final class NpcBrain {
     }
 
     private void thinkWalk(long now, Vec3 pos, Directive.WalkTo walk, BehaviorEnvironment env) {
-        if (pos.distanceTo(walk.target()) <= ARRIVE_DISTANCE) {
+        Vec3 goal = walk.home() && onShip(PlaceRef.HOME, 0) ? resolve(PlaceRef.HOME, null, env).orElse(walk.target()) : walk.target();
+        if (pos.distanceTo(goal) <= ARRIVE_DISTANCE) {
             env.stage().stopNpc(handle);
             finishDirective(now);
-            applyThen(walk.then(), walk.target(), now, env);
+            applyThen(walk.then(), goal, now, env);
             env.signal(new DirectiveSignal(handle, DirectiveSignal.Kind.ARRIVED, walk.player(), walk.awaitEvent(), null));
             return;
         }
-        travel(now, pos, walk.target(), walk.speed(), env);
+        travel(now, pos, goal, walk.speed(), env);
     }
 
     private void thinkFollow(long now, Vec3 pos, Directive.Follow follow, BehaviorEnvironment env) {
@@ -955,7 +981,7 @@ public final class NpcBrain {
             return;
         }
         TbId dimension = env.stage().npcDimension(handle).orElse(null);
-        override = new IdleOverride(Activity.STANDING, new PlaceRef.Point(at, dimension), 0, true, scheduledBlock(env));
+        override = new IdleOverride(Activity.STANDING, ShipFrames.anchor(at, dimension), 0, true, scheduled(env).blockId());
         dirty = true;
     }
 }

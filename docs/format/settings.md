@@ -63,7 +63,7 @@ A dialogue can decide for itself, whatever the server says: `"end_on_damage": tr
 The `editor` block of `config/talkbox/talkbox.json` decides who may [edit texts in game](editor.md#who-may-use-it). By default that is only the owner of a single-player or LAN world. Config files from before this option work without the block.
 
 ## Feature toggles
-Under `features` in `config/talkbox/talkbox.json` on the server; all are on by default. Changes apply when the server starts.
+Under `features` in `config/talkbox/talkbox.json` on the server; all but `teamRelationships` are on by default. Changes apply when the server starts.
 
 | Toggle | Off means |
 |---|---|
@@ -77,6 +77,7 @@ Under `features` in `config/talkbox/talkbox.json` on the server; all are on by d
 | `npcBehaviors` | See [behaviors](behaviors.md). |
 | `triggers` | See [triggers](triggers.md). |
 | `relationships` | See [relationships](relationships.md). |
+| `teamRelationships` | Off by default. Each player has their own affinity and reputation. On, a party [shares them](relationships.md#sharing-with-a-team). |
 | `questWaypoints` | No quest waypoints. |
 | `devFileWatcher` | No file watcher in dev mode. |
 | `itemToasts` | See [toasts](toasts.md). |

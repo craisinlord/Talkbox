@@ -94,7 +94,7 @@ public final class WorldOverlayRenderer {
     }
 
     private void renderMarkers(ClientLevel level, Camera camera, MultiBufferSource buffers, Font font, float partialTick) {
-        if (controller.hidesNameplates()) {
+        if (!Minecraft.renderNames() || controller.hidesNameplates()) {
             return;
         }
         float bob = (float) Math.sin((level.getGameTime() + partialTick) * NpcLabelRenderer.MARKER_BOB_SPEED)
@@ -199,7 +199,7 @@ public final class WorldOverlayRenderer {
     }
 
     private void renderWaypoints(ClientLevel level, Camera camera, MultiBufferSource buffers, Font font, float partialTick) {
-        if (controller.hidesNameplates()) {
+        if (!Minecraft.renderNames() || controller.hidesNameplates()) {
             return;
         }
         List<QuestWaypointsMessage.Waypoint> waypoints = controller.waypoints().inDimension(McIds.dimension(level));

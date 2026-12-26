@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -71,6 +72,14 @@ final class WriteQueue {
             drain();
             return action.get();
         }
+    }
+
+    Optional<String> unwritten(Path file) {
+        PendingWrite write;
+        synchronized (pendingLock) {
+            write = pending.get(file);
+        }
+        return write == null ? Optional.empty() : Optional.of(write.content().get());
     }
 
     boolean hasPending() {

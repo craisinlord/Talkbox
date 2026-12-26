@@ -30,6 +30,18 @@ public interface TriggerEnvironment {
 
     void setDead(UUID player, boolean dead);
 
+    default boolean leaving(UUID player) {
+        return false;
+    }
+
+    default boolean inside(UUID player, String structure) {
+        return true;
+    }
+
+    default boolean alive(UUID player) {
+        return true;
+    }
+
     default void fired(UUID player, TbId set, String trigger) {}
 
     default void debug(String message) {}

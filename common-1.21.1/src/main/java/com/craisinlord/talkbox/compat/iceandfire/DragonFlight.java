@@ -104,6 +104,7 @@ final class DragonFlight implements AbilityHooks.Flight {
         DragonBaseEntity dragon = (DragonBaseEntity) mount;
         if (target == null || !target.isAlive() || target == rider) {
             dragon.setBreathingFire(false);
+            dragon.fireBreathTicks = 0;
             return false;
         }
         Vec3 aim = target.position().add(0, target.getBbHeight() * 0.5, 0);

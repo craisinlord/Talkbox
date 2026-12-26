@@ -81,7 +81,7 @@ public final class NpcLabelRenderer {
     }
 
     private static boolean hidden() {
-        return TalkboxClient.ready() && TalkboxClient.state().controller().hidesNameplates();
+        return !Minecraft.renderNames() || TalkboxClient.ready() && TalkboxClient.state().controller().hidesNameplates();
     }
 
     public static boolean showsPlate(TalkboxNpcEntity npc) {

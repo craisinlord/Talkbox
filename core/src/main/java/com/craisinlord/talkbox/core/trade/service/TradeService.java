@@ -12,8 +12,10 @@ import com.craisinlord.talkbox.core.trade.TradeResult;
 import com.craisinlord.talkbox.core.trade.TradeTable;
 import com.craisinlord.talkbox.core.trade.currency.CurrencyProvider;
 import com.craisinlord.talkbox.core.trade.currency.CurrencyRegistry;
+import com.craisinlord.talkbox.core.trade.stock.StockEntry;
 import com.craisinlord.talkbox.core.trade.stock.TradeStock;
 import com.craisinlord.talkbox.core.trade.stock.TradeStocks;
+import com.craisinlord.talkbox.core.world.ItemMatcher;
 import com.craisinlord.talkbox.core.world.ItemStackSpec;
 import com.craisinlord.talkbox.core.world.ItemTake;
 import java.util.ArrayList;
@@ -96,15 +98,27 @@ public final class TradeService {
             }
         }
         List<String> issues = new ArrayList<>();
+        if (!canGiveItems(offer, ctx, issues)) {
+            return PurchaseResult.failure(PurchaseStatus.UNAVAILABLE, offerKey, times, issues);
+        }
         if (!pay(total, ctx, issues)) {
             return PurchaseResult.failure(PurchaseStatus.PAYMENT_FAILED, offerKey, times, issues);
         }
-        if (!offer.stock().unlimited()) {
-            TradeStock stock = stocks.forScope(offer.stock().scope());
+        TradeStock stock = offer.stock().unlimited() ? null : stocks.forScope(offer.stock().scope());
+        Optional<StockEntry> stockBefore = stock == null ? Optional.empty() : stock.entry(table.id(), offer.key());
+        if (stock != null) {
             stock.record(table.id(), offer.key(), times, offer.restock(), now);
             stocks.changed(offer.stock().scope());
         }
-        deliver(offer, times, ctx, issues);
+        if (!deliver(offer, times, ctx, issues)) {
+            if (stock != null) {
+                stockBefore.ifPresentOrElse(entry -> stock.put(table.id(), offer.key(), entry), () -> stock.resetOffer(table.id(), offer.key()));
+                stocks.changed(offer.stock().scope());
+            }
+            refundAll(total, ctx, issues);
+            return PurchaseResult.failure(PurchaseStatus.UNAVAILABLE, offerKey, times, issues);
+        }
+        runActions(offer, times, ctx, issues);
         return new PurchaseResult(PurchaseStatus.SUCCESS, offerKey, times, total, issues);
     }
 
@@ -178,23 +192,94 @@ public final class TradeService {
         }
     }
 
-    private void deliver(TradeOffer offer, int times, ActionContext ctx, List<String> issues) {
-        for (TradeResult result : offer.results()) {
-            try {
-                if (result instanceof TradeResult.ItemResult item) {
-                    ItemStackSpec stack = item.stack();
-                    ctx.effects().giveItem(new ItemStackSpec(stack.item(), stack.count() * times, stack.components()));
-                } else {
-                    TradeResult.CurrencyResult currency = (TradeResult.CurrencyResult) result;
-                    Optional<CurrencyProvider> provider = currencies.available(currency.currency());
-                    if (provider.isEmpty() || !provider.get().deposit(ctx, currency.amount() * times)) {
-                        issues.add("Could not pay out " + currency.amount() * times + " " + currency.currency());
-                    }
-                }
-            } catch (RuntimeException e) {
-                issues.add("Could not deliver a result of '" + offer.key() + "': " + e.getMessage());
+    private void refundAll(List<TradeCost> paid, ActionContext ctx, List<String> issues) {
+        List<TradeCost.CurrencyCost> currencyCosts = new ArrayList<>();
+        for (TradeCost cost : paid) {
+            if (cost instanceof TradeCost.CurrencyCost currency) {
+                currencyCosts.add(currency);
+            } else if (!giveBack((TradeCost.ItemCost) cost, ctx)) {
+                issues.add("Could not refund " + cost);
             }
         }
+        refund(currencyCosts, ctx, issues);
+    }
+
+    private static boolean giveBack(TradeCost.ItemCost cost, ActionContext ctx) {
+        ItemMatcher matcher = cost.matcher();
+        if (matcher.tag()) {
+            return false;
+        }
+        try {
+            return !ctx.effects().giveItem(new ItemStackSpec(matcher.id(), cost.count(), matcher.components())).isEmpty();
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private static boolean canGiveItems(TradeOffer offer, ActionContext ctx, List<String> issues) {
+        for (TradeResult result : offer.results()) {
+            if (result instanceof TradeResult.ItemResult item && !canGive(item.stack(), ctx)) {
+                issues.add("The result item " + describe(item.stack()) + " does not exist or has invalid components");
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean canGive(ItemStackSpec stack, ActionContext ctx) {
+        try {
+            return ctx.effects().canGiveItem(stack);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private static String describe(ItemStackSpec stack) {
+        return stack.item() + (stack.components() == null ? "" : stack.components());
+    }
+
+    private boolean deliver(TradeOffer offer, int times, ActionContext ctx, List<String> issues) {
+        List<TradeCost> paidOut = new ArrayList<>();
+        boolean undoable = true;
+        for (TradeResult result : offer.results()) {
+            if (result instanceof TradeResult.CurrencyResult currency) {
+                long amount = currency.amount() * times;
+                try {
+                    Optional<CurrencyProvider> provider = currencies.available(currency.currency());
+                    if (provider.isPresent() && provider.get().deposit(ctx, amount)) {
+                        paidOut.add(new TradeCost.CurrencyCost(currency.currency(), amount));
+                        continue;
+                    }
+                    issues.add("Could not pay out " + amount + " " + currency.currency());
+                    if (undoable && pay(paidOut, ctx, issues)) {
+                        return false;
+                    }
+                } catch (RuntimeException e) {
+                    issues.add("Could not pay out " + amount + " " + currency.currency() + ": " + e.getMessage());
+                }
+                undoable = false;
+            }
+        }
+        for (TradeResult result : offer.results()) {
+            if (result instanceof TradeResult.ItemResult item) {
+                ItemStackSpec stack = item.stack();
+                try {
+                    if (ctx.effects().giveItem(new ItemStackSpec(stack.item(), stack.count() * times, stack.components())).isEmpty()) {
+                        issues.add("Could not give " + describe(stack));
+                        if (undoable && pay(paidOut, ctx, issues)) {
+                            return false;
+                        }
+                    }
+                } catch (RuntimeException e) {
+                    issues.add("Could not give " + describe(stack) + ": " + e.getMessage());
+                }
+                undoable = false;
+            }
+        }
+        return true;
+    }
+
+    private static void runActions(TradeOffer offer, int times, ActionContext ctx, List<String> issues) {
         if (offer.actions().isEmpty()) {
             return;
         }

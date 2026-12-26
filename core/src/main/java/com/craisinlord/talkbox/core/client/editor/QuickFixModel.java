@@ -7,6 +7,7 @@ import com.craisinlord.talkbox.core.net.message.EditorOpened;
 import com.craisinlord.talkbox.core.net.message.EditorResult;
 import com.craisinlord.talkbox.core.net.message.EditorSave;
 import com.craisinlord.talkbox.core.net.message.ServerboundMessage;
+import com.craisinlord.talkbox.core.text.Localized;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -66,6 +67,8 @@ public final class QuickFixModel {
     private boolean canForce;
     private boolean ended;
     private int revision;
+    private String checkedText;
+    private List<MarkupDiagnostic> markupProblems = List.of();
 
     public QuickFixModel(EditorOpened opened, Consumer<ServerboundMessage> sender) {
         this.opened = Objects.requireNonNull(opened, "opened");
@@ -127,8 +130,7 @@ public final class QuickFixModel {
     }
 
     public void type(String text, long now) {
-        String plain = plain(text);
-        String clipped = plain.length() > EditorSave.MAX_TEXT_CHARS ? plain.substring(0, EditorSave.MAX_TEXT_CHARS) : plain;
+        String clipped = Localized.clip(plain(text), EditorSave.MAX_TEXT_CHARS);
         draft().filter(found -> editable() && found.type(clipped, now)).ifPresent(found -> {
             checkAt = now + CHECK_DELAY_MS;
             problems = List.of();
@@ -233,7 +235,12 @@ public final class QuickFixModel {
     }
 
     public List<MarkupDiagnostic> markupProblems() {
-        return MarkupParser.lenient().parse(text()).diagnostics();
+        String text = text();
+        if (!text.equals(checkedText)) {
+            markupProblems = MarkupParser.lenient().parse(text).diagnostics();
+            checkedText = text;
+        }
+        return markupProblems;
     }
 
     public List<EditorResult.Problem> problems() {

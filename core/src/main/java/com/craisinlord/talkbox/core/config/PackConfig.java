@@ -107,6 +107,7 @@ public record PackConfig(
             defaults.put("devFileWatcher", true);
             defaults.put("itemToasts", true);
             defaults.put("airshipLiftOff", true);
+            defaults.put("teamRelationships", false);
             return defaults;
         }
     }

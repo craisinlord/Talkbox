@@ -78,7 +78,8 @@ On a server, the server's file counts. A setting that is wrong logs a warning an
     "questWaypoints": true,
     "devFileWatcher": true,
     "itemToasts": true,
-    "airshipLiftOff": true
+    "airshipLiftOff": true,
+    "teamRelationships": false
   },
   "server": {
     "allowSkipCutscenes": true,

@@ -11,6 +11,7 @@ import com.craisinlord.talkbox.core.state.VariableScope;
 import com.craisinlord.talkbox.core.trigger.Occurrence;
 import com.craisinlord.talkbox.core.trigger.TriggerBusy;
 import com.craisinlord.talkbox.core.trigger.TriggerDefinition;
+import com.craisinlord.talkbox.core.trigger.TriggerEvent;
 import com.craisinlord.talkbox.core.trigger.TriggerEventType;
 import com.craisinlord.talkbox.core.trigger.TriggerScope;
 import com.craisinlord.talkbox.core.trigger.TriggerSet;
@@ -30,6 +31,9 @@ import java.util.function.BooleanSupplier;
 public final class TriggerService {
     public static final int DEATH_RELEASE_TICKS = 20;
     public static final int ITEM_DEBOUNCE_TICKS = 20;
+    public static final int UNFINISHED_DELAY_TICKS = 40;
+    public static final int INSIDE_CHECK_TICKS = 40;
+    public static final int CALM_WAIT_TICKS = 600;
     public static final int MAX_HELD_EVENTS = 32;
     public static final int MAX_DEPTH = 4;
     public static final int MAX_DELAYED = 512;
@@ -41,7 +45,7 @@ public final class TriggerService {
 
     public record FireResult(boolean found, TriggerSelector.Verdict verdict, TriggerLaunch.Outcome outcome) {}
 
-    private record Delayed(long due, UUID player, TriggerIndex.Entry entry, boolean force) {
+    private record Delayed(long due, UUID player, TriggerIndex.Entry entry, boolean force, boolean unfinished) {
         String source() {
             return SOURCE_PREFIX + entry.ref();
         }
@@ -84,7 +88,7 @@ public final class TriggerService {
         regions.reseed();
         delayed.replaceAll(item -> exact(item.entry().ref())
                 .filter(entry -> entry.trigger().type() == item.entry().trigger().type())
-                .map(entry -> new Delayed(item.due(), item.player(), entry, item.force()))
+                .map(entry -> new Delayed(item.due(), item.player(), entry, item.force(), item.unfinished()))
                 .orElse(null));
         delayed.removeIf(Objects::isNull);
     }
@@ -108,9 +112,11 @@ public final class TriggerService {
             for (Map.Entry<UUID, Held> entry : released) {
                 UUID player = entry.getKey();
                 env.setDead(player, false);
+                rememberDeath(player, null);
                 for (Occurrence occurrence : entry.getValue().events) {
                     dispatch(player, occurrence);
                 }
+                repeatUnfinished(player);
             }
         }
         if (!delayed.isEmpty()) {
@@ -124,6 +130,10 @@ public final class TriggerService {
             });
             for (Delayed item : due) {
                 if (!env.canReceive(item.player()) || env.isQueued(item.player(), item.source())) {
+                    continue;
+                }
+                if (item.unfinished()) {
+                    startUnfinished(item);
                     continue;
                 }
                 if (!item.force() && verdict(item.player(), item.entry()) != TriggerSelector.Verdict.READY) {
@@ -172,7 +182,71 @@ public final class TriggerService {
         } else if (!memory.unplayedFirst().isEmpty()) {
             env.turn(() -> results.addAll(repeatFirst(player, memory)));
         }
+        if (!dead.containsKey(player) && memory.pendingDeath().filter(TriggerMemory.PendingDeath::respawned).isPresent()) {
+            onRespawned(player);
+        }
+        repeatUnfinished(player);
         return results;
+    }
+
+    public Optional<TriggerMemory.Unfinished> unfinished(UUID player, String source) {
+        return env.canReceive(player) && source.startsWith(SOURCE_PREFIX)
+                ? Optional.ofNullable(env.memory(player).unfinished().get(source.substring(SOURCE_PREFIX.length()))) : Optional.empty();
+    }
+
+    public void leaveUnfinished(UUID player, String source, TriggerMemory.Unfinished value) {
+        if (source.startsWith(SOURCE_PREFIX)) {
+            setUnfinished(player, source.substring(SOURCE_PREFIX.length()), value);
+        }
+    }
+
+    public void keepWaiting(UUID player, List<String> sources) {
+        for (String source : sources) {
+            if (source.startsWith(SOURCE_PREFIX)) {
+                rememberUnfinished(player, source.substring(SOURCE_PREFIX.length()));
+            }
+        }
+    }
+
+    private void setUnfinished(UUID player, String ref, TriggerMemory.Unfinished value) {
+        if (env.canReceive(player) && env.memory(player).setUnfinished(ref, value)) {
+            env.memoryChanged(player);
+        }
+    }
+
+    private void repeatUnfinished(UUID player) {
+        if (!env.canReceive(player) || dead.containsKey(player) || !env.alive(player)) {
+            return;
+        }
+        for (Map.Entry<String, TriggerMemory.Unfinished> each : List.copyOf(env.memory(player).unfinished().entrySet())) {
+            Optional<TriggerIndex.Entry> found = exact(each.getKey());
+            if (found.isEmpty() || each.getValue().begun() && !(found.get().trigger().start() instanceof Target.Sequence)) {
+                setUnfinished(player, each.getKey(), null);
+            } else if (!isDelayed(player, SOURCE_PREFIX + each.getKey()) && delayed.size() < MAX_DELAYED) {
+                delayed.add(new Delayed(env.gameTime() + UNFINISHED_DELAY_TICKS, player, found.get(), each.getValue().begun(), true));
+            }
+        }
+    }
+
+    private void startUnfinished(Delayed item) {
+        UUID player = item.player();
+        String ref = item.entry().ref();
+        if (!env.memory(player).unfinished().containsKey(ref) || dead.containsKey(player) || !env.alive(player)) {
+            return;
+        }
+        TriggerSelector.Verdict verdict = item.force() ? TriggerSelector.Verdict.READY : verdict(player, item.entry());
+        if (verdict != TriggerSelector.Verdict.READY) {
+            env.debug("Talkbox trigger " + ref + " was left unfinished by " + player + " and no longer applies: " + verdict.describe());
+            if (verdict != TriggerSelector.Verdict.NO_NPC) {
+                setUnfinished(player, ref, null);
+            } else if (item.entry().trigger().inside() != null) {
+                keepForLater(player, item.entry());
+            }
+            return;
+        }
+        if (submit(player, item.entry(), item.force(), null, true) == TriggerLaunch.Outcome.FAILED) {
+            setUnfinished(player, ref, null);
+        }
     }
 
     private List<Fired> repeatFirst(UUID player, TriggerMemory memory) {
@@ -209,15 +283,39 @@ public final class TriggerService {
         Held held = dead.computeIfAbsent(player, key -> new Held());
         held.releaseAt = -1L;
         env.setDead(player, true);
-        hold(held, new Occurrence.Died(damageType, damageTags, killerType, killerTags));
+        Occurrence.Died died = new Occurrence.Died(damageType, damageTags, killerType, killerTags);
+        hold(held, died);
+        rememberDeath(player, matching(died).isEmpty() ? null : new TriggerMemory.PendingDeath(died, false));
+    }
+
+    private void rememberDeath(UUID player, TriggerMemory.PendingDeath death) {
+        if (env.canReceive(player) && env.memory(player).setPendingDeath(death)) {
+            env.memoryChanged(player);
+        }
+    }
+
+    private Held missedDeath(UUID player, Occurrence.Died died) {
+        Held held = new Held();
+        dead.put(player, held);
+        env.setDead(player, true);
+        hold(held, died);
+        return held;
     }
 
     public void onRespawned(UUID player) {
         Held held = dead.get(player);
         Occurrence respawned = new Occurrence.Respawned();
+        TriggerMemory.PendingDeath pending = env.canReceive(player) ? env.memory(player).pendingDeath().orElse(null) : null;
         if (held == null) {
-            dispatch(player, respawned);
-            return;
+            if (pending == null) {
+                dispatch(player, respawned);
+                repeatUnfinished(player);
+                return;
+            }
+            held = missedDeath(player, pending.died());
+        }
+        if (pending != null) {
+            rememberDeath(player, new TriggerMemory.PendingDeath(pending.died(), true));
         }
         hold(held, respawned);
         held.releaseAt = env.gameTime() + DEATH_RELEASE_TICKS;
@@ -231,7 +329,7 @@ public final class TriggerService {
         return dispatch(player, new Occurrence.Slept(started, morning));
     }
 
-    public void onVariableChanged(UUID player, VariableRef variable, Value old, Value now) {
+    public void onVariableChanged(UUID player, VariableRef variable, Value old, Value now, Collection<UUID> sharing) {
         if (variable == null || index.forType(TriggerEventType.FLAG).isEmpty()) {
             return;
         }
@@ -240,13 +338,15 @@ public final class TriggerService {
             return;
         }
         if (variable.scope() == VariableScope.GLOBAL) {
-            dispatchToAll(occurrence);
+            dispatchToAll(occurrence, env.audience());
+        } else if (variable.scope() == VariableScope.VILLAGE || variable.scope() == VariableScope.TEAM) {
+            dispatchToAll(occurrence, sharing);
         } else if (variable.scope() == VariableScope.PLAYER && player != null) {
             dispatch(player, occurrence);
         }
     }
 
-    private void dispatchToAll(Occurrence occurrence) {
+    private void dispatchToAll(Occurrence occurrence, Collection<UUID> audience) {
         boolean outermost = !cascading;
         long turn = env.turnId();
         if (outermost) {
@@ -257,7 +357,7 @@ public final class TriggerService {
             cascadeTurn = turn;
         }
         try {
-            for (UUID target : new ArrayList<>(env.audience())) {
+            for (UUID target : new ArrayList<>(audience)) {
                 if (cascadeDispatches >= MAX_GLOBAL_DISPATCHES) {
                     env.debug("Talkbox skipped " + occurrence.type().id() + " triggers: global changes keep causing each other");
                     return;
@@ -436,7 +536,9 @@ public final class TriggerService {
             return List.of();
         }
         List<TriggerIndex.Entry> ready = new ArrayList<>();
-        boolean everyone = occurrence instanceof Occurrence.FlagChanged flag && flag.variable().scope() == VariableScope.GLOBAL;
+        boolean everyone = occurrence instanceof Occurrence.FlagChanged flag
+                && (flag.variable().scope() == VariableScope.GLOBAL || flag.variable().scope() == VariableScope.VILLAGE
+                        || flag.variable().scope() == VariableScope.TEAM);
         for (TriggerIndex.Entry entry : candidates) {
             if (isLaunching(player, entry, everyone)) {
                 env.debug("Talkbox trigger " + entry.ref() + " skipped for " + player + ": caused by itself");
@@ -492,36 +594,81 @@ public final class TriggerService {
 
     private TriggerLaunch.Outcome start(UUID player, TriggerIndex.Entry entry, String itemHandle) {
         String source = SOURCE_PREFIX + entry.ref();
+        TriggerDefinition trigger = entry.trigger();
+        if (env.leaving(player) && (trigger.start() != null || trigger.delayTicks() > 0)) {
+            rememberUnfinished(player, entry.ref());
+            return TriggerLaunch.Outcome.QUEUED;
+        }
         if (isDelayed(player, source) || env.isQueued(player, source)) {
             return TriggerLaunch.Outcome.SKIPPED;
         }
-        TriggerDefinition trigger = entry.trigger();
         if (trigger.delayTicks() > 0) {
             if (delayed.size() >= MAX_DELAYED) {
                 return TriggerLaunch.Outcome.SKIPPED;
             }
-            delayed.add(new Delayed(env.gameTime() + trigger.delayTicks(), player, entry, false));
+            delayed.add(new Delayed(env.gameTime() + trigger.delayTicks(), player, entry, false, false));
             return TriggerLaunch.Outcome.QUEUED;
         }
         return submit(player, entry, false, itemHandle);
     }
 
     private TriggerLaunch.Outcome submit(UUID player, TriggerIndex.Entry entry, boolean force, String itemHandle) {
+        return submit(player, entry, force, itemHandle, false);
+    }
+
+    private TriggerLaunch.Outcome submit(UUID player, TriggerIndex.Entry entry, boolean force, String itemHandle, boolean unfinished) {
         if (isLaunching(player, entry, false)) {
             return TriggerLaunch.Outcome.SKIPPED;
         }
         TriggerDefinition trigger = entry.trigger();
         long now = env.gameTime();
+        boolean placed = trigger.inside() != null && !force;
+        if (placed && !env.inside(player, trigger.inside())) {
+            keepForLater(player, entry);
+            return TriggerLaunch.Outcome.QUEUED;
+        }
         BooleanSupplier valid = force ? () -> true
-                : () -> !isLaunching(player, entry, false) && verdict(player, entry) == TriggerSelector.Verdict.READY;
+                : () -> !isLaunching(player, entry, false) && verdict(player, entry) == TriggerSelector.Verdict.READY && inPlace(player, entry);
         Launching mark = new Launching(player, entry.ref());
-        TriggerLaunch launch = new TriggerLaunch(player, SOURCE_PREFIX + entry.ref(), trigger.priority(), trigger.busy(),
-                trigger.expireTicks() > 0 ? now + trigger.expireTicks() : 0L, valid, trigger.start(), trigger.actions(), trigger.npc(),
+        long calmUntil = trigger.whenCalm() && !force ? now + CALM_WAIT_TICKS : 0L;
+        long expires = trigger.expireTicks() > 0 && !unfinished && !placed ? Math.max(now, calmUntil) + trigger.expireTicks() : 0L;
+        TriggerLaunch launch = new TriggerLaunch(player, SOURCE_PREFIX + entry.ref(), trigger.priority(),
+                unfinished ? TriggerBusy.QUEUE : trigger.busy(), expires, valid, trigger.start(), trigger.actions(), trigger.npc(),
                 trigger.speaker(), itemHandle, trigger.kind(), () -> launched(player, entry), () -> launching.add(mark),
-                () -> launching.remove(mark));
+                () -> launching.remove(mark), calmUntil);
         TriggerLaunch.Outcome outcome = submit(launch);
+        if (placed && outcome == TriggerLaunch.Outcome.QUEUED) {
+            rememberUnfinished(player, entry.ref());
+        }
         env.debug("Talkbox trigger " + entry.ref() + " for " + player + ": " + outcome);
         return outcome;
+    }
+
+    private boolean inPlace(UUID player, TriggerIndex.Entry entry) {
+        TriggerDefinition trigger = entry.trigger();
+        if (trigger.whenCalm() && trigger.event() instanceof TriggerEvent.Region region && !region.leave()
+                && !regions.inside(player).contains(entry.ref())) {
+            return false;
+        }
+        String structure = trigger.inside();
+        if (structure == null || env.inside(player, structure)) {
+            return true;
+        }
+        keepForLater(player, entry);
+        return false;
+    }
+
+    private void keepForLater(UUID player, TriggerIndex.Entry entry) {
+        rememberUnfinished(player, entry.ref());
+        if (!isDelayed(player, SOURCE_PREFIX + entry.ref()) && delayed.size() < MAX_DELAYED) {
+            delayed.add(new Delayed(env.gameTime() + INSIDE_CHECK_TICKS, player, entry, false, true));
+        }
+    }
+
+    private void rememberUnfinished(UUID player, String ref) {
+        if (env.canReceive(player) && !env.memory(player).unfinished().containsKey(ref)) {
+            setUnfinished(player, ref, TriggerMemory.Unfinished.NOT_STARTED);
+        }
     }
 
     private TriggerLaunch.Outcome submit(TriggerLaunch launch) {
@@ -551,6 +698,7 @@ public final class TriggerService {
         if (trigger.type() == TriggerEventType.FIRST_JOIN) {
             setUnplayed(player, entry.ref(), false);
         }
+        setUnfinished(player, entry.ref(), null);
         env.fired(player, entry.set().id(), trigger.key());
     }
 

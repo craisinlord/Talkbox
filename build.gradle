@@ -119,6 +119,7 @@ def checkCoreIsolation = tasks.register('checkCoreIsolation') {
 def checkOverlayDuplicates = tasks.register('checkOverlayDuplicates') {
     group = 'verification'
     description = 'Fails when a file exists twice for one target, or as identical copies that belong in a shared folder'
+    inputs.file 'gradle/targets.gradle'
     inputs.files fileTree(projectDir) {
         include 'common-*/src/main/**'
         include 'fabric-*/src/main/**'
@@ -134,11 +135,19 @@ def checkOverlayDuplicates = tasks.register('checkOverlayDuplicates') {
         }
         def bad = []
         talkboxTargets.each { target, trees ->
-            def seen = [:]
+            def overrides = talkboxOverrides[target] ?: [:]
+            def owners = [:]
             ([target] + trees).each { tree ->
-                files(tree).keySet().each { rel ->
-                    if (seen.containsKey(rel)) bad << "${target}: ${rel} is in ${seen[rel]} and ${tree}"
-                    seen[rel] = tree
+                files(tree).keySet().each { rel -> owners.computeIfAbsent(rel, { [] }) << tree }
+            }
+            owners.each { rel, found ->
+                def declared = rel.startsWith('java/') && overrides.containsKey(rel.substring('java/'.length()))
+                if (found.size() > 1 && !declared) bad << "${target}: ${rel} is in ${found.join(' and ')}"
+            }
+            overrides.each { rel, owner ->
+                def found = owners['java/' + rel] ?: []
+                if (owner ? !found.contains(owner) || found.size() < 2 : found.isEmpty()) {
+                    bad << "${target}: ${rel} is listed in talkboxOverrides but ${owner ? owner + ' does not replace a copy of it' : 'no folder has it'}"
                 }
             }
         }

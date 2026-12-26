@@ -11,9 +11,11 @@ import com.google.gson.JsonObject;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 public final class BattleRun {
@@ -52,6 +54,10 @@ public final class BattleRun {
             last = state;
         }
 
+        boolean savedWithChunk() {
+            return origin.kind() == BattleDefinition.AllyKind.ENTITY;
+        }
+
         public boolean standIn() {
             return !origin.enemy() && origin.kind() != BattleDefinition.AllyKind.ENTITY;
         }
@@ -63,17 +69,21 @@ public final class BattleRun {
     private final long startedAt;
     private final Deque<Pending> pending = new ArrayDeque<>();
     private final List<Spawned> spawned = new ArrayList<>();
+    private final Set<String> lost = new LinkedHashSet<>();
     private TbId dimension;
     private Vec3 anchor;
     private long anchoredAt = -1;
     private long nextArrivalAt;
     private boolean bossSeen;
+    private boolean bossDied;
     private long bossMissingSince = -1;
     private boolean bossScaled;
     private String bossPhase;
     private String bossEntity;
     private long offlineSince = -1;
     private boolean leaderPresent;
+    private boolean leaderStrayed;
+    private long searchUntil;
     private boolean resumed;
 
     public BattleRun(UUID id, TbId battle, UUID player, long startedAt) {
@@ -99,7 +109,15 @@ public final class BattleRun {
         return startedAt;
     }
 
+    Set<String> lost() {
+        return lost;
+    }
+
     public String tag() {
+        return tag(id);
+    }
+
+    static String tag(UUID id) {
         return TAG_PREFIX + id.toString().substring(0, 8).toLowerCase(Locale.ROOT);
     }
 
@@ -150,6 +168,14 @@ public final class BattleRun {
         bossSeen = seen;
     }
 
+    boolean bossDied() {
+        return bossDied;
+    }
+
+    void bossDied(boolean died) {
+        bossDied = died;
+    }
+
     long bossMissingSince() {
         return bossMissingSince;
     }
@@ -196,6 +222,22 @@ public final class BattleRun {
 
     void leaderPresent(boolean present) {
         leaderPresent = present;
+    }
+
+    boolean leaderStrayed() {
+        return leaderStrayed;
+    }
+
+    void leaderStrayed(boolean strayed) {
+        leaderStrayed = strayed;
+    }
+
+    long searchUntil() {
+        return searchUntil;
+    }
+
+    void searchUntil(long tick) {
+        searchUntil = tick;
     }
 
     boolean resumed() {
@@ -259,6 +301,11 @@ public final class BattleRun {
             alive.add(obj);
         }
         json.add("spawned", alive);
+        if (!lost.isEmpty()) {
+            JsonArray missing = new JsonArray();
+            lost.forEach(missing::add);
+            json.add("lost", missing);
+        }
         return json;
     }
 
@@ -301,6 +348,11 @@ public final class BattleRun {
                     spawned.last(AllyState.valueOf(obj.get("state").getAsString()));
                 }
                 run.spawned.add(spawned);
+            }
+        }
+        if (json.has("lost")) {
+            for (JsonElement each : json.getAsJsonArray("lost")) {
+                run.lost.add(each.getAsString());
             }
         }
         run.resumed = true;

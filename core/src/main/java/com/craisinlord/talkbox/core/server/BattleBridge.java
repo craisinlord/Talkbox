@@ -146,8 +146,11 @@ public final class BattleBridge implements BattleEnvironment, ServerService {
                 continue;
             }
             kept.add(handle);
-            if (!allies.containsKey(handle.handle())) {
+            AllyLink link = allies.get(handle.handle());
+            if (link == null) {
                 checkHostile(handle);
+            } else if (!combat.isEngaged(handle)) {
+                engageAlly(link);
             }
         }
         return kept;
@@ -156,7 +159,7 @@ public final class BattleBridge implements BattleEnvironment, ServerService {
     private void checkHostile(NpcHandle handle) {
         boolean hostile = service.side(handle.npc()) == CombatSide.HOSTILE;
         boolean engaged = hostiles.containsKey(handle.handle());
-        if (hostile && !engaged) {
+        if (hostile && (!engaged || !combat().isEngaged(handle))) {
             CombatSpec spec = server.content().content().npc(handle.npc()).map(NpcDefinition::combat).orElse(null);
             hostiles.put(handle.handle(), handle);
             combat().engage(handle, CombatOrders.standing((spec == null ? CombatSpec.of(CombatRole.MELEE) : spec).withSide(CombatSide.HOSTILE)));
@@ -185,12 +188,16 @@ public final class BattleBridge implements BattleEnvironment, ServerService {
         }
     }
 
+    boolean isCopy(String entity) {
+        return service.isStandIn(entity) || service.isSpawned(entity) || server.sequences().actors().isActor(entity);
+    }
+
     void escaped(NpcHandle handle, UUID player) {
         TbId npc = handle.npc();
         CombatSpec spec = server.content().content().npc(npc).map(NpcDefinition::combat).orElse(null);
         CombatSpec.Escape escape = spec == null || spec.downed() == null ? null : spec.downed().escape();
         String entity = handle.handle();
-        boolean copy = service.isStandIn(entity) || service.isSpawned(entity) || server.sequences().actors().isActor(entity);
+        boolean copy = isCopy(entity);
         service.escaped(npc, entity, player, copy ? null : escape);
         if (copy) {
             combat().remove(entity, BattleService.EFFECT_NONE);

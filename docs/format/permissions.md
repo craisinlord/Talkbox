@@ -27,6 +27,7 @@ Talkbox asks the server's permission mod, such as LuckPerms, before letting a pl
 | `talkbox.command.triggers` | List, fire and reset triggers | 2 |
 | `talkbox.command.regions` | List the regions and structure pieces players are in | 2 |
 | `talkbox.command.battle` | Start, stop and list battles | 2 |
+| `talkbox.command.build` | Start and list structure builds | 2 |
 | `talkbox.command.relationship` | View and change relationships | 2 |
 | `talkbox.command.reputation` | View and change faction reputation | 2 |
 | `talkbox.command.dev` | Control the content file watcher | 2 |

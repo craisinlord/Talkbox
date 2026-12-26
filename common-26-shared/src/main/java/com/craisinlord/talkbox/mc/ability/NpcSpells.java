@@ -9,6 +9,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 public final class NpcSpells {
+    private static final int ALLY_SCAN_TICKS = 10;
+
     private final LivingEntity caster;
     private List<SpellSpec> spells = List.of();
     private long[] readyAt = new long[0];
@@ -46,6 +48,9 @@ public final class NpcSpells {
             double range = spell.range() > 0 ? spell.range() : defaultRange;
             LivingEntity target = target(spell, enemy, range, hurtAlly);
             if (target == null) {
+                if (spell.target() == SpellTarget.ALLY) {
+                    readyAt[i] = now + ALLY_SCAN_TICKS;
+                }
                 continue;
             }
             Vec3 at = new Vec3(target.getX(), target.getY(0.5), target.getZ());

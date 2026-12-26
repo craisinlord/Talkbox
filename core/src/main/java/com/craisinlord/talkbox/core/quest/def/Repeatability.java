@@ -120,7 +120,7 @@ public record Repeatability(boolean repeatable, Cooldown cooldown, long ticks, Q
             }
             return Math.max(0, realReadyAt(last.realTime()) - nowReal);
         }
-        if (cooldown != Cooldown.TICKS && last.day() >= 0 && nowDay >= 0) {
+        if (cooldown != Cooldown.TICKS && last.day() >= 0 && nowDay >= last.day()) {
             long period = cooldown == Cooldown.WEEKLY ? 7 : 1;
             long readyDay = Math.floorDiv(last.day(), period) * period + period;
             if (nowDay >= readyDay) {

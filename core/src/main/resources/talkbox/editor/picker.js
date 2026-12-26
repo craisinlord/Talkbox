@@ -45,7 +45,7 @@ export function openPicker(o) {
   const span = root && J.find(root, o.path);
   const src = o.read.text;
   const cut = s => src.slice(s.start, s.end);
-  P = {...o, span: span || null, cur: o.i || 0, tab: 'form', mode: 'all', shape: 'none', depth: stack.length, items: [], listPath: o.path, query: '', owner: document.activeElement, nodes: isDialogue(current()) ? [...M.view(current()).nodes.keys()] : []};
+  P = {...o, src, span: span || null, cur: o.i || 0, tab: 'form', mode: 'all', shape: 'none', depth: stack.length, items: [], listPath: o.path, query: '', owner: document.activeElement, nodes: isDialogue(current()) ? [...M.view(current()).nodes.keys()] : []};
   if (span) {
     if (span.kind === 'array') {
       P.shape = 'list';
@@ -171,7 +171,7 @@ function exprField(k, shown, label) {
 <div class="xstat fnote" id="xstat" role="status">Checking…</div>
 <div class="xpal"><div class="row wrap">${ops.map(([op, word]) => h`<button type="button" class="btn sm mono" data-pa="xins" data-v="${op === '( )' ? '()' : ' ' + op + ' '}" title="${word}">${op}</button>`)}</div>
 <div class="f2"><label class="fl">Add a function<select class="sel" data-xins="fn"><option value="">choose</option>${fns.map(n => h`<option value="${n}">${FN_HELP[n] ? FN_HELP[n][0] + ' · ' + FN_HELP[n][1] : n + '()'}</option>`)}</select></label><label class="fl">Add a flag or variable<select class="sel" data-xins="var"><option value="">choose</option>${names.map(n => h`<option value="${n}">${n}</option>`)}</select></label></div>
-<span class="help">Variables start with player., npc., team., global. or session. Text goes in 'single quotes'. Example: player.coins >= 5 && quest('example:lost_hammer') == 'active'</span></div>`;
+<span class="help">Variables start with player., npc., team., village., global. or session. Text goes in 'single quotes'. Example: player.coins >= 5 && quest('example:lost_hammer') == 'active'</span></div>`;
 }
 
 let checking = 0;
@@ -288,6 +288,10 @@ function setField(t, k, kind, raw) {
 }
 
 function apply() {
+  if (P.read.text !== P.src) {
+    toast('The file was changed while this was open. Close this and open it again.');
+    return;
+  }
   const bad = P.terms.findIndex(t => read(wrapNot(t)).error);
   if (bad >= 0) {
     P.cur = bad;
@@ -450,7 +454,7 @@ export function pickerInput(e) {
     const name = x.value;
     x.value = '';
     if (!name) return;
-    if (x.dataset.xins === 'var') return insertExpr(/^(player|npc|team|global|session)\./.test(name) ? name : 'player.' + name);
+    if (x.dataset.xins === 'var') return insertExpr(/^(player|npc|team|village|global|session)\./.test(name) ? name : 'player.' + name);
     const f = (S.catalog.functions || []).find(y => y.name === name);
     const sample = FN_HELP[name] ? FN_HELP[name][0] : name + '()';
     return insertExpr(f && f.min === 0 ? name + '()' : sample.includes("'") ? name + "('')" : sample);

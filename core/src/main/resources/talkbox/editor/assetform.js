@@ -85,7 +85,10 @@ export function renderAsset() {
   const root = SC.rootOf(schemaName(f.category));
   const j = value(f);
   if (!withSchemas(f) || !root || !isObject(j)) return put($('#npcv'), h`<div class="npcf"><p class="mut">Loading the form…</p></div>`);
+  const old = $('#npcv .npcf');
+  const y = old ? old.scrollTop : 0;
   put($('#npcv'), h`<div class="npcf"><div class="in1"><div class="row wrap"><h1 class="nt">${f.short}</h1><span class="mono dim grow ell">${f.id}</span></div>${canEdit(f) ? '' : h`<div class="warnb">${f.note || 'This file cannot be changed.'}</div>`}${F.problemLines({read: f}, [])}<section class="sform"><h2>${TITLES[f.category] || 'File'}</h2>${objectBody([], root, j, 0)}</section>${previews(f, j)}</div></div><aside class="npcr">${tryPanel(f)}${usedByPanel(f, 'Nothing here points to this asset yet.')}</aside>`);
+  $('#npcv .npcf').scrollTop = y;
   for (const b of document.querySelectorAll('#npcv [data-a="previewLoad"]')) if (!tried.has(b.dataset.pack + '|' + b.dataset.path)) load(b.dataset.pack, b.dataset.path, true);
 }
 

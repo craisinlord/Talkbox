@@ -19,6 +19,9 @@ config="talkbox.mixins.json"
 [[mixins]]
 config="talkbox.client.mixins.json"
 
+[[mixins]]
+config="talkbox.compat.mixins.json"
+
 [[dependencies.talkbox]]
 modId="minecraft"
 type="required"

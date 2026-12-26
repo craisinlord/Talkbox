@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "talkbox_gametest",
+  "version": "1.0.0",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["com.craisinlord.talkbox.gametest.DragonGameTests"]
+  },
+  "depends": {
+    "talkbox": "*",
+    "iceandfire": "*"
+  }
+}

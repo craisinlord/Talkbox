@@ -17,11 +17,14 @@ import com.craisinlord.talkbox.core.trade.TradeTable;
 import com.craisinlord.talkbox.core.trade.net.TradeCatalog;
 import com.craisinlord.talkbox.core.trade.net.TradeCatalogs;
 import com.craisinlord.talkbox.core.trade.net.TradeClose;
+import com.craisinlord.talkbox.core.trade.net.TradePayloads;
 import com.craisinlord.talkbox.core.trade.net.TradePurchase;
 import com.craisinlord.talkbox.core.trade.net.TradeTexts;
 import com.craisinlord.talkbox.core.trade.net.TradeUpdate;
 import com.craisinlord.talkbox.core.trade.server.PurchaseExchange;
 import com.craisinlord.talkbox.core.trade.server.TradeSessions;
+import com.craisinlord.talkbox.core.trade.service.PurchaseResult;
+import com.craisinlord.talkbox.core.trade.service.PurchaseStatus;
 import com.craisinlord.talkbox.core.trade.service.TradeService;
 import com.craisinlord.talkbox.core.trade.stock.TradeStockCodec;
 import com.craisinlord.talkbox.core.trade.stock.TradeStocks;
@@ -120,6 +123,7 @@ final class TradeBridge implements ServerService {
     void purchase(UUID player, TradePurchase message, SessionEffects effects) {
         Optional<OnlinePlayer> online = server.online(player);
         if (online.isEmpty() || !enabled()) {
+            replyUnavailable(player, message);
             return;
         }
         Optional<ConversationSession> session = sessions.active(player, message.sessionId());
@@ -128,13 +132,37 @@ final class TradeBridge implements ServerService {
                 ? session.get().context()
                 : server.context(player, null, null, new HashMap<>(), new SplittableRandom(server.options().seeds().getAsLong()));
         TradeTexts texts = session.isPresent() && link.isPresent() ? texts(session.get(), link.get(), effects) : TradeTexts.PLAIN;
+        String trade = trades.current(player).map(open -> open.tradeId().toString()).orElse("");
         PurchaseExchange[] done = new PurchaseExchange[1];
-        server.reactions().turn(() -> done[0] = trades.purchase(player, message, ctx, stocks(online.get()), texts));
-        PurchaseExchange exchange = done[0];
+        try {
+            server.reactions().turn(() -> done[0] = trades.purchase(player, message, ctx, stocks(online.get())));
+        } catch (RuntimeException e) {
+            if (done[0] == null) {
+                replyUnavailable(player, message);
+            } else {
+                finish(player, trade, done[0]);
+            }
+            throw e;
+        }
+        finish(player, trade, done[0]);
+        if (done[0].outcome() == PurchaseExchange.Outcome.PROCESSED) {
+            Optional<TradeUpdate> update = server.online(player).flatMap(state -> trades.refresh(player, ctx, stocks(state), texts));
+            update.ifPresent(next -> server.outbound().send(player, new TradeUpdateMessage(next)));
+        }
+    }
+
+    private void finish(UUID player, String trade, PurchaseExchange exchange) {
         exchange.reply().ifPresent(reply -> server.outbound().send(player, new TradePurchaseResultMessage(reply)));
-        Optional<TradeUpdate> update = exchange.update().isEmpty() ? Optional.empty()
-                : server.online(player).flatMap(state -> trades.refresh(player, ctx, stocks(state), texts));
-        update.ifPresent(next -> server.outbound().send(player, new TradeUpdateMessage(next)));
+        PurchaseResult result = exchange.purchase();
+        if (result != null && !result.issues().isEmpty()) {
+            server.platform().log().warn("Talkbox trade " + trade + ", offer '" + result.offerKey() + "' x" + result.times() + " for "
+                    + server.playerName(player) + " (" + result.status().serializedName() + "): " + String.join("; ", result.issues()));
+        }
+    }
+
+    private void replyUnavailable(UUID player, TradePurchase message) {
+        PurchaseResult result = PurchaseResult.failure(PurchaseStatus.UNAVAILABLE, message.offerKey(), message.times());
+        server.outbound().send(player, new TradePurchaseResultMessage(TradePayloads.result(message.sessionId(), message.requestId(), result)));
     }
 
     void closedByClient(UUID player, UUID sessionId) {

@@ -54,7 +54,6 @@ final class OnlinePlayer {
 
     void memoryReset() {
         loadProgress();
-        sentMarkers.clear();
         sentWaypoints = null;
         proximityFired.clear();
         proximityInRange.clear();
@@ -111,9 +110,15 @@ final class OnlinePlayer {
         for (NpcHandle handle : handles) {
             String key = key(handle);
             nearby.put(key, handle);
-            if (!before.containsKey(key)) {
-                added.add(handle);
+            NpcHandle known = before.get(key);
+            if (known != null && known.networkId() == handle.networkId()) {
+                continue;
             }
+            added.add(handle);
+            if (known != null && sentMarkers.getOrDefault(key, MarkerKind.NONE) != MarkerKind.NONE) {
+                droppedMarkers.add(known);
+            }
+            sentMarkers.remove(key);
         }
         before.forEach((key, handle) -> {
             if (!nearby.containsKey(key) && sentMarkers.getOrDefault(key, MarkerKind.NONE) != MarkerKind.NONE) {

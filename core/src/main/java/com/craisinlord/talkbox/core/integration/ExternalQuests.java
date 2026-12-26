@@ -39,6 +39,14 @@ public final class ExternalQuests {
         return systems.containsKey(id);
     }
 
+    boolean requirePresent(String system) {
+        if (isPresent(system)) {
+            return true;
+        }
+        warnMissing(system);
+        return false;
+    }
+
     public synchronized List<ExternalQuestSystem> all() {
         return new ArrayList<>(systems.values());
     }

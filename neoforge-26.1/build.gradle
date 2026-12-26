@@ -141,3 +141,37 @@ tasks.register('checkAbilityLinkage', JavaExec) {
     def classesDir = sourceSets.main.java.destinationDirectory
     argumentProviders.add({ [classesDir.get().asFile.absolutePath] + abilityFiles.files.collect { it.absolutePath } } as CommandLineArgumentProvider)
 }
+
+if (project.hasProperty('tbSmoke')) {
+    sourceSets {
+        smoke {
+            compileClasspath += main.compileClasspath + main.output
+            runtimeClasspath += main.output
+        }
+    }
+    neoForge.addModdingDependenciesTo(sourceSets.smoke)
+    dependencies {
+        smokeRuntimeOnly("curse.maven:iceandfire-ce-1040076:9784995") { transitive = false }
+        smokeRuntimeOnly("curse.maven:uranus-1010827:8689800") { transitive = false }
+        smokeRuntimeOnly("curse.maven:jupiter-1072905:8621734") { transitive = false }
+    }
+    neoForge {
+        mods.named('talkbox') { sourceSet sourceSets.smoke }
+        runs {
+            smoke {
+                type = 'gameTestServer'
+                sourceSet = sourceSets.smoke
+                gameDirectory = project.file('build/smoke')
+            }
+        }
+    }
+    tasks.named('runSmoke') { task ->
+        def log = project.file('build/smoke/logs/latest.log')
+        task.doFirst { log.delete() }
+        task.doLast {
+            if (!log.exists() || !(log.getText('UTF-8') =~ /All 3 required tests passed/)) {
+                throw new GradleException('The Talkbox dragon tests did not pass on NeoForge 26.1')
+            }
+        }
+    }
+}

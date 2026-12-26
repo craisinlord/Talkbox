@@ -21,7 +21,7 @@ public record InTeamCondition(Comparison members) implements Condition {
         JsonObject obj = JsonFields.objectOrEmpty(json, ctx).deepCopy();
         obj.remove("type");
         Comparison members = Comparison.isPresent(obj) ? Comparison.parse(obj, ctx) : Comparison.atLeast(1);
-        if (!AbilityIntegrations.active(AbilityIntegrations.TEAMS)) {
+        if (!AbilityIntegrations.active(AbilityIntegrations.TEAMS) && !AbilityIntegrations.active(AbilityIntegrations.TEAMS_AND_CLAIMS)) {
             ctx.info("No team mod is active, so this condition is always false");
         }
         return new InTeamCondition(members);

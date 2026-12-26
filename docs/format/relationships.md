@@ -120,6 +120,10 @@ Quest rewards use these actions directly.
 
 Expression functions: `affinity()`, `affinity('ns:npc')`, `affinity_tier([npc])` (the tier id), `reputation('ns:faction')`, `reputation_tier('ns:faction')`, `gifted_today([npc])`. Example: `"if": "affinity() >= 30 && !gifted_today()"`.
 
+## Sharing with a team
+
+With `teamRelationships` on in `config/talkbox/talkbox.json` (default `false`), players in the same [party](integrations.md#teams-embers-claims) share affinity and faction reputation. Gift limits stay per player. Joining a party keeps the higher value for each NPC and faction, and leaving keeps a copy. A copy that has not changed since is not merged again when the player comes back to the same party. `affinity_tier` triggers and tier toasts reach every online member. Resetting one member's relationships resets the party's.
+
 ## Text
 
 Point tags, filled in on the server like `[npc/]`:

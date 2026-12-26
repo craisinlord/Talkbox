@@ -1,6 +1,7 @@
 package com.craisinlord.talkbox.core.server;
 
 import com.craisinlord.talkbox.core.api.TbId;
+import com.craisinlord.talkbox.core.trigger.server.TriggerMemory;
 import com.craisinlord.talkbox.core.content.NpcDefinition;
 import com.craisinlord.talkbox.core.logic.Action;
 import com.craisinlord.talkbox.core.logic.builtin.ActionRunner;
@@ -27,6 +28,7 @@ import java.util.function.BooleanSupplier;
 final class StartQueue implements ServerService {
     // half a sec after a convo ends so a trigger doesnt instantly pop the next one in ur face
     static final int GRACE_TICKS = 10;
+    static final int CALM_TICKS = 100;
     static final int MAX_PER_PLAYER = 8;
     static final int DEFAULT_EXPIRE_TICKS = 600;
 
@@ -74,7 +76,7 @@ final class StartQueue implements ServerService {
     }
 
     record StartJob(UUID player, String source, int priority, BusyPolicy policy, long expiresAtTick, BooleanSupplier stillValid, Launch launch,
-            Runnable onLaunched, Runnable beforeLaunch, Runnable onBegin, Runnable onEnd) {
+            Runnable onLaunched, Runnable beforeLaunch, Runnable onBegin, Runnable onEnd, long calmUntilTick) {
         StartJob {
             Objects.requireNonNull(player, "player");
             Objects.requireNonNull(launch, "launch");
@@ -85,7 +87,7 @@ final class StartQueue implements ServerService {
 
         StartJob(UUID player, String source, int priority, BusyPolicy policy, long expiresAtTick, BooleanSupplier stillValid, Launch launch,
                 Runnable onLaunched) {
-            this(player, source, priority, policy, expiresAtTick, stillValid, launch, onLaunched, null, null, null);
+            this(player, source, priority, policy, expiresAtTick, stillValid, launch, onLaunched, null, null, null, 0L);
         }
     }
 
@@ -99,6 +101,7 @@ final class StartQueue implements ServerService {
     private final ServerSessions sessions;
     private final Map<UUID, List<Queued>> queues = new LinkedHashMap<>();
     private final Map<UUID, Long> lastEnded = new HashMap<>();
+    private final Map<UUID, Long> lastHurt = new HashMap<>();
     private final Set<UUID> dead = new HashSet<>();
     private long counter;
 
@@ -120,6 +123,9 @@ final class StartQueue implements ServerService {
             return Outcome.SKIPPED;
         }
         UUID player = job.player();
+        if (waitsForCalm(job, now())) {
+            return enqueue(job);
+        }
         if (!isBusy(player)) {
             return launch(job) ? Outcome.LAUNCHED : Outcome.FAILED;
         }
@@ -156,8 +162,12 @@ final class StartQueue implements ServerService {
                 continue;
             }
             List<Queued> queue = queues.get(player);
-            while (queue != null && !queue.isEmpty()) {
-                Queued next = queue.remove(0);
+            while (queue != null) {
+                Queued next = queue.stream().filter(queued -> !waitsForCalm(queued.job(), now)).findFirst().orElse(null);
+                if (next == null) {
+                    break;
+                }
+                queue.remove(next);
                 if (valid(next.job()) && launch(next.job())) {
                     break;
                 }
@@ -168,13 +178,27 @@ final class StartQueue implements ServerService {
         }
     }
 
+    List<String> waitingForCalm(UUID player) {
+        return queues.getOrDefault(player, List.of()).stream().map(Queued::job).filter(job -> job.calmUntilTick() > 0).map(StartJob::source).toList();
+    }
+
     void sessionEnded(UUID player) {
         lastEnded.put(player, now());
+    }
+
+    void hurt(UUID player) {
+        lastHurt.put(player, now());
+    }
+
+    private boolean waitsForCalm(StartJob job, long now) {
+        Long hurt = lastHurt.get(job.player());
+        return hurt != null && now < job.calmUntilTick() && now - hurt < CALM_TICKS;
     }
 
     @Override
     public void playerLeft(UUID player) {
         queues.remove(player);
+        lastHurt.remove(player);
         lastEnded.remove(player);
         dead.remove(player);
     }
@@ -191,6 +215,7 @@ final class StartQueue implements ServerService {
     public void stop() {
         queues.clear();
         lastEnded.clear();
+        lastHurt.clear();
         dead.clear();
     }
 
@@ -303,8 +328,12 @@ final class StartQueue implements ServerService {
             return false;
         }
         if (job.launch() instanceof Launch.Sequence sequence) {
-            before(job);
-            return server.startSequence(player, sequence.sequence()).isPresent();
+            TriggerMemory.Unfinished unfinished = server.triggers().service().unfinished(player, job.source())
+                    .filter(TriggerMemory.Unfinished::begun).orElse(null);
+            if (unfinished == null) {
+                before(job);
+            }
+            return server.sequences().launch(player, sequence.sequence(), job.source(), unfinished);
         }
         Launch.Dialogue dialogue = (Launch.Dialogue) job.launch();
         NpcHandle handle = dialogue.npc() == null ? null : resolve(player, dialogue.npc());

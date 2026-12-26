@@ -126,7 +126,7 @@ public final class BattleParser {
         TriggerEvent event = TriggerEventParser.parse(json, ctx);
         TriggerDefinition trigger = new TriggerDefinition(START_KEY, true, event, when, false, 0, TriggerDefinition.UNLIMITED_PER_DAY,
                 TriggerScope.PLAYER, 0, TriggerBusy.QUEUE, START_EXPIRE_TICKS, 0, null, null, false, null,
-                List.of(new StartBattleAction(battle)), 0);
+                List.of(new StartBattleAction(battle)), 0, false, null);
         return new TriggerSet(startSetId(battle), TriggerSet.CURRENT_FORMAT, List.of(trigger));
     }
 

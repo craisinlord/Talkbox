@@ -21,6 +21,7 @@ These work where the table's last column says. Elsewhere the fields load and do 
 | Player Animation Lib | NPCs play Better Combat swing animations and Iron's Spells cast animations | NeoForge 1.21.1, Fabric 1.21.1, Forge 1.20.1 |
 | Player Animation Library (Zigy) | NPCs play Better Combat swing and Combat Roll roll animations | NeoForge and Fabric 26.1, 26.2, 26.3 |
 | Combat Roll | Fighting NPCs roll out of the way of some hits | NeoForge 1.21.1, Fabric 1.21.1, Forge 1.20.1, NeoForge and Fabric 26.1, 26.2, 26.3 |
+| Fight Club | Melee NPCs spin, pierce, throw and block, chosen by weapon | NeoForge 1.21.1 |
 
 ## Mounts
 
@@ -41,9 +42,15 @@ These work where the table's last column says. Elsewhere the fields load and do 
 
 The NPC spawns its mount next to it and rides it. The mount belongs to that NPC: it is removed with the NPC, and a stand-in's or actor's mount is never saved. A mount left behind after a crash is cleaned up within a minute.
 
+A flying rider that fights for a player flies in straight lines and does not look for a way around walls. If it is more than 24 blocks from both the player and its target and gets no closer for 5 seconds, it reappears beside the player, as long as there is room for its mount. Allies that do not follow the player are left where they are.
+
 On the ground the NPC walks and the mount carries it. Horses and most mod mounts only take steering from players, so a ground mount follows the NPC's path instead.
 
 A dragon is aged to at least 75 days so it can carry a rider, and stops aging. Its own goals are switched off while the NPC rides it, so it never wanders, sits or attacks on its own.
+
+While the NPC fights, its mount spares whoever the NPC spares: the player it fights for, their other allies, and anything in `avoid`. A dragon's breath does not hit them or set them alight. With Ice and Fire, the breath of a dragon an NPC rides also leaves the ground alone: no fire, ice or scorched blocks.
+
+A dragon in battle breathes for 3.5 seconds out of every 6. The flame takes 2 seconds to reach its target, then hits twice a second. With Ice and Fire, each dragon has its own hit timing: its flame does not use up the short protection a target gets after a hit, so it never cancels the player's blows or another dragon's.
 
 ## Pets
 
@@ -113,6 +120,25 @@ Mentor NPCs can check and grow what the player knows.
 
 A melee NPC holding a weapon Better Combat knows uses its attack range, swings through its combo, hits up to four other hostile mobs inside the swing's angle, and plays its swing and impact sounds. Damage is still `attack_damage`, times the combo step's multiplier. Set `"better_combat": false` in the combat block to turn this off. With Player Animation Lib, the NPC plays the attack's swing animation.
 
+### Villagers
+
+An NPC that looks like a villager unfolds its arms when it has a target, holds its weapon and plays the same swings. It folds them again about 5 seconds after the fight. The arms use the sleeves already in the villager texture, so resource packs apply. Seen working on NeoForge 1.21.1. Fabric 1.21.1 compiles but has not been run, and Forge 1.20.1 has the same code but has not been run either. Baby villagers and other mobs keep their own model.
+
+## Fight Club
+
+With Fight Club installed, a melee NPC uses the moves of the weapon it holds. Any weapon Fight Club has a mapping for works, not just its own.
+
+| Weapon | What the NPC does |
+|---|---|
+| Longsword | Spins when two or more enemies are close, at most every 5 seconds |
+| Spear | Pierces enemies behind the one it hits |
+| Dagger | Throws a copy at a target 4 to 14 blocks away, at most every 4 seconds. It keeps its own |
+| Sword | Melee and guard NPCs block some hits from the front, at most every 2 seconds |
+
+Damage is based on the NPC's `attack_damage`. A spin hits harder than that, in the same proportion as it does for a player. Turn all of it off with `"fight_club": false`.
+
+Hits also set off the weapon's own on-hit effects and enchantments, with or without Fight Club. An NPC in a fight cannot hurt anyone on its own side, so area effects are safe around allies.
+
 ## Combat Roll
 
 With Combat Roll, an NPC in a fight that is standing on the ground and not riding has a 30% chance to roll out of the way of a hit, at most once every 4 seconds. The roll cancels that hit, carries the NPC a few blocks away from the attacker, plays the roll sound and, with Player Animation Lib, the roll animation. Set `"combat_roll": false` in the combat block to turn this off.
@@ -162,6 +188,8 @@ With Create Aeronautics, NPCs can live on ships and fly them.
 An NPC whose `home` is `"spawn"` and that is first seen standing on a ship takes that spot on the ship as its home. `set_home` and `set_idle` on a ship do the same. A ship of NPCs is a village that can move: they wander, patrol, sit and sleep on deck wherever the ship is. Plain villagers keep their beds and job sites in world coordinates, so give the villagers of a moving village a Talkbox behavior.
 
 An NPC that respawns at a home on a ship comes back on the ship. If the ship is not loaded, it comes back where it died.
+
+An NPC that falls off a village ship is put back on its deck, like the villagers there. It lands on a floor wide enough to stand on, indoors or under the balloon when there is one. Each time it falls again within a minute, it is put back further in. The entity type tag `talkbox:ship_residents` lists who is.
 
 **Flying.** `npc_pilot` makes an NPC fly the ship it is standing or sitting on, or the ship named in `ship`:
 

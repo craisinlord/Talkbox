@@ -83,6 +83,12 @@ public final class McWorldView implements WorldView {
     }
 
     @Override
+    public int countStoredItems(ItemMatcher matcher) {
+        ServerPlayer player = player();
+        return player == null ? 0 : PlayerItems.countStored(player, platform.itemMatching().predicate(matcher));
+    }
+
+    @Override
     public List<ItemGroup> findItems(ItemMatcher matcher, int count) {
         ServerPlayer player = player();
         return player == null ? List.of() : PlayerItems.find(player, platform.itemMatching().predicate(matcher), count);
@@ -151,9 +157,13 @@ public final class McWorldView implements WorldView {
     }
 
     @Override
+    public long questDayTime() {
+        return server().overworld().getDayTime() % TICKS_PER_DAY;
+    }
+
+    @Override
     public long day() {
-        Level level = level();
-        return level == null ? 0L : level.getDayTime() / TICKS_PER_DAY;
+        return server().overworld().getDayTime() / TICKS_PER_DAY;
     }
 
     @Override

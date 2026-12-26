@@ -11,7 +11,7 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 public final class CarryOnIntegration implements Integration {
     @Override
     public void register(TbLog log) {
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGH, false, PlayerInteractEvent.EntityInteract.class, CarryOnIntegration::protect);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, PlayerInteractEvent.EntityInteract.class, CarryOnIntegration::protect);
     }
 
     private static void protect(PlayerInteractEvent.EntityInteract event) {

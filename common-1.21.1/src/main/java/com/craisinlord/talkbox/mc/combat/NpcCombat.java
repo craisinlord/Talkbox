@@ -15,6 +15,7 @@ import com.craisinlord.talkbox.mc.TalkboxRuntime;
 import com.craisinlord.talkbox.mc.ability.AbilityHooks;
 import com.craisinlord.talkbox.mc.ability.NpcSpells;
 import com.craisinlord.talkbox.mc.entity.TalkboxNpcEntity;
+import com.craisinlord.talkbox.mc.server.PlayerShields;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -48,6 +49,7 @@ import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.boss.EnderDragonPart;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
@@ -57,10 +59,13 @@ import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.entity.projectile.ThrownTrident;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -86,9 +91,15 @@ public final class NpcCombat {
     private static final int AGGRESSOR_MEMORY_TICKS = 200;
     private static final int PROJECTILE_LIFE_TICKS = 100;
     private static final int FLEE_TICKS = 30;
+    private static final int ARMED_TICKS = 100;
     private static final float KNOCKBACK = 0.3F;
     private static final int SPELL_GAP_TICKS = 20;
     private static final double BODY_REACH = 0.8;
+    private static final int LEFTOVER_TICKS = 200;
+    private static final int REPATH_TICKS = 5;
+    private static final int FAILED_PATH_TICKS = 10;
+    private static final int MAX_FAILED_PATHS = 4;
+    private static final double NEW_GOAL_DISTANCE_SQUARED = 4;
 
     private final TalkboxNpcEntity npc;
     private final Map<UUID, Integer> crystalShots = new HashMap<>();
@@ -99,6 +110,7 @@ public final class NpcCombat {
     private int scanIn;
     private int attackIn;
     private int fleeTicks;
+    private int armedTicks;
     private Vec3 fleeFrom;
     private static final int ESCAPE_PARTICLES = 24;
     private static final double ESCAPE_WITNESS_RANGE = 32.0;
@@ -107,6 +119,11 @@ public final class NpcCombat {
     private String poseBeforeDowned = "";
     private boolean weaponGiven;
     private boolean statsApplied;
+    private int leftoverTicks;
+    private int repathIn;
+    private int failedPaths;
+    private Vec3 pathGoal = Vec3.ZERO;
+    private int healScanIn;
     private String dragonPhase;
 
     private record Shot(Entity projectile, long expires) {}
@@ -154,6 +171,8 @@ public final class NpcCombat {
         boolean fresh = orders == null;
         orders = replacement;
         scanIn = 0;
+        leftoverTicks = 0;
+        resetPath();
         applyStats(replacement.spec(), fresh);
         applyWeapon(replacement.spec());
         spells.use(replacement.spec().spells());
@@ -161,7 +180,10 @@ public final class NpcCombat {
     }
 
     public void disengage() {
+        armedTicks = 0;
+        npc.setAggressive(false);
         if (orders == null) {
+            restoreBody();
             return;
         }
         if (downed) {
@@ -174,6 +196,32 @@ public final class NpcCombat {
         npc.riding().endCombat();
         npc.setTarget(null);
         npc.getNavigation().stop();
+        restoreBody();
+        discardShots();
+    }
+
+    public boolean weaponGiven() {
+        return weaponGiven;
+    }
+
+    public boolean statsApplied() {
+        return statsApplied;
+    }
+
+    public void loaded(boolean stats, boolean weapon) {
+        statsApplied = stats;
+        weaponGiven = weapon;
+    }
+
+    public boolean keepsWeapon(ItemStack replacement) {
+        if (weaponGiven && orders != null && replacement.isEmpty()) {
+            return true;
+        }
+        weaponGiven = false;
+        return false;
+    }
+
+    private void restoreBody() {
         if (weaponGiven) {
             npc.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
             weaponGiven = false;
@@ -186,7 +234,6 @@ public final class NpcCombat {
             }
             statsApplied = false;
         }
-        discardShots();
     }
 
     private void applyStats(CombatSpec spec, boolean fresh) {
@@ -208,14 +255,20 @@ public final class NpcCombat {
 
     private void applyWeapon(CombatSpec spec) {
         TbId weapon = spec.weaponOrDefault();
-        if (weapon == null || !npc.getMainHandItem().isEmpty()) {
+        Item wanted = weapon == null ? null : BuiltInRegistries.ITEM.getOptional(McIds.toLocation(weapon)).orElse(null);
+        if (weaponGiven) {
+            if (wanted != null && npc.getMainHandItem().is(wanted)) {
+                return;
+            }
+            npc.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+            weaponGiven = false;
+        }
+        if (wanted == null || !npc.getMainHandItem().isEmpty()) {
             return;
         }
-        BuiltInRegistries.ITEM.getOptional(McIds.toLocation(weapon)).ifPresent(item -> {
-            npc.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(item));
-            npc.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
-            weaponGiven = true;
-        });
+        npc.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(wanted));
+        npc.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
+        weaponGiven = true;
     }
 
     public boolean blocksDamage(DamageSource source) {
@@ -322,15 +375,26 @@ public final class NpcCombat {
     }
 
     public void tick() {
-        if (orders == null || !(npc.level() instanceof ServerLevel level)) {
+        if (!(npc.level() instanceof ServerLevel level)) {
+            return;
+        }
+        if (orders == null) {
+            if ((statsApplied || weaponGiven) && ++leftoverTicks >= LEFTOVER_TICKS) {
+                restoreBody();
+            }
             return;
         }
         expireShots(level);
+        armedTicks = target != null && !downed ? ARMED_TICKS : Math.max(0, armedTicks - 1);
+        npc.setAggressive(armedTicks > 0 && !downed);
         if (attackIn > 0) {
             attackIn--;
         }
         if (spellGap > 0) {
             spellGap--;
+        }
+        if (repathIn > 0) {
+            repathIn--;
         }
         if (downed) {
             if (level.getGameTime() >= downedUntil) {
@@ -345,7 +409,11 @@ public final class NpcCombat {
         }
         if (--scanIn <= 0) {
             scanIn = SCAN_TICKS;
+            Entity previous = target;
             scan(level);
+            if (target != previous) {
+                resetPath();
+            }
         }
         if (fleeTicks > 0) {
             fleeTicks--;
@@ -361,6 +429,9 @@ public final class NpcCombat {
             if (orders.spec().role() == CombatRole.SUPPORT) {
                 support(level, null);
             }
+            if (orders.followLeader()) {
+                npc.riding().bringBack(target, leader(level));
+            }
             if (npc.riding().combat(null, leader(level))) {
                 return;
             }
@@ -370,6 +441,9 @@ public final class NpcCombat {
         npc.getLookControl().setLookAt(target, 30.0F, 30.0F);
         if (target instanceof LivingEntity living) {
             npc.setTarget(living instanceof Player || living instanceof Mob ? living : null);
+        }
+        if (orders.followLeader()) {
+            npc.riding().bringBack(target, leader(level));
         }
         boolean airborne = npc.riding().combat(target, leader(level));
         if (castSpell(target)) {
@@ -495,7 +569,7 @@ public final class NpcCombat {
     private TargetRules.Candidate candidate(Entity entity, Player leader) {
         boolean aggressor = aggressor(entity, leader);
         if (entity instanceof Player player) {
-            boolean friendly = player.isCreative() || player.isSpectator();
+            boolean friendly = player.isCreative() || player.isSpectator() || PlayerShields.covers(player);
             return new TargetRules.Candidate(TargetRules.PLAYER_TYPE, tag -> false, CombatSide.PLAYER, true, aggressor, friendly);
         }
         TbId type = McIds.fromLocation(EntityType.getKey(entity.getType()));
@@ -599,6 +673,49 @@ public final class NpcCombat {
         fleeFrom = from;
         fleeTicks = FLEE_TICKS;
         target = null;
+        resetPath();
+    }
+
+    private void resetPath() {
+        repathIn = 0;
+        failedPaths = 0;
+    }
+
+    private void pathTo(double x, double y, double z, double speed) {
+        if (waitsToRepath(x, y, z) || airborne()) {
+            return;
+        }
+        pathGoal = new Vec3(x, y, z);
+        PathNavigation navigation = npc.getNavigation();
+        pathed(navigation, navigation.moveTo(x, y, z, speed));
+    }
+
+    private void pathTo(Entity entity, double speed) {
+        if (waitsToRepath(entity.getX(), entity.getY(), entity.getZ()) || airborne()) {
+            return;
+        }
+        pathGoal = entity.position();
+        PathNavigation navigation = npc.getNavigation();
+        pathed(navigation, navigation.moveTo(entity, speed));
+    }
+
+    private boolean waitsToRepath(double x, double y, double z) {
+        return repathIn > 0 && (failedPaths == 0 || pathGoal.distanceToSqr(x, y, z) <= NEW_GOAL_DISTANCE_SQUARED);
+    }
+
+    private boolean airborne() {
+        return !npc.onGround() && !npc.isInWaterOrBubble() && !npc.isInLava() && !npc.isPassenger();
+    }
+
+    private void pathed(PathNavigation navigation, boolean moving) {
+        Path path = navigation.getPath();
+        if (moving && path != null && path.canReach()) {
+            failedPaths = 0;
+            repathIn = REPATH_TICKS;
+            return;
+        }
+        failedPaths = Math.min(MAX_FAILED_PATHS, failedPaths + 1);
+        repathIn = FAILED_PATH_TICKS * failedPaths;
     }
 
     private void flee() {
@@ -612,7 +729,7 @@ public final class NpcCombat {
             flat = new Vec3(1, 0, 0);
         }
         Vec3 goal = npc.position().add(flat.normalize().scale(8.0));
-        npc.getNavigation().moveTo(goal.x, goal.y, goal.z, FLEE_SPEED);
+        pathTo(goal.x, goal.y, goal.z, FLEE_SPEED);
     }
 
     private void followLeader(ServerLevel level) {
@@ -628,10 +745,17 @@ public final class NpcCombat {
         double distance = npc.distanceTo(leader);
         if (distance > CATCH_UP_DISTANCE) {
             Vec3 behind = leader.position().add(npc.position().subtract(leader.position()).normalize().scale(keep));
-            npc.teleportTo(behind.x, leader.getY(), behind.z);
+            Vec3 spot = new Vec3(behind.x, leader.getY(), behind.z);
+            if (!level.noCollision(npc, npc.getDimensions(npc.getPose()).makeBoundingBox(spot))) {
+                spot = leader.position();
+            }
+            if (!npc.riding().teleport(spot.x, spot.y, spot.z)) {
+                npc.teleportTo(spot.x, spot.y, spot.z);
+            }
             npc.getNavigation().stop();
+            resetPath();
         } else if (distance > keep + 2.0) {
-            npc.getNavigation().moveTo(leader, FOLLOW_SPEED);
+            pathTo(leader, FOLLOW_SPEED);
         } else if (distance < keep) {
             npc.getNavigation().stop();
             npc.getLookControl().setLookAt(leader, 10.0F, 10.0F);
@@ -639,8 +763,12 @@ public final class NpcCombat {
     }
 
     private void melee() {
+        if (attackIn <= 0 && openingMove(target)) {
+            attackIn = orders.spec().attackCooldownTicks();
+            return;
+        }
         if (!inReach(target)) {
-            npc.getNavigation().moveTo(chaseX(target), chaseY(target), chaseZ(target), CHASE_SPEED);
+            pathTo(chaseX(target), chaseY(target), chaseZ(target), CHASE_SPEED);
             return;
         }
         npc.getNavigation().stop();
@@ -687,6 +815,7 @@ public final class NpcCombat {
         }
         float damage = (float) orders.spec().attackDamage();
         if (orders.spec().betterCombat() && !(victim instanceof EnderDragon) && styledAttack(victim, damage)) {
+            finishingMove(victim, damage);
             return;
         }
         DamageSource source = npc.damageSources().mobAttack(npc);
@@ -707,7 +836,51 @@ public final class NpcCombat {
         }
         if (victim.hurt(source, damage) && victim instanceof LivingEntity living) {
             living.knockback(KNOCKBACK, npc.getX() - living.getX(), npc.getZ() - living.getZ());
+            WeaponEffects.apply(npc, npc.getMainHandItem(), living, source);
         }
+        finishingMove(victim, damage);
+    }
+
+    private boolean openingMove(Entity victim) {
+        ItemStack weapon = npc.getMainHandItem();
+        if (!orders.spec().fightClub() || orders.spec().onAttack() != null || weapon.isEmpty() || targetsDragon(victim)) {
+            return false;
+        }
+        return AbilityHooks.moves().map(hook -> {
+            try {
+                return hook.open(npc, weapon, victim, (float) orders.spec().attackDamage(), this::strikes);
+            } catch (RuntimeException | LinkageError e) {
+                return false;
+            }
+        }).orElse(false);
+    }
+
+    private void finishingMove(Entity victim, float damage) {
+        ItemStack weapon = npc.getMainHandItem();
+        if (!orders.spec().fightClub() || weapon.isEmpty()) {
+            return;
+        }
+        AbilityHooks.moves().ifPresent(hook -> {
+            try {
+                hook.landed(npc, weapon, victim, damage, this::strikes);
+            } catch (RuntimeException | LinkageError e) {
+                return;
+            }
+        });
+    }
+
+    public boolean strikes(Entity entity) {
+        if (orders == null || !(npc.level() instanceof ServerLevel level) || !entity.isAlive() || entity == npc) {
+            return false;
+        }
+        TargetRules.Verdict verdict = TargetRules.judge(orders, candidate(entity, leader(level)));
+        return verdict == TargetRules.Verdict.ATTACK
+                || verdict == TargetRules.Verdict.IGNORE && orders.side() == CombatSide.PLAYER && entity instanceof Enemy;
+    }
+
+    public boolean spares(Entity entity) {
+        return orders != null && entity != npc && npc.level() instanceof ServerLevel level
+                && TargetRules.judge(orders, candidate(entity, leader(level))) == TargetRules.Verdict.NEVER;
     }
 
     private boolean styledAttack(Entity victim, float damage) {
@@ -737,10 +910,10 @@ public final class NpcCombat {
         if (!move) {
             npc.getLookControl().setLookAt(target, 30.0F, 30.0F);
         } else if (far || !sees && !targetsDragon(target)) {
-            npc.getNavigation().moveTo(target.getX(), target instanceof EndCrystal ? npc.getY() : target.getY(), target.getZ(), CHASE_SPEED);
+            pathTo(target.getX(), target instanceof EndCrystal ? npc.getY() : target.getY(), target.getZ(), CHASE_SPEED);
         } else if (distance < KEEP_AWAY && !targetsDragon(target)) {
             Vec3 away = npc.position().subtract(target.position()).normalize().scale(4.0);
-            npc.getNavigation().moveTo(npc.getX() + away.x, npc.getY(), npc.getZ() + away.z, CHASE_SPEED);
+            pathTo(npc.getX() + away.x, npc.getY(), npc.getZ() + away.z, CHASE_SPEED);
         } else {
             npc.getNavigation().stop();
         }
@@ -833,13 +1006,17 @@ public final class NpcCombat {
     }
 
     private void support(ServerLevel level, Entity hostile) {
-        LivingEntity hurt = hurtAlly(level);
         if (attackIn > 0) {
             if (hostile != null) {
                 keepBack(hostile);
             }
             return;
         }
+        if (hostile == null && --healScanIn > 0) {
+            return;
+        }
+        healScanIn = SCAN_TICKS;
+        LivingEntity hurt = hurtAlly(level);
         if (hurt != null) {
             attackIn = orders.spec().attackCooldownTicks() * 2;
             throwPotion(level, hurt, PotionContents.createItemStack(Items.SPLASH_POTION, Potions.HEALING));
@@ -859,7 +1036,7 @@ public final class NpcCombat {
     private void keepBack(Entity hostile) {
         if (npc.distanceTo(hostile) < KEEP_AWAY + 2.0) {
             Vec3 away = npc.position().subtract(hostile.position()).normalize().scale(4.0);
-            npc.getNavigation().moveTo(npc.getX() + away.x, npc.getY(), npc.getZ() + away.z, CHASE_SPEED);
+            pathTo(npc.getX() + away.x, npc.getY(), npc.getZ() + away.z, CHASE_SPEED);
         }
     }
 
@@ -922,7 +1099,7 @@ public final class NpcCombat {
         }
     }
 
-    private void discardShots() {
+    public void discardShots() {
         for (Shot shot : shots) {
             if (!shot.projectile().isRemoved()) {
                 shot.projectile().discard();

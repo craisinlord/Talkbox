@@ -4,6 +4,7 @@ import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.platform.NpcHandle;
 import com.craisinlord.talkbox.core.sequence.Vec3;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 public interface CombatStage {
@@ -55,6 +56,14 @@ public interface CombatStage {
 
     default int removeTagged(String tag) {
         return 0;
+    }
+
+    default int removeTagged(Set<String> tags) {
+        int removed = 0;
+        for (String tag : tags) {
+            removed += removeTagged(tag);
+        }
+        return removed;
     }
 
     default void setAway(NpcHandle npc, boolean away) {}

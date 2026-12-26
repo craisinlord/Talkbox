@@ -1,7 +1,6 @@
 package com.craisinlord.talkbox.core.server;
 
 import com.craisinlord.talkbox.core.addon.AddonText;
-import com.craisinlord.talkbox.core.api.Value;
 import com.craisinlord.talkbox.core.logic.EvalContext;
 import com.craisinlord.talkbox.core.markup.ValueResolver;
 import com.craisinlord.talkbox.core.markup.ValueTags;
@@ -10,6 +9,7 @@ import com.craisinlord.talkbox.core.state.VariableRef;
 import com.craisinlord.talkbox.core.state.VariableScope;
 import com.craisinlord.talkbox.core.text.Localized;
 import com.craisinlord.talkbox.core.text.StyledText;
+import com.craisinlord.talkbox.core.text.ValueText;
 import java.util.function.Supplier;
 
 public final class ContextValues {
@@ -43,7 +43,7 @@ public final class ContextValues {
         }
         try {
             VariableRef ref = VariableRef.parse(name, VariableScope.PLAYER);
-            return ctx.variables().find(ref).map(Value::asString).map(Localized::plain).orElse(null);
+            return ctx.variables().find(ref).map(value -> ValueText.of(value)).map(Localized::plain).orElse(null);
         } catch (RuntimeException e) {
             return null;
         }

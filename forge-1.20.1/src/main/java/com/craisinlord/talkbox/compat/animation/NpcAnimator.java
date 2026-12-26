@@ -1,7 +1,6 @@
 package com.craisinlord.talkbox.compat.animation;
 
 import com.craisinlord.talkbox.client.entity.NpcModelAnimations;
-import com.craisinlord.talkbox.client.entity.NpcPlayerModel;
 import com.craisinlord.talkbox.mc.entity.TalkboxNpcEntity;
 import dev.kosmx.playerAnim.api.layered.AnimationStack;
 import dev.kosmx.playerAnim.api.layered.IAnimation;
@@ -41,7 +40,7 @@ final class NpcAnimator implements NpcModelAnimations.Animator {
     }
 
     @Override
-    public void animate(TalkboxNpcEntity entity, NpcPlayerModel model, float partialTick) {
+    public void animate(TalkboxNpcEntity entity, NpcModelAnimations.Limbs limbs, float partialTick) {
         String animation = entity.animation();
         State state = states.get(entity);
         if (state == null) {
@@ -66,12 +65,12 @@ final class NpcAnimator implements NpcModelAnimations.Animator {
         if (!state.applier.isActive()) {
             return;
         }
-        state.applier.updatePart("head", model.head);
-        state.applier.updatePart("torso", model.body);
-        state.applier.updatePart("rightArm", model.rightArm);
-        state.applier.updatePart("leftArm", model.leftArm);
-        state.applier.updatePart("rightLeg", model.rightLeg);
-        state.applier.updatePart("leftLeg", model.leftLeg);
+        state.applier.updatePart("head", limbs.head());
+        state.applier.updatePart("torso", limbs.body());
+        state.applier.updatePart("rightArm", limbs.rightArm());
+        state.applier.updatePart("leftArm", limbs.leftArm());
+        state.applier.updatePart("rightLeg", limbs.rightLeg());
+        state.applier.updatePart("leftLeg", limbs.leftLeg());
     }
 
     private static void start(State state, String data) {

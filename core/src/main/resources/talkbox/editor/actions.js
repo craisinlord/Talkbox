@@ -145,6 +145,10 @@ on({
     const old = M.rawAt(ctx.read, path);
     const next = await editJson(String(path[path.length - 1] ?? ctx.read.id), old === undefined ? 'null' : old, ctx.read.id + ' ' + J.pathText(path).slice(1));
     if (next === null || next === old || current() !== f0) return;
+    if (M.rawAt(ctx.read, path) !== old) {
+      toast('The file was changed while this was open. Nothing was applied.');
+      return;
+    }
     F.setAt(ctx, path, new J.Raw(next));
   },
   set: el => {

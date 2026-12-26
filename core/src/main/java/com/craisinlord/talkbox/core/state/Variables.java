@@ -10,6 +10,10 @@ public interface Variables {
 
     void remove(VariableRef ref);
 
+    default Variables unobserved() {
+        return this;
+    }
+
     default Value get(VariableRef ref) {
         return find(ref).orElse(Value.ZERO);
     }

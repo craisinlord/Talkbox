@@ -47,6 +47,9 @@ record WebChange(String source, ContentKey key, String base, String text) {
     static List<ContentSource> in(List<ContentSource> sources, List<WebChange> changes) {
         List<ContentSource> changed = sources;
         for (WebChange change : changes) {
+            if (change.key().category().startsWith("asset:")) {
+                continue;
+            }
             changed = CandidateSource.in(changed, change.source(), change.key(), change.text());
         }
         return changed;

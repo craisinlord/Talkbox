@@ -7,6 +7,7 @@ public enum VariableScope {
     PLAYER("player"),
     NPC("npc"),
     TEAM("team"),
+    VILLAGE("village"),
     GLOBAL("global"),
     SESSION("session");
 

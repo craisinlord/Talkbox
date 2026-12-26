@@ -3,6 +3,8 @@ package com.craisinlord.talkbox.core.runtime;
 import com.craisinlord.talkbox.core.battle.BattleAccess;
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.behavior.server.NpcDirector;
+import com.craisinlord.talkbox.core.construct.BuildControl;
+import com.craisinlord.talkbox.core.construct.BuildView;
 import com.craisinlord.talkbox.core.behavior.server.NpcStatus;
 import com.craisinlord.talkbox.core.logic.ActionContext;
 import com.craisinlord.talkbox.core.quest.QuestControl;
@@ -102,6 +104,16 @@ final class SessionContext implements ActionContext {
     @Override
     public QuestControl questControl() {
         return base.questControl();
+    }
+
+    @Override
+    public BuildControl builds() {
+        return base.builds();
+    }
+
+    @Override
+    public BuildView buildView() {
+        return base.buildView();
     }
 
     @Override

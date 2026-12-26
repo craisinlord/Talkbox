@@ -33,7 +33,7 @@ public final class TriggerParser {
     private static final String[] SET_FIELDS = {JsonFields.SCHEMA, FormatChain.FIELD, "triggers"};
     private static final String[] TRIGGER_FIELDS = {
         "id", "event", "if", "once", "cooldown", "max_per_day", "scope", "priority", "busy", "expire", "delay",
-        "start", "npc", "require_npc", "speaker", "actions", "consume"
+        "start", "npc", "require_npc", "speaker", "actions", "consume", "when_calm", "inside"
     };
 
     private final LogicReader logic;
@@ -97,9 +97,21 @@ public final class TriggerParser {
                 fields.optBool("require_npc", false),
                 fields.optId("speaker"),
                 fields.actions("actions", logic),
-                consume);
+                consume,
+                fields.optBool("when_calm", false),
+                inside(fields));
         fields.finish();
         return trigger;
+    }
+
+    private static String inside(ContentFields fields) throws ContentException {
+        if (!fields.has("inside")) {
+            return null;
+        }
+        String structure = fields.requireString("inside").trim();
+        boolean tag = structure.startsWith("#");
+        TbId id = JsonFields.parseId(tag ? structure.substring(1) : structure, "minecraft", fields.at("inside"));
+        return tag ? "#" + id : id.toString();
     }
 
     private static Target start(ContentFields fields) throws ContentException {

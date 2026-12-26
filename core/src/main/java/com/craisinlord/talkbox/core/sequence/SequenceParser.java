@@ -45,9 +45,11 @@ public final class SequenceParser {
     }
 
     public SequenceDefinition parse(TbId id, JsonObject json, ParseContext ctx) throws ContentException {
-        JsonFields f = JsonFields.of(json, ctx, JsonFields.SCHEMA, FormatChain.FIELD, "skippable", "lock_player", "hide_hud",
+        JsonFields f = JsonFields.of(json, ctx, JsonFields.SCHEMA, FormatChain.FIELD, "skippable", "lock_player", "protect_player", "hide_hud",
                 "letterbox", "participants", "tracks", "actors");
         SkipRule skip = skipRule(f);
+        boolean lockPlayer = f.optBool("lock_player", true);
+        boolean protectPlayer = f.optBool("protect_player", lockPlayer);
         boolean letterbox = false;
         double letterboxSize = SequenceDefinition.DEFAULT_LETTERBOX_SIZE;
         if (f.has("letterbox")) {
@@ -107,8 +109,8 @@ public final class SequenceParser {
             throw f.at("tracks").fail("A sequence needs at least one track");
         }
         f.finish();
-        return new SequenceDefinition(id, skip, f.optBool("lock_player", true), f.optBool("hide_hud", false), letterbox, letterboxSize,
-                participants, tracks, actors);
+        return new SequenceDefinition(id, skip, lockPlayer, f.optBool("hide_hud", false), letterbox, letterboxSize,
+                participants, tracks, actors, protectPlayer);
     }
 
     private SequenceActor actor(String alias, JsonElement json, ParseContext ctx) throws ContentException {

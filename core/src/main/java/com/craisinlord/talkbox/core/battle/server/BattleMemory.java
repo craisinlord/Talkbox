@@ -20,6 +20,7 @@ public final class BattleMemory {
     public static final String SECTION_KEY = "battles";
     public static final int SCHEMA = 1;
     public static final int MAX_PLAYERS = 4_096;
+    public static final int MAX_STRAYS = 256;
     public static final StateSection<BattleMemory> SECTION = StateSection.of(SECTION_KEY, BattleMemory::new, BattleMemory::decode, BattleMemory::encode);
 
     public record Record(int started, int won, int lost) {
@@ -29,6 +30,7 @@ public final class BattleMemory {
     private final Map<UUID, JsonObject> runs = new LinkedHashMap<>();
     private final Map<UUID, Map<TbId, Record>> records = new LinkedHashMap<>();
     private final Set<String> leftovers = new LinkedHashSet<>();
+    private final Set<String> strays = new LinkedHashSet<>();
     private final Map<TbId, CombatSide> sides = new LinkedHashMap<>();
     private final Map<TbId, Hidden> hidden = new LinkedHashMap<>();
     private final Map<UUID, Map<TbId, Integer>> escapes = new LinkedHashMap<>();
@@ -117,6 +119,21 @@ public final class BattleMemory {
         leftovers.remove(tag);
     }
 
+    public Set<String> strays() {
+        return Collections.unmodifiableSet(strays);
+    }
+
+    public void addStray(String entity) {
+        strays.add(entity);
+        while (strays.size() > MAX_STRAYS) {
+            strays.remove(strays.iterator().next());
+        }
+    }
+
+    public void removeStray(String entity) {
+        strays.remove(entity);
+    }
+
     public static BattleMemory decode(JsonObject json) {
         BattleMemory memory = new BattleMemory();
         JsonElement schema = json.get("schema");
@@ -158,6 +175,13 @@ public final class BattleMemory {
         if (json.has("leftovers") && json.get("leftovers").isJsonArray()) {
             for (JsonElement each : json.getAsJsonArray("leftovers")) {
                 memory.leftovers.add(each.getAsString());
+            }
+        }
+        if (json.has("strays") && json.get("strays").isJsonArray()) {
+            for (JsonElement each : json.getAsJsonArray("strays")) {
+                if (each.isJsonPrimitive()) {
+                    memory.addStray(each.getAsString());
+                }
             }
         }
         if (json.has("sides") && json.get("sides").isJsonObject()) {
@@ -219,6 +243,11 @@ public final class BattleMemory {
         JsonArray leftovers = new JsonArray();
         memory.leftovers.forEach(leftovers::add);
         json.add("leftovers", leftovers);
+        if (!memory.strays.isEmpty()) {
+            JsonArray strays = new JsonArray();
+            memory.strays.forEach(strays::add);
+            json.add("strays", strays);
+        }
         JsonObject sides = new JsonObject();
         memory.sides.forEach((npc, side) -> sides.addProperty(npc.toString(), side.serializedName()));
         json.add("sides", sides);

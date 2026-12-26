@@ -130,7 +130,7 @@ final class NodeParser {
                 fields.optText("prompt"),
                 fields.optId("speaker"),
                 choices.parseAll(fields.require("choices"), fields.at("choices")),
-                (int) Math.round(timeout * TICKS_PER_SECOND),
+                (int) Math.min(Integer.MAX_VALUE, Math.round(timeout * TICKS_PER_SECOND)),
                 onTimeout,
                 fields.actions("actions", logic));
         if (node.choices().isEmpty()) {

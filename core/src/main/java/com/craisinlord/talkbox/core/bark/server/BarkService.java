@@ -233,6 +233,9 @@ public final class BarkService {
         if ((npcLimited || playerLimited) && !observed && !profile.interruptsOn(trigger.type())) {
             return Optional.empty();
         }
+        if (!observed && !profile.answers(trigger, distance)) {
+            return Optional.empty();
+        }
         if (env.inConversation(player, handle) || !env.canSee(player, handle)) {
             return Optional.empty();
         }

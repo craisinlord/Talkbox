@@ -2,11 +2,6 @@ package com.craisinlord.talkbox.core.net.wire;
 
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.net.NetLimits;
-import java.nio.ByteBuffer;
-import java.nio.CharBuffer;
-import java.nio.charset.CharacterCodingException;
-import java.nio.charset.CharsetEncoder;
-import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collection;
@@ -120,7 +115,7 @@ public final class ByteWriter {
         if (value.length() > maxChars) {
             throw new IllegalArgumentException("String of " + value.length() + " chars exceeds " + maxChars);
         }
-        byte[] encoded = encodeUtf8(value);
+        byte[] encoded = value.getBytes(StandardCharsets.UTF_8);
         if (encoded.length > maxBytes) {
             throw new IllegalArgumentException("String of " + encoded.length + " bytes exceeds " + maxBytes);
         }
@@ -174,20 +169,6 @@ public final class ByteWriter {
             throw new IllegalArgumentException(what + " of size " + length + " exceeds " + max);
         }
         writeVarInt(length);
-    }
-
-    private static byte[] encodeUtf8(String value) {
-        CharsetEncoder encoder = StandardCharsets.UTF_8.newEncoder()
-                .onMalformedInput(CodingErrorAction.REPORT)
-                .onUnmappableCharacter(CodingErrorAction.REPORT);
-        try {
-            ByteBuffer encoded = encoder.encode(CharBuffer.wrap(value));
-            byte[] bytes = new byte[encoded.remaining()];
-            encoded.get(bytes);
-            return bytes;
-        } catch (CharacterCodingException e) {
-            throw new IllegalArgumentException("String is not valid UTF-16", e);
-        }
     }
 
     private void ensure(int extra) {

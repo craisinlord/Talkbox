@@ -51,6 +51,8 @@
         "priority": { "description": "Order among triggers firing together, and the session priority used by \"interrupt\". Player interactions use 0.", "type": "integer", "default": 0 },
         "busy": { "description": "What happens when the player is already in a conversation or sequence. Defaults to \"skip\" for item_use and \"queue\" otherwise.", "enum": ["queue", "skip", "interrupt"] },
         "expire": { "description": "Seconds a queued start waits before it is dropped. 0 waits until the queue is full.", "$ref": "#/$defs/seconds", "default": 30 },
+        "when_calm": { "description": "Wait until the player has not lost health for 5 seconds, for 30 seconds at most.", "type": "boolean", "default": false },
+        "inside": { "description": "Structure id or #tag the player has to stand in for the start. Until then the start is kept, also after dying or leaving the game.", "type": "string", "examples": ["minecraft:stronghold", "#minecraft:village"] },
         "delay": { "description": "Seconds between the event and the start.", "$ref": "#/$defs/seconds", "default": 0 },
         "start": {
           "description": "What to start: @dialogue:<id>[#node] or @sequence:<id>.",
@@ -221,7 +223,7 @@
           "type": "object",
           "properties": {
             "type": { "enum": ["flag"] },
-            "variable": { "description": "A player.* or global.* variable.", "type": "string", "pattern": "^(player\\.|global\\.)?[A-Za-z0-9_.-]+$" },
+            "variable": { "description": "A player.*, team.*, village.* or global.* variable.", "type": "string", "pattern": "^(player\\.|team\\.|village\\.|global\\.)?[A-Za-z0-9_.-]+$" },
             "to": { "description": "Only fire when the new value equals this.", "type": ["boolean", "number", "string"] }
           },
           "required": ["type", "variable"],

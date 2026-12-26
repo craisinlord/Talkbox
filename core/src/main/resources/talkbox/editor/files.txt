@@ -38,6 +38,7 @@ picker.js
 preview.js
 quest.js
 quest.schema.json
+refs.js
 relationship.schema.json
 route.js
 schema.js

@@ -65,6 +65,11 @@ public final class McWorldEffects implements WorldEffects {
     }
 
     @Override
+    public boolean canGiveItem(ItemStackSpec stack) {
+        return platform.itemMatching().template(stack).filter(template -> !template.isEmpty()).isPresent();
+    }
+
+    @Override
     public int takeHeldItem(int count) {
         ServerPlayer player = player();
         if (player == null || count <= 0) {

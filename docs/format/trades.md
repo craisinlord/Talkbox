@@ -106,11 +106,11 @@ Each modifier whose `if` passes is applied in order to every cost amount (items 
 
 - The screen lists available offers with their effective price, whether the player can pay each cost, and the remaining stock. Hidden offers are never sent to the client.
 - The player picks a quantity (up to 64, the remaining stock, and what they can afford).
-- The server checks everything again on purchase: the condition, stock, and that the player can pay. It then takes the costs, gives the results and runs the actions. If taking any cost fails halfway, everything already taken is given back. Items taken through a tag can't be given back exactly; this rare case is logged.
+- The server checks everything again on purchase: the condition, stock, that the player can pay, and that every result item exists with valid components. It then takes the costs, gives the results and runs the actions. If taking any cost fails halfway, everything already taken is given back. If the results can't be delivered, the payment and stock are given back too, unless the player already received an item from the purchase. Items taken through a tag can't be given back exactly; this rare case is logged, as is every failed delivery or refund.
 - Result messages use translation keys `talkbox.trade.result.<reason>`, with `success`, `unknown_offer`, `invalid_quantity`, `locked`, `unavailable`, `out_of_stock`, `cannot_afford`, `payment_failed` and `not_open`.
 
 ## What the loader checks
 
 - **Errors** (the table is skipped): missing `offers` or `costs`, fewer than 1 or more than 3 costs, counts outside 1..4096, duplicate offer keys, invalid keys or item ids, a tag used as a result, unknown `kind`, `scope` or `restock` values, a multiplier of 0 or less, a price modifier with both or neither of `multiplier` and `add`, a format newer than supported.
 - **Warnings**: unknown fields, unknown currency ids, an offer that gives nothing, `show_locked` without `if`, `locked_hint` without `show_locked`, `restock` without `stock`, a sell offer that takes no items, an empty table.
-- Item and tag ids can't be checked until the game is running; an unknown item simply never matches.
+- Item and tag ids can't be checked until the game is running; an unknown item simply never matches, and an offer that gives one is refused before payment.

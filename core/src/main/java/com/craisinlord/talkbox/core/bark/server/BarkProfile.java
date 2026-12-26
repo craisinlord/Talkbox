@@ -2,6 +2,7 @@ package com.craisinlord.talkbox.core.bark.server;
 
 import com.craisinlord.talkbox.core.bark.Bark;
 import com.craisinlord.talkbox.core.bark.BarkSet;
+import com.craisinlord.talkbox.core.bark.BarkTrigger;
 import com.craisinlord.talkbox.core.bark.BarkTriggerSpec;
 import com.craisinlord.talkbox.core.bark.BarkTriggerType;
 import java.util.ArrayList;
@@ -44,6 +45,17 @@ final class BarkProfile {
 
     boolean interruptsOn(BarkTriggerType type) {
         return interrupting.contains(type);
+    }
+
+    boolean answers(BarkTrigger trigger, double distance) {
+        for (Bark bark : set.barks()) {
+            for (BarkTriggerSpec spec : bark.triggers()) {
+                if (spec.matches(trigger, distance)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     Set<Double> proximityRadii() {

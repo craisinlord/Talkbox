@@ -15,7 +15,7 @@ public record CustomObjective(TbId event) implements ObjectiveLogic {
     @Override
     public int update(QuestEvent questEvent, int progress, int required, EvalContext ctx) {
         if (event != null && questEvent instanceof QuestEvent.Custom custom && event.equals(custom.key())) {
-            return progress + custom.amount();
+            return (int) Math.max(0, Math.min(required, (long) progress + custom.amount()));
         }
         return progress;
     }

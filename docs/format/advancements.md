@@ -61,11 +61,11 @@ A repeatable quest counts every time it is turned in. A quest that is ready but 
 
 | Field | Meaning |
 |---|---|
-| `flag` | **Required.** The variable, written as in conditions: `met_brom` or `player.met_brom`, `global.chapter`, `npc.trusts`. `session.*` variables are not allowed. |
+| `flag` | **Required.** The variable, written as in conditions: `met_brom` or `player.met_brom`, `village.water`, `global.chapter`, `npc.trusts`. `session.*` variables are not allowed. |
 | `value` | The value it must change to: `true`, `false`, a number or a string. Without it, any value that counts as on (not `false`, `0`, `"0"`, `"false"` or empty). A removed variable counts as `0` and `false`. |
 | `npc` | Only for `npc.*` variables: the NPC the variable belongs to. |
 
-Granted when the value **changes**, whoever changes it: an action, a quest reward, KubeJS or another mod. A `global.*` variable counts for every player who is online at that moment.
+Granted when the value **changes**, whoever changes it: an action, a quest reward, KubeJS or another mod. A `global.*` variable counts for every player who is online at that moment, a `village.*` variable for the players in that village.
 
 ### `player`
 

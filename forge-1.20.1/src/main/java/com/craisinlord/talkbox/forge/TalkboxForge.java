@@ -11,6 +11,8 @@ import com.craisinlord.talkbox.mc.interact.InteractStage;
 import com.craisinlord.talkbox.mc.interact.InteractionHandler;
 import com.craisinlord.talkbox.mc.interact.WorldEvents;
 import com.craisinlord.talkbox.mc.quest.QuestEvents;
+import com.craisinlord.talkbox.mc.combat.AllyDamage;
+import com.craisinlord.talkbox.mc.server.PlayerShields;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -67,8 +69,9 @@ public final class TalkboxForge {
         bus.addListener(TalkboxForge::onBlockInteract);
         bus.addListener(TalkboxForge::onItemUse);
         bus.addListener((AttackEntityEvent event) -> WorldEvents.playerAttacked(event.getEntity(), event.getTarget()));
-        bus.addListener((LivingAttackEvent event) -> WorldEvents.entityDamaged(event.getEntity(), event.getSource()));
-        bus.addListener((ItemTossEvent event) -> WorldEvents.itemTossed(event.getPlayer(), event.getEntity().getItem()));
+        bus.addListener(EventPriority.HIGHEST, TalkboxForge::shieldPlayer);
+        bus.addListener(TalkboxForge::onAttacked);
+        bus.addListener(TalkboxForge::onItemToss);
         bus.addListener(EventPriority.LOWEST, (LivingDeathEvent event) -> QuestEvents.killed(event.getSource().getEntity(), event.getEntity()));
         bus.addListener(EventPriority.LOWEST, (LivingDeathEvent event) -> WorldEvents.entityDied(event.getEntity(), event.getSource()));
         bus.addListener((PlayerEvent.PlayerRespawnEvent event) -> {
@@ -81,6 +84,26 @@ public final class TalkboxForge {
         bus.addListener((RegisterCommandsEvent event) -> TalkboxCommands.register(event.getDispatcher(), event.getBuildContext()));
         bus.addListener((AddReloadListenerEvent event) -> event.addListener(new TalkboxContentReloader()));
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> TalkboxForgeClient.init(modBus));
+    }
+
+    private static void onAttacked(LivingAttackEvent event) {
+        if (AllyDamage.spares(event.getSource(), event.getEntity())) {
+            event.setCanceled(true);
+            return;
+        }
+        WorldEvents.entityDamaged(event.getEntity(), event.getSource());
+    }
+
+    private static void shieldPlayer(LivingAttackEvent event) {
+        if (PlayerShields.blocks(event.getEntity(), event.getSource())) {
+            event.setCanceled(true);
+        }
+    }
+
+    private static void onItemToss(ItemTossEvent event) {
+        if (event.getEntity().getOwner() != null) {
+            WorldEvents.itemTossed(event.getPlayer(), event.getEntity().getItem());
+        }
     }
 
     private static void setupKubeJs() {

@@ -1,7 +1,9 @@
 package com.craisinlord.talkbox.mc.ability;
 
 import com.craisinlord.talkbox.core.ability.MountSpec;
+import com.craisinlord.talkbox.core.combat.CombatSpec;
 import com.craisinlord.talkbox.mc.combat.CombatTags;
+import com.craisinlord.talkbox.mc.combat.NpcCombat;
 import java.util.Optional;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -11,6 +13,9 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.FlyingAnimal;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 public final class NpcRiding {
@@ -23,8 +28,16 @@ public final class NpcRiding {
     private static final double COMBAT_HEIGHT = 8.0;
     private static final double ESCORT_RADIUS = 12.0;
     private static final double ESCORT_HEIGHT = 12.0;
-    private static final int BREATH_EVERY = 80;
-    private static final int BREATH_FOR = 30;
+    private static final int BREATH_EVERY = 120;
+    private static final int BREATH_FOR = 70;
+    private static final double STUCK_DISTANCE = 24.0;
+    private static final double STUCK_PROGRESS = 2.0;
+    private static final double STUCK_DRIFT = 10.0;
+    private static final int STUCK_TICKS = 100;
+    private static final int RETURN_RETRY_TICKS = 20;
+    private static final double RETURN_GAP = 1.0;
+    private static final double[] RETURN_HEIGHTS = {0.5, 3.0, 6.0, 9.0};
+    private static final int[] RETURN_TURNS = {180, 135, 225, 90, 270, 45, 315, 0};
 
     private enum Kind { FLY, CIRCLE, HOVER }
 
@@ -58,7 +71,11 @@ public final class NpcRiding {
     private int reconcileIn;
     private int repathIn;
     private int combatTicks;
+    private boolean breathing;
     private boolean combatOrder;
+    private int stuckTicks;
+    private double stuckDistance;
+    private Vec3 stuckAt;
 
     public NpcRiding(LivingEntity npc) {
         this.npc = npc;
@@ -231,6 +248,7 @@ public final class NpcRiding {
         }
         Entity focus = target != null ? target : leader;
         if (focus == null) {
+            stopBreathing(mount);
             return true;
         }
         double radius = target != null ? COMBAT_RADIUS : ESCORT_RADIUS;
@@ -242,12 +260,87 @@ public final class NpcRiding {
         }
         combatTicks++;
         if (target != null && combatTicks % BREATH_EVERY < BREATH_FOR) {
+            breathing = true;
             AbilityHooks.flightFor(mount).ifPresent(flight -> flight.breathe(mount, npc, target));
+        } else {
+            stopBreathing(mount);
         }
         return true;
     }
 
+    public boolean bringBack(Entity target, Entity leader) {
+        Mob mount = mountEntity();
+        if (leader == null || mount == null || !canFly(mount) || !(npc.level() instanceof ServerLevel level)) {
+            stuckTicks = 0;
+            stuckAt = null;
+            return false;
+        }
+        Entity focus = target != null ? target : leader;
+        double distance = mount.distanceTo(focus);
+        if (distance <= STUCK_DISTANCE || mount.distanceTo(leader) <= STUCK_DISTANCE) {
+            stuckTicks = 0;
+            stuckAt = null;
+            return false;
+        }
+        if (stuckAt == null || distance < stuckDistance - STUCK_PROGRESS || mount.position().distanceTo(stuckAt) > STUCK_DRIFT) {
+            stuckTicks = 0;
+            stuckAt = mount.position();
+            stuckDistance = distance;
+            return false;
+        }
+        if (++stuckTicks < STUCK_TICKS) {
+            return false;
+        }
+        stuckTicks = STUCK_TICKS - RETURN_RETRY_TICKS;
+        Vec3 spot = roomBeside(level, mount, leader, true);
+        if (spot == null) {
+            spot = roomBeside(level, mount, leader, false);
+        }
+        if (spot == null) {
+            return false;
+        }
+        NpcCombat.escapeEffect(level, mount.position(), CombatSpec.Escape.PORTAL);
+        mount.setDeltaMovement(Vec3.ZERO);
+        teleport(spot.x, spot.y, spot.z);
+        NpcCombat.escapeEffect(level, spot, CombatSpec.Escape.PORTAL);
+        order = null;
+        stuckTicks = 0;
+        stuckAt = null;
+        return true;
+    }
+
+    private static Vec3 roomBeside(ServerLevel level, Mob mount, Entity leader, boolean apart) {
+        double side = mount.getBbWidth() / 2.0 + leader.getBbWidth() / 2.0 + RETURN_GAP;
+        double facing = Math.toRadians(leader.getYRot() + 90.0F);
+        for (double up : RETURN_HEIGHTS) {
+            for (int turn : RETURN_TURNS) {
+                double angle = facing + Math.toRadians(turn);
+                Vec3 spot = leader.position().add(Math.cos(angle) * side, up, Math.sin(angle) * side);
+                Vec3 middle = spot.add(0, mount.getBbHeight() / 2.0, 0);
+                AABB room = mount.getBoundingBox().move(spot.subtract(mount.position()));
+                if (level.noCollision(mount, room) && (!apart || level.getEntitiesOfClass(Mob.class, room).isEmpty())
+                        && level.clip(new ClipContext(leader.getEyePosition(), middle, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, leader)).getType() == HitResult.Type.MISS) {
+                    return spot;
+                }
+            }
+        }
+        return null;
+    }
+
+    private void stopBreathing(Mob mount) {
+        if (!breathing) {
+            return;
+        }
+        breathing = false;
+        if (mount != null) {
+            AbilityHooks.flightFor(mount).ifPresent(flight -> flight.breathe(mount, npc, null));
+        }
+    }
+
     public void endCombat() {
+        stuckTicks = 0;
+        stuckAt = null;
+        stopBreathing(mountEntity());
         if (combatOrder) {
             combatOrder = false;
             Mob mount = mountEntity();
@@ -260,6 +353,14 @@ public final class NpcRiding {
         if (Companions.ownedBy(vehicle, npc, AbilityTags.MOUNT)) {
             npc.stopRiding();
             vehicle.discard();
+        }
+    }
+
+    public void abandon() {
+        remove();
+        Entity left = Companions.find(npc, AbilityTags.MOUNT);
+        if (left != null) {
+            left.discard();
         }
     }
 

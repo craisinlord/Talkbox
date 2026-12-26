@@ -32,6 +32,7 @@
   "mixins": [
     "talkbox.fabric.mixins.json",
     "talkbox.mixins.json",
+    "talkbox.compat.mixins.json",
     {"config": "talkbox.client.mixins.json", "environment": "client"}
   ],
   "depends": {

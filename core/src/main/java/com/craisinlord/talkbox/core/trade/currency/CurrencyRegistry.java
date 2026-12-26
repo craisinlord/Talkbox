@@ -54,7 +54,7 @@ public final class CurrencyRegistry {
     private static boolean isAvailable(CurrencyProvider provider) {
         try {
             return provider.available();
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | LinkageError e) {
             return false;
         }
     }

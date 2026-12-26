@@ -311,6 +311,7 @@ final class EditorPage implements ServerService, EditorWorkspace {
             if (game != null) {
                 folders.add(ContentReloader.globalPacksFolder(game));
                 folders.add(ContentReloader.devPacksFolder(game));
+                folders.add(ContentReloader.resourcePacksFolder(game));
             }
             if (datapacks != null) {
                 folders.add(datapacks);

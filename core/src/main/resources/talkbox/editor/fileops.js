@@ -3,9 +3,10 @@ import {ask, doSave, menu} from './dialogs.js';
 import * as J from './json.js';
 import {kindOf, kinds} from './kinds.js';
 import {openFile, render} from './panes.js';
-import {S, add, canEdit, current, derived, dirty, discard, file, fullId, keyOf, list, offline, packOf, refresh, value, winner} from './store.js';
+import {refsOf, renameEdits} from './refs.js';
+import {S, add, batches, canEdit, current, dirty, discard, file, fullId, keyOf, list, offline, packOf, refresh, value, winner} from './store.js';
 import {shopStarter, writeFile} from './start.js';
-import {h, isObject, on, pretty, toast} from './util.js';
+import {h, on, pretty, toast} from './util.js';
 
 const STARTERS = {
   npc: name => ({format: 1, name: pretty(name)}),
@@ -38,73 +39,11 @@ const filePath = (p, category, id) => {
   return p.folder + '/assets/' + id.replace(':', '/talkbox/' + folder + '/') + '.json';
 };
 
-const KEYS = {
-  npc: ['npc', 'giver', 'turn_in', 'affinity_npc'],
-  dialogue: ['dialogue', 'proximity_dialogue'],
-  quest: ['quest', 'requires'],
-  sequence: ['sequence'],
-  bark: ['barks'],
-  relationship: ['profile'],
-  faction: ['faction', 'factions'],
-  template: ['template', 'extends'],
-  battle: ['battle']
-};
-const PREFIX = {dialogue: '@dialogue:', trade: '@trade:', sequence: '@sequence:'};
-const REF_CATEGORIES = {
-  npc: new Set(['npc', 'giver', 'turn_in', 'affinity_npc', 'target_npc', 'bound_npc']),
-  dialogue: new Set(['dialogue', 'proximity_dialogue']),
-  quest: new Set(['quest', 'requires']),
-  trade: new Set(['trade']),
-  bark: new Set(['barks']),
-  sequence: new Set(['sequence']),
-  relationship: new Set(['profile']),
-  faction: new Set(['faction', 'factions']),
-  template: new Set(['template', 'extends']),
-  battle: new Set(['battle']),
-  'asset:speakers': new Set(['speaker']),
-  'asset:themes': new Set(['theme']),
-  'asset:cameras': new Set(['shot', 'camera']),
-  'asset:gestures': new Set(['gesture']),
-  'asset:emotes': new Set(['emote']),
-  'asset:models': new Set(['model'])
-};
-const referenceIndex = derived(() => {
-  const index = new Map();
-  const all = [...S.files.values()].filter(f => f.winner);
-  const targets = new Map(all.map(f => [f.category + '|' + f.id, f]));
-  const add = (category, id, source, path) => {
-    const target = targets.get(category + '|' + fullId(id, source.ns));
-    if (!target || target === source) return;
-    const key = category + '|' + target.id;
-    if (!index.has(key)) index.set(key, []);
-    const users = index.get(key);
-    if (!users.some(use => use.file === source && JSON.stringify(use.path) === JSON.stringify(path))) users.push({file: source, path});
-  };
-  for (const source of S.files.values()) {
-    if (!source.winner) continue;
-    const walk = (v, key, path) => {
-      if (typeof v === 'string') {
-        for (const [category, keys] of Object.entries(REF_CATEGORIES)) if (keys.has(key)) add(category, v, source, path);
-        for (const [category, prefix] of Object.entries(PREFIX)) if (v.startsWith(prefix)) add(category, v.slice(prefix.length).split('#')[0], source, path);
-      } else if (Array.isArray(v)) v.forEach((x, i) => walk(x, key, [...path, i]));
-      else if (isObject(v)) for (const k of Object.keys(v)) walk(v[k], k, [...path, k]);
-    };
-    walk(value(source), '', []);
-  }
-  return index;
-});
-
-export const usedByRefs = f => referenceIndex().get(f.category + '|' + f.id) || [];
-export const usedBy = f => [...new Set(usedByRefs(f).map(use => use.file))];
+export const usedBy = f => [...S.files.values()].filter(x => x.winner && x.category + '|' + x.id !== f.category + '|' + f.id && uses(x, f.category, f.id));
 
 export function usedByPanel(f, empty) {
-  const seen = new Set();
-  const users = usedByRefs(f).filter(use => {
-    if (seen.has(use.file.key)) return false;
-    seen.add(use.file.key);
-    return true;
-  });
-  return h`<div class="says"><b>Used by</b>${users.length ? users.slice(0, 12).map(use => h`<button class="ti flat" data-a="openRef" data-k="${use.file.key}" data-p="${JSON.stringify(use.path)}"><span class="ell">${use.file.short}</span><small>${use.file.category}</small></button>`) : h`<div class="dim">${empty || 'Nothing in these packs points to this yet.'}</div>`}</div>`;
+  const users = usedBy(f);
+  return h`<div class="says"><b>Used by</b>${users.length ? users.slice(0, 12).map(x => h`<button class="ti flat" data-a="openRef" data-k="${x.key}" data-p="${JSON.stringify(refsOf(x, value(x), f.category, f.id)[0].path)}"><span class="ell">${x.short}</span><small>${x.category}</small></button>`) : h`<div class="dim">${empty || 'Nothing in these packs points to this yet.'}</div>`}</div>`;
 }
 
 export const canStart = category => !!STARTERS[category];
@@ -166,59 +105,30 @@ export async function askNew(category, near, suggested) {
   return made;
 }
 
-export function refsTo(f, category, oldId) {
-  const out = [];
-  const oldShort = oldId.slice(oldId.indexOf(':') + 1);
-  const ns = oldId.slice(0, oldId.indexOf(':'));
-  const keys = KEYS[category] || [];
-  const prefix = PREFIX[category];
-  const same = s => s === oldId || f.ns === ns && s === oldShort;
-  const walk = (v, path, key) => {
-    if (typeof v === 'string') {
-      if (keys.includes(key) && same(v)) out.push({path, kind: 'id', text: v});
-      else if (prefix && v.startsWith(prefix)) {
-        const rest = v.slice(prefix.length);
-        const cut = rest.indexOf('#');
-        const target = cut < 0 ? rest : rest.slice(0, cut);
-        if (same(target)) out.push({path, kind: 'prefix', text: v, tail: cut < 0 ? '' : rest.slice(cut)});
-      }
-      return;
-    }
-    if (Array.isArray(v)) v.forEach((x, i) => walk(x, path.concat(i), key));
-    else if (isObject(v)) for (const k of Object.keys(v)) walk(v[k], path.concat(k), k);
-  };
-  walk(value(f), [], null);
-  return out;
-}
-
-function written(old, newId, f) {
-  const ns = newId.slice(0, newId.indexOf(':'));
-  return old.includes(':') || ns !== f.ns ? newId : newId.slice(newId.indexOf(':') + 1);
-}
+const uses = (f, category, id) => refsOf(f, value(f), category, id).length > 0;
 
 function rewrite(f, category, oldId, newId) {
-  const hits = refsTo(f, category, oldId);
-  if (!hits.length) return null;
-  const edits = hits.map(x => {
-    if (x.kind === 'id') return {op: 'text', path: x.path, text: written(x.text, newId, f)};
-    const target = x.text.slice(PREFIX[category].length).split('#')[0];
-    return {op: 'text', path: x.path, text: PREFIX[category] + written(target, newId, f) + x.tail};
-  });
-  return J.apply(f.text, edits).text;
+  const edits = renameEdits(f, value(f), category, oldId, newId);
+  return edits.length ? J.apply(f.text, edits).text : f.text;
 }
 
 async function send(changes, done, force) {
+  let sent = 0;
   try {
-    const answer = await api.save(changes, !!force);
-    if (answer.status !== 'saved') {
-      toast(answer.message || 'The server did not take the change (' + answer.status + ').');
-      await refresh();
-      return false;
+    for (const part of batches(changes)) {
+      const answer = await api.save(part, !!force);
+      if (answer.status !== 'saved') {
+        toast((answer.message || 'The server did not take the change (' + answer.status + ').') + (sent ? ' ' + sent + ' files were already changed.' : ''));
+        await refresh();
+        return false;
+      }
+      sent += part.length;
     }
     await refresh();
     toast(done);
     return true;
   } catch (e) {
+    if (sent) await refresh();
     offline(e);
     return false;
   }
@@ -232,8 +142,8 @@ async function readyToChange(f, others) {
   return doSave(open);
 }
 
-const usersOf = (f, category, id) => [...S.files.values()].filter(x => x !== f && x.winner && x.source === f.source && canEdit(x) && refsTo(x, category, id).length);
-const outsiders = (f, category, id) => [...S.files.values()].filter(x => x !== f && x.winner && (x.source !== f.source || !canEdit(x)) && refsTo(x, category, id).length);
+const usersOf = (f, category, id) => [...S.files.values()].filter(x => x !== f && x.winner && x.source === f.source && canEdit(x) && uses(x, category, id));
+const outsiders = (f, category, id) => [...S.files.values()].filter(x => x !== f && x.winner && (x.source !== f.source || !canEdit(x)) && uses(x, category, id));
 
 export async function renameFile(f) {
   if (f.isNew) {
@@ -244,20 +154,26 @@ export async function renameFile(f) {
     toast('Only files in your own folder packs can be renamed.');
     return;
   }
-  const users = usersOf(f, f.category, f.id);
+  let users = usersOf(f, f.category, f.id);
   const far = outsiders(f, f.category, f.id);
   const name = await ask({title: 'Rename ' + f.id, ok: 'Rename', input: {label: 'New name', value: f.short}, body: h`<p>Moves the file and changes ${users.length === 1 ? 'the one file' : users.length + ' files'} in this pack that use${users.length === 1 ? 's' : ''} it.</p>${far.length ? h`<p class="warn">Not changed, because they are in other packs or mods: ${far.slice(0, 6).map(x => h`<span class="mono">${x.id}</span> `)}</p>` : ''}`, check: x => !NAME.test(x) ? 'Use a to z, 0 to 9, _ - . and /' : x === f.short ? 'That is the same name' : winner(f.category, f.ns + ':' + x) ? 'That name is taken' : ''});
   if (name === null) return;
   if (!await readyToChange(f, users)) return;
   const newId = f.ns + ':' + name;
-  const changes = [
-    {source: f.source, category: f.category, id: newId, base: 'absent', text: f.text},
-    {source: f.source, category: f.category, id: f.id, base: f.base, text: null}
-  ];
-  for (const u of users) {
-    const text = rewrite(u, f.category, f.id, newId);
-    if (text !== null) changes.push({source: u.source, category: u.category, id: u.id, base: u.base, text});
+  users = usersOf(f, f.category, f.id);
+  const change = (x, id, base, text) => ({source: x.source, category: x.category, id, base, text});
+  const changes = [];
+  for (const x of [f, ...users]) {
+    try {
+      const text = rewrite(x, f.category, f.id, newId);
+      changes.push(x === f ? change(f, newId, 'absent', text) : change(x, x.id, x.base, text));
+    } catch (e) {
+      if (!(e instanceof J.JsonError)) throw e;
+      toast('Not renamed. ' + x.id + ': ' + e.message);
+      return;
+    }
   }
+  changes.push(change(f, f.id, f.base, null));
   if (await send(changes, 'Renamed to ' + newId + (users.length ? ' and changed ' + users.length + (users.length === 1 ? ' file.' : ' files.') : '.'))) {
     const now = file(keyOf(f.source, f.category, newId));
     if (now) openFile(now.key);
@@ -274,7 +190,7 @@ export async function deleteFile(f) {
     toast('Only files in your own folder packs can be deleted.');
     return;
   }
-  const users = [...S.files.values()].filter(x => x !== f && x.winner && refsTo(x, f.category, f.id).length);
+  const users = [...S.files.values()].filter(x => x !== f && x.winner && uses(x, f.category, f.id));
   const yes = await ask({title: 'Delete ' + f.id + '?', ok: 'Delete', body: h`<p>Removes <span class="mono">${f.path || f.id}</span> from the pack folder. Undo cannot bring it back.</p>${users.length ? h`<p class="warn">Still used by ${users.slice(0, 6).map(x => h`<span class="mono">${x.id}</span> `)}${users.length > 6 ? 'and ' + (users.length - 6) + ' more' : ''}</p>` : ''}`});
   if (yes === null) return;
   const key = f.key;

@@ -1,6 +1,8 @@
 package com.craisinlord.talkbox.core.server;
 
 import com.craisinlord.talkbox.core.api.TbId;
+import com.craisinlord.talkbox.core.trigger.server.TriggerMemory;
+import com.craisinlord.talkbox.core.trigger.server.TriggerService;
 import com.craisinlord.talkbox.core.api.event.SequenceEndKind;
 import com.craisinlord.talkbox.core.integration.TalkboxEvents;
 import com.craisinlord.talkbox.core.load.ContentCategories;
@@ -47,11 +49,13 @@ import java.util.UUID;
 final class SequenceBridge implements ServerService {
     static final String SEEN_PREFIX = "sequence:";
     static final String FEATURE = "cutscenes";
+    static final int MAX_SETTLED = 16;
 
     private final TalkboxServer server;
     private final ServerSessions sessions;
     private final SequenceService service;
     private final SequenceActors actors;
+    private final Map<UUID, String> origins = new HashMap<>();
 
     SequenceBridge(TalkboxServer server, ServerSessions sessions) {
         this.server = server;
@@ -83,6 +87,7 @@ final class SequenceBridge implements ServerService {
     public void stop() {
         service.shutdown();
         actors.releaseAll();
+        origins.clear();
     }
 
     SequenceActors actors() {
@@ -126,14 +131,46 @@ final class SequenceBridge implements ServerService {
     }
 
     Optional<UUID> standalone(UUID player, TbId sequence) {
-        return standalone(player, sequence, null, -1);
+        return standalone(player, sequence, null, -1, null);
+    }
+
+    boolean launch(UUID player, TbId sequence, String source, TriggerMemory.Unfinished unfinished) {
+        Optional<UUID> run = standalone(player, sequence, null, -1, unfinished);
+        run.filter(id -> source.startsWith(TriggerService.SOURCE_PREFIX)).filter(id -> service.active(player).filter(active -> active.runId().equals(id)).isPresent())
+                .ifPresent(id -> origins.put(id, source));
+        return run.isPresent();
+    }
+
+    void settle(UUID player) {
+        for (int i = 0; i < MAX_SETTLED; i++) {
+            SequencePlayer run = service.active(player).orElse(null);
+            if (run == null) {
+                return;
+            }
+            String origin = origins.get(run.runId());
+            boolean alive = origin == null || server.platform().combatStage().playerAlive(player);
+            if (!alive || !run.skipsSafely()) {
+                if (origin != null) {
+                    server.triggers().service().leaveUnfinished(player, origin,
+                            new TriggerMemory.Unfinished(run.timeline().id(), run.timeline().steps().size(), run.ran(),
+                                    run.passed()));
+                }
+                return;
+            }
+            boolean[] finished = {false};
+            server.reactions().looseTurn(() -> finished[0] = service.finishLeaving(player));
+            server.reactions().settle();
+            if (!finished[0]) {
+                return;
+            }
+        }
     }
 
     Optional<UUID> standaloneFrom(UUID player, TbId sequence, String track, int step) {
-        return standalone(player, sequence, track, step);
+        return standalone(player, sequence, track, step, null);
     }
 
-    private Optional<UUID> standalone(UUID player, TbId sequence, String track, int step) {
+    private Optional<UUID> standalone(UUID player, TbId sequence, String track, int step, TriggerMemory.Unfinished unfinished) {
         if (server.online(player).isEmpty() || !server.isReady(player)) {
             return Optional.empty();
         }
@@ -150,7 +187,11 @@ final class SequenceBridge implements ServerService {
         try {
             SequenceStartRequest request = new SequenceStartRequest(player, sequence, null, cast, context, null, outcome -> actors.release(brought))
                     .withValues(ContextValues.of(context, context::playerName, () -> null));
-            run = track == null ? service.start(request) : service.startFrom(request, track, step);
+            if (unfinished != null && unfinished.sequence().equals(sequence)) {
+                run = service.startAgain(request, unfinished.steps(), unfinished.ran(), unfinished.passed());
+            } else {
+                run = track == null ? service.start(request) : service.startFrom(request, track, step);
+            }
         } catch (RuntimeException e) {
             actors.release(brought);
             throw e;
@@ -270,6 +311,7 @@ final class SequenceBridge implements ServerService {
 
         @Override
         public void ended(SequenceOutcome outcome) {
+            origins.remove(outcome.runId());
             server.react("sequence end listener", () -> TalkboxEvents.GLOBAL.sequenceEnded(outcome.player(), outcome.runId(),
                     outcome.sequence(), kind(outcome.reason())));
         }

@@ -25,9 +25,13 @@ public record HandInView(String prompt, List<Entry> items) {
         return (int) Math.min(Integer.MAX_VALUE, total);
     }
 
-    public record Entry(TbId item, boolean tag, int count) {
+    public record Entry(TbId item, boolean tag, int count, int stored) {
         public Entry {
             Objects.requireNonNull(item, "item");
+        }
+
+        public Entry(TbId item, boolean tag, int count) {
+            this(item, tag, count, 0);
         }
     }
 }

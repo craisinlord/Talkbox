@@ -106,7 +106,8 @@ const COND = [
     mod_loaded: spec(null, ['mod', 'text', 'Mod id']),
     scoreboard: spec(c => 'score ' + show(c.objective) + ' ' + compare(c), ['objective', 'text', 'Objective'], ...NUMBERS),
     statistic: spec(c => 'statistic ' + local(show(c.stat)) + ' ' + compare(c), ['stat', 'text', 'Statistic'], ['stat_type', 'text', 'Statistic type', 'Empty: minecraft:custom'], ...NUMBERS),
-    predicate: spec(null, ['predicate', 'text', 'Loot predicate'])
+    predicate: spec(null, ['predicate', 'text', 'Loot predicate']),
+    build: spec(c => 'build ' + local(show(c.id)) + (c.stage_done ? ' past ' + show(c.stage_done) : c.stage ? ' at ' + show(c.stage) : ' is ' + pretty(show(c.state ?? 'done'))), ['id', 'text', 'Build'], ['state', ['not_started', 'needs_items', 'building', 'blocked', 'done'], 'State'], ['stage', 'text', 'At stage'], ['stage_done', 'text', 'Past stage'])
   }]
 ];
 
@@ -171,6 +172,10 @@ const ACT = [
     start_battle: spec(a => 'Start battle ' + local(show(a.battle)), ['battle', 'battle', 'Battle']),
     end_battle: spec(a => 'End ' + battle(a) + (a.outcome === 'lost' ? ' as lost' : ''), ['battle', 'battle', 'Battle (empty: the current one)'], ['outcome', ['won', 'lost'], 'Outcome']),
     set_side: spec(a => (a.npc ? pretty(show(a.npc)) : 'This NPC') + ' joins the ' + show(a.side) + ' side', NPC, ['side', SIDES, 'Side'])
+  }],
+  ['World', {
+    supply_build: spec(a => 'Take what build ' + local(show(a.id)) + ' needs', ['id', 'text', 'Build']),
+    build: spec(a => 'Build ' + local(show(a.structure)), ['structure', 'text', 'Structure file'], ['piece', 'text', 'In place of this piece'], ['find', 'bool', 'Find a free place instead'], ['replaces', 'text', 'Only change what differs from this file'], ['id', 'text', 'Name (empty: the structure file)'], ['speed', 'num', 'Blocks a second (empty: 40)'], ['effects', 'bool', 'Sounds and particles', true], ['flag', 'text', 'Village or global flag to set when done'])
   }],
   ['Magic', {
     unlock_glyph: spec(a => 'Unlock glyph ' + show(a.glyph), ['glyph', 'text', 'Glyph']),
@@ -338,7 +343,7 @@ export const flags = derived(() => {
 });
 
 export function flagHelp(flag) {
-  if (!flag) return 'Names start with player., npc., global. or session.';
+  if (!flag) return 'Names start with player., npc., village., global. or session.';
   const {set, read} = flags();
   const where = x => x.file.short + (x.path[0] === 'nodes' ? ' · ' + x.path[1] : '');
   const s = [...new Set((set.get(flag) || []).map(where))];

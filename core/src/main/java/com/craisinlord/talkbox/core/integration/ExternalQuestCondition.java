@@ -66,6 +66,9 @@ public record ExternalQuestCondition(String system, String quest, String task, S
 
     @Override
     public boolean test(EvalContext ctx) {
+        if (!ExternalQuests.GLOBAL.requirePresent(system)) {
+            return false;
+        }
         if (progress != null) {
             return progress.test((double) ExternalQuests.GLOBAL.taskProgress(system, ctx.playerId(), quest, task));
         }

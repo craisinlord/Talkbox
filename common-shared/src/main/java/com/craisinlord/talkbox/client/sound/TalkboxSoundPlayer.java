@@ -62,9 +62,33 @@ public final class TalkboxSoundPlayer {
     }
 
     private static ChannelAccess.ChannelHandle handle(SoundInstance instance) {
+        return engine().talkbox$instanceToChannel().get(instance);
+    }
+
+    private static SoundEngineAccessor engine() {
         SoundManager sounds = Minecraft.getInstance().getSoundManager();
-        SoundEngineAccessor engine = (SoundEngineAccessor) ((SoundManagerAccessor) sounds).talkbox$soundEngine();
-        return engine.talkbox$instanceToChannel().get(instance);
+        return (SoundEngineAccessor) ((SoundManagerAccessor) sounds).talkbox$soundEngine();
+    }
+
+    private void fadeWhilePaused(SoundManager sounds) {
+        fading.forEach(instance -> fadeWhilePaused(sounds, instance));
+        if (music != null) {
+            fadeWhilePaused(sounds, music);
+        }
+    }
+
+    private static void fadeWhilePaused(SoundManager sounds, FadingMusicInstance instance) {
+        ChannelAccess.ChannelHandle handle = handle(instance);
+        if (handle == null) {
+            return;
+        }
+        instance.tick();
+        if (instance.isStopped()) {
+            sounds.stop(instance);
+            return;
+        }
+        float volume = engine().talkbox$calculateVolume(instance);
+        handle.execute(channel -> channel.setVolume(volume));
     }
 
     private void tickVoice(SoundManager sounds, boolean keepVoiceRunning) {
@@ -129,6 +153,9 @@ public final class TalkboxSoundPlayer {
     public void tick(boolean keepVoiceRunning) {
         SoundManager sounds = Minecraft.getInstance().getSoundManager();
         tickVoice(sounds, keepVoiceRunning);
+        if (keepVoiceRunning && Minecraft.getInstance().isPaused()) {
+            fadeWhilePaused(sounds);
+        }
         fading.removeIf(instance -> instance.isStopped() || !sounds.isActive(instance));
         checkMusic(sounds);
         if (!isMusicActive()) {

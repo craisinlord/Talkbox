@@ -6,8 +6,6 @@ import java.util.Objects;
 import java.util.Set;
 
 public final class MarkupSubstitution {
-    private static final int NOT_A_TAG = -1;
-
     private MarkupSubstitution() {}
 
     public static String apply(String source, SubstitutionResolver resolver) {
@@ -28,8 +26,8 @@ public final class MarkupSubstitution {
                 continue;
             }
             if (c == '[') {
-                int close = findTagEnd(source, i);
-                if (close != NOT_A_TAG) {
+                int close = TagLexer.findTagEnd(source, i);
+                if (close != TagLexer.NOT_A_TAG) {
                     String tag = source.substring(i, close + 1);
                     String replacement = isCandidate(tag, names) ? resolve(tag, resolver) : null;
                     out.append(replacement == null ? tag : MarkupParser.escape(replacement));
@@ -68,29 +66,6 @@ public final class MarkupSubstitution {
             end++;
         }
         return end > 0 && names.contains(body.substring(0, end).toLowerCase(Locale.ROOT));
-    }
-
-    private static int findTagEnd(String source, int openBracket) {
-        boolean quoted = false;
-        for (int i = openBracket + 1; i < source.length(); i++) {
-            char c = source.charAt(i);
-            if (quoted) {
-                if (c == '\\' && i + 1 < source.length()) {
-                    i++;
-                } else if (c == '"') {
-                    quoted = false;
-                } else if (c == '\n') {
-                    return NOT_A_TAG;
-                }
-            } else if (c == '"') {
-                quoted = true;
-            } else if (c == ']') {
-                return i;
-            } else if (c == '[' || c == '\n') {
-                return NOT_A_TAG;
-            }
-        }
-        return NOT_A_TAG;
     }
 
     private static boolean isEscapable(char c) {

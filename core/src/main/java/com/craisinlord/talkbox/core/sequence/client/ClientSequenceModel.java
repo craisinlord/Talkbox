@@ -229,7 +229,7 @@ public final class ClientSequenceModel {
             originCue = camera.get(first);
         }
         shots.useFov(origin.hasFov() ? origin.fov() : view.normalFov(), p.disableFovChange());
-        return CameraSolver.solve(camera, t, origin, this::resolve, shots::pose, p.disableCameraMotion(), p.disableFovChange(), p.reduceMotion(),
+        return CameraSolver.solve(camera, t, origin, this::resolve, shots, p.disableCameraMotion(), p.disableFovChange(), p.reduceMotion(),
                 view.normalFov());
     }
 

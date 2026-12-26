@@ -84,8 +84,9 @@ public final class SpeakerParser {
             throw ctx.fail("Use either \"sound\" or \"sounds\", not both");
         }
         List<TbId> sounds = base.sounds();
-        if (json.has("sound")) {
-            sounds = List.of(StyleJson.id(json, "sound", ctx, null));
+        TbId sound = StyleJson.id(json, "sound", ctx, null);
+        if (sound != null) {
+            sounds = List.of(sound);
         } else if (json.has("sounds")) {
             sounds = soundList(json.get("sounds"), ctx.at("sounds"));
         }

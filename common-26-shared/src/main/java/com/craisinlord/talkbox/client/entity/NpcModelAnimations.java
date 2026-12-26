@@ -1,5 +1,6 @@
 package com.craisinlord.talkbox.client.entity;
 
+import com.craisinlord.talkbox.Talkbox;
 import com.craisinlord.talkbox.mc.entity.TalkboxNpcEntity;
 
 public final class NpcModelAnimations {
@@ -27,7 +28,7 @@ public final class NpcModelAnimations {
         try {
             return current.sample(entity, partialTick);
         } catch (RuntimeException | LinkageError e) {
-            animator = null;
+            stop(e);
             return null;
         }
     }
@@ -39,7 +40,12 @@ public final class NpcModelAnimations {
         try {
             pose.apply(model);
         } catch (RuntimeException | LinkageError e) {
-            animator = null;
+            stop(e);
         }
+    }
+
+    private static void stop(Throwable error) {
+        animator = null;
+        Talkbox.LOGGER.error("Talkbox stops playing attack animations on NPCs until the game restarts", error);
     }
 }

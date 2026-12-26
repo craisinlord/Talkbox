@@ -145,7 +145,7 @@ Open, abandonable quests show "[Abandon quest]" under their entry in the journal
 | a number or `"12h"` | Cooldown after the turn-in (ticks or a duration, game clock). |
 | `{"cooldown": …, "clock": "real", "reset_hour": 4, "limit": 10}` | Object form. |
 
-- **Default: the game clock.** A game day starts at sunrise (day time 0), and sleeping through the night counts as a new day, because Talkbox stores the world's day counter at the turn-in. Quest records saved before this was added fall back to 24000-tick blocks of world time.
+- **Default: the game clock.** A game day starts at sunrise (day time 0), and sleeping through the night counts as a new day, because Talkbox stores the overworld's day counter at the turn-in. Quest records saved before this was added fall back to 24000-tick blocks of world time.
 - `"clock": "real"` makes `daily` reset every day at `reset_hour` (0–23, **UTC**, default 0) and `weekly` reset on Mondays at that hour. Durations on the real clock are wall-clock time. `reset_hour` without the real clock is a warning.
 - `limit` caps the number of completions (0 = no limit).
 - Every turn-in raises the completion count. It is a condition (`"min_completions": 3`, `"max_completions": 0` on `talkbox:quest`) and an expression function (`quest_completions("example:pip/daily_greens")`).

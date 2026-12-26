@@ -8,6 +8,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import java.io.IOException;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -63,6 +64,8 @@ public final class ClientPreferencesStore {
             return decoded.preferences();
         } catch (JsonParseException e) {
             return rejectCorrupt("invalid JSON: " + e.getMessage());
+        } catch (CharacterCodingException e) {
+            return rejectCorrupt("not UTF-8 text");
         } catch (IOException e) {
             warnings.add("Could not read " + file + ": " + e.getMessage() + "; using defaults");
             return ClientPreferences.DEFAULTS;

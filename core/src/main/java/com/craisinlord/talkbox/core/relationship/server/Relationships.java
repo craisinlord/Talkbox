@@ -19,16 +19,18 @@ public final class Relationships implements RelationshipView, RelationshipContro
     private static final double EPSILON = 1e-9;
 
     private final RelationshipCatalog catalog;
-    private final Supplier<RelationshipState> state;
+    private final Supplier<RelationshipState> values;
+    private final Supplier<RelationshipState> gifts;
     private final Runnable dirty;
     private final LongSupplier clock;
     private final LongSupplier day;
     private final ChangeSink sink;
 
-    public Relationships(RelationshipCatalog catalog, Supplier<RelationshipState> state, Runnable dirty, LongSupplier clock, LongSupplier day,
-            ChangeSink sink) {
+    public Relationships(RelationshipCatalog catalog, Supplier<RelationshipState> values, Supplier<RelationshipState> gifts, Runnable dirty,
+            LongSupplier clock, LongSupplier day, ChangeSink sink) {
         this.catalog = Objects.requireNonNull(catalog, "catalog");
-        this.state = Objects.requireNonNull(state, "state");
+        this.values = Objects.requireNonNull(values, "values");
+        this.gifts = Objects.requireNonNull(gifts, "gifts");
         this.dirty = dirty == null ? () -> {} : dirty;
         this.clock = Objects.requireNonNull(clock, "clock");
         this.day = Objects.requireNonNull(day, "day");
@@ -50,7 +52,7 @@ public final class Relationships implements RelationshipView, RelationshipContro
             return 0;
         }
         RelationshipCatalog.EffectiveNpc effective = catalog.npc(npc);
-        return effective.clamp(state.get().affinity(npc).orElse(effective.start()));
+        return effective.clamp(values.get().affinity(npc).orElse(effective.start()));
     }
 
     @Override
@@ -64,7 +66,7 @@ public final class Relationships implements RelationshipView, RelationshipContro
         if (effective.isEmpty()) {
             return 0;
         }
-        return effective.get().clamp(state.get().reputation(faction).orElse(effective.get().start()));
+        return effective.get().clamp(values.get().reputation(faction).orElse(effective.get().start()));
     }
 
     @Override
@@ -74,15 +76,15 @@ public final class Relationships implements RelationshipView, RelationshipContro
 
     @Override
     public boolean giftedToday(TbId npc) {
-        return npc != null && GiftService.giftedOn(state.get().npc(npc), day.getAsLong());
+        return npc != null && GiftService.giftedOn(gifts.get().npc(npc), day.getAsLong());
     }
 
     public boolean isTouched(TbId npc) {
-        return npc != null && state.get().affinity(npc).isPresent();
+        return npc != null && values.get().affinity(npc).isPresent();
     }
 
     public boolean isFactionTouched(TbId faction) {
-        return faction != null && state.get().reputation(faction).isPresent();
+        return faction != null && values.get().reputation(faction).isPresent();
     }
 
     @Override
@@ -117,7 +119,7 @@ public final class Relationships implements RelationshipView, RelationshipContro
         }
         double old = affinity(npc);
         Tier oldTier = tier(npc).orElse(null);
-        if (!state.get().clearAffinity(npc)) {
+        if (!values.get().clearAffinity(npc)) {
             return false;
         }
         dirty.run();
@@ -162,7 +164,7 @@ public final class Relationships implements RelationshipView, RelationshipContro
         }
         double old = reputation(faction);
         Tier oldTier = reputationTier(faction).orElse(null);
-        if (!state.get().removeFaction(faction)) {
+        if (!values.get().removeFaction(faction)) {
             return false;
         }
         dirty.run();
@@ -177,7 +179,7 @@ public final class Relationships implements RelationshipView, RelationshipContro
         if (npc == null) {
             return GiftOutcome.UNAVAILABLE;
         }
-        GiftOutcome outcome = GiftService.give(catalog.npc(npc), state.get(), count, world, effects, day.getAsLong());
+        GiftOutcome outcome = GiftService.give(catalog.npc(npc), gifts.get(), count, world, effects, day.getAsLong());
         if (outcome.given()) {
             dirty.run();
             addAffinity(npc, outcome.amount(), true, null);
@@ -191,7 +193,7 @@ public final class Relationships implements RelationshipView, RelationshipContro
         double old = affinity(npc);
         double now = effective.clamp(target);
         Tier oldTier = effective.tiers().tierFor(old).orElse(null);
-        state.get().setAffinity(npc, now, clock.getAsLong());
+        values.get().setAffinity(npc, now, clock.getAsLong());
         dirty.run();
         if (Math.abs(now - old) <= EPSILON) {
             return false;
@@ -205,7 +207,7 @@ public final class Relationships implements RelationshipView, RelationshipContro
         double old = reputation(faction.id());
         double now = faction.clamp(target);
         Tier oldTier = faction.tiers().tierFor(old).orElse(null);
-        state.get().setReputation(faction.id(), now, clock.getAsLong());
+        values.get().setReputation(faction.id(), now, clock.getAsLong());
         dirty.run();
         if (Math.abs(now - old) <= EPSILON) {
             return false;

@@ -1,0 +1,14 @@
+{
+  "defaults": {
+    "talkbox:advance": ["controlify:button/south"],
+    "talkbox:back": ["controlify:button/east"],
+    "talkbox:backlog": ["controlify:button/west"],
+    "talkbox:secondary": ["controlify:button/north"],
+    "talkbox:up": ["controlify:button/dpad_up"],
+    "talkbox:down": ["controlify:button/dpad_down"],
+    "talkbox:left": ["controlify:button/dpad_left"],
+    "talkbox:right": ["controlify:button/dpad_right"],
+    "talkbox:tab_previous": ["controlify:button/left_shoulder"],
+    "talkbox:tab_next": ["controlify:button/right_shoulder"]
+  }
+}

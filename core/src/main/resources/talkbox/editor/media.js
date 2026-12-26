@@ -37,7 +37,10 @@ const facts = x => [x.kind === 'png' ? x.width ? x.width + '×' + x.height : '' 
 
 function thumb(x) {
   const key = x.source + '|' + x.path + '|' + (x.revision || '');
-  if (!thumbs.has(key)) thumbs.set(key, api.asset(x.source, x.path).catch(() => ''));
+  if (!thumbs.has(key)) thumbs.set(key, api.asset(x.source, x.path).catch(() => {
+    thumbs.delete(key);
+    return '';
+  }));
   return thumbs.get(key);
 }
 

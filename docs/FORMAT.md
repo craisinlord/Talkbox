@@ -145,6 +145,7 @@ Loading never crashes the game. Every problem is reported with the file id and a
 |---|---|---|
 | `model` | none | Your own [Blockbench model](format/models.md) from a resource pack, drawn with GeckoLib. `"none"` in a variant drops the inherited one. |
 | `entity_type` | none | Disguise: render as this entity type (e.g. `minecraft:villager`) instead of the Talkbox humanoid. With a `model`, it is what shows when the model cannot. |
+| `villager` | none | For the disguise `minecraft:villager` or `minecraft:zombie_villager`: `{ "profession": "librarian", "biome": "snow" }`, both optional. Modded professions work by id. `"texture": "example:textures/entity/brom.png"` gives the villager a skin of its own, laid out like the vanilla villager texture; it covers the whole villager, and a `profession` or `biome` next to it puts those clothes on top. If the file is missing, the normal villager shows. When a resource pack carries villager shapes in `optifine/cem/villager*.jem`, the extra pieces with a texture of their own (tools, pouches, sleeves) are drawn on villager NPCs without another mod; with Entity Model Features installed, that mod draws them. For a different shape, use `model`. Minecraft 1.20.1 and 1.21.1. |
 | `skin` | none | Skin texture id or player name. Old 64×32 skin textures are converted. |
 | `slim_arms` | `false` | Slim (Alex) arms. A player name always uses that player's own arms. |
 | `pose` | `"stand"` | `stand`, `sit`, `lean`, `arms_crossed`, `kneel`, … |
@@ -501,6 +502,7 @@ NPCs whose definition is gone are shown to operators in the world, see [Missing 
 - [Respawning NPCs](format/respawning.md)
 - [Mounts, pets, spells and curios (riding, dragons, Iron's Spells, Ars Nouveau, Better Combat, Create seats, Familiars, Waystones, Curios)](format/abilities.md)
 - [Allies and battles (combat blocks, the ally action, battle files, structure battles, turning hostile, escaping, the Ender Dragon, commands)](format/battles.md)
+- [Builds (putting up buildings from structure files)](format/builds.md)
 - [Triggers (regions, item use, joins, deaths, advancements, flags and custom events)](format/triggers.md)
 - [Relationships (affinity, tiers, gifts, factions, tier prices)](format/relationships.md)
 - [Speakers and voices (resource pack)](format/speakers.md)

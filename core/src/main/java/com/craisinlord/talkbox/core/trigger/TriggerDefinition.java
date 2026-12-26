@@ -26,7 +26,9 @@ public record TriggerDefinition(
         boolean requireNpc,
         TbId speaker,
         List<Action> actions,
-        int consume) {
+        int consume,
+        boolean whenCalm,
+        String inside) {
     public static final int UNLIMITED_PER_DAY = 0;
 
     public TriggerDefinition {

@@ -1,3 +1,5 @@
+import {asList} from './util.js';
+
 const LENGTHS = new Map([
   ['fade', 1], ['flash', 0.3], ['shake', 0.5], ['letterbox', 0.5], ['npc_emote', 2], ['npc_gesture', 2], ['camera_orbit', 8]
 ]);
@@ -30,7 +32,7 @@ export function layout(tracks) {
     let base = 0;
     let cursor = 0;
     let relative = false;
-    result[name] = (Array.isArray(steps) ? steps : []).map(step => {
+    result[name] = asList(steps).map(step => {
       const info = lengthOf(step);
       const at = step && Number.isFinite(step.at) ? Math.max(0, step.at) : null;
       const start = at === null ? cursor : base + at;

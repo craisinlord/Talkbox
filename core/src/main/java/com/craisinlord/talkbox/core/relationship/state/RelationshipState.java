@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.function.ToDoubleFunction;
 
 public final class RelationshipState {
     public static final int MAX_ENTRIES = 4_096;
@@ -123,6 +124,27 @@ public final class RelationshipState {
         int removed = npcs.size();
         npcs.clear();
         return removed;
+    }
+
+    public void mergeValues(RelationshipState from, ToDoubleFunction<TbId> npcStart, ToDoubleFunction<TbId> factionStart) {
+        from.npcs.forEach((key, entry) -> {
+            TbId id = TbId.tryParse(key, TbId.DEFAULT_NAMESPACE);
+            if (id != null && entry.value() != null && entry.value() > affinity(id).orElse(npcStart.applyAsDouble(id))) {
+                setAffinity(id, entry.value(), entry.changed());
+            }
+        });
+        from.factions.forEach((key, entry) -> {
+            TbId id = TbId.tryParse(key, TbId.DEFAULT_NAMESPACE);
+            if (id != null && entry.value() > reputation(id).orElse(factionStart.applyAsDouble(id))) {
+                setReputation(id, entry.value(), entry.changed());
+            }
+        });
+    }
+
+    public void clearValues() {
+        npcs.replaceAll((key, entry) -> entry.withValue(null, entry.changed()));
+        npcs.values().removeIf(NpcEntry::isBlank);
+        factions.clear();
     }
 
     public boolean isEmpty() {

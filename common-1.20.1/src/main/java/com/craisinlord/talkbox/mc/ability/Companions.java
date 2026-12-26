@@ -4,6 +4,7 @@ import com.craisinlord.talkbox.Talkbox;
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.mc.McIds;
 import com.craisinlord.talkbox.mc.combat.CombatTags;
+import com.craisinlord.talkbox.mc.entity.TalkboxNpcEntity;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.List;
 import java.util.UUID;
@@ -77,6 +78,37 @@ final class Companions {
         AABB box = owner.getBoundingBox().inflate(SEARCH);
         List<Entity> found = level.getEntities(owner, box, entity -> entity.isAlive() && ownedBy(entity, owner, role));
         return found.isEmpty() ? null : found.get(0);
+    }
+
+    static boolean duplicate(Entity entity) {
+        boolean pet = entity.getTags().contains(AbilityTags.PET);
+        if (!pet && !entity.getTags().contains(AbilityTags.MOUNT) || !(entity.level() instanceof ServerLevel here)) {
+            return false;
+        }
+        UUID id = ownerOf(entity);
+        if (id == null) {
+            return false;
+        }
+        for (ServerLevel level : here.getServer().getAllLevels()) {
+            if (level.getEntity(id) instanceof TalkboxNpcEntity owner && owner.isAlive()) {
+                Entity current = pet ? owner.companion().pet().orElse(null) : owner.getVehicle();
+                return current != null && current != entity && ownedBy(current, owner, pet ? AbilityTags.PET : AbilityTags.MOUNT);
+            }
+        }
+        return false;
+    }
+
+    private static UUID ownerOf(Entity entity) {
+        for (String tag : entity.getTags()) {
+            if (tag.startsWith(AbilityTags.OWNER_PREFIX)) {
+                try {
+                    return UUID.fromString(tag.substring(AbilityTags.OWNER_PREFIX.length()));
+                } catch (IllegalArgumentException e) {
+                    return null;
+                }
+            }
+        }
+        return null;
     }
 
     static boolean orphan(Entity entity) {

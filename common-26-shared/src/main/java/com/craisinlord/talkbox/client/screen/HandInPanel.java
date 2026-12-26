@@ -163,6 +163,7 @@ public final class HandInPanel {
         Inventory inventory = minecraft.player.getInventory();
         for (int row = 0; row < totals.length; row++) {
             HandInView.Entry entry = view.items().get(row);
+            totals[row] = entry.stored();
             TagKey<Item> tag = entry.tag() ? TagKey.create(Registries.ITEM, McIds.toMc(entry.item())) : null;
             for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
                 ItemStack stack = inventory.getItem(slot);

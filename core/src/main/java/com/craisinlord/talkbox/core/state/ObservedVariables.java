@@ -28,6 +28,11 @@ public final class ObservedVariables implements Variables {
     }
 
     @Override
+    public Variables unobserved() {
+        return delegate.unobserved();
+    }
+
+    @Override
     public Optional<Value> find(VariableRef ref) {
         return delegate.find(ref);
     }

@@ -7,6 +7,7 @@ import com.craisinlord.talkbox.core.registry.TalkboxRegistries;
 import com.craisinlord.talkbox.core.addon.AddonTypes;
 import com.craisinlord.talkbox.core.bark.load.BarkCategoryLoader;
 import com.craisinlord.talkbox.core.behavior.logic.BehaviorLogic;
+import com.craisinlord.talkbox.core.construct.logic.BuildLogic;
 import com.craisinlord.talkbox.core.config.PackConfig;
 import com.craisinlord.talkbox.core.integration.IntegrationLogic;
 import com.craisinlord.talkbox.core.load.CategoryLoader;
@@ -50,6 +51,7 @@ public final class TalkboxBootstrap {
             BehaviorLogic.registerAll();
             RelationshipLogic.registerAll();
             BattleLogic.registerAll();
+            BuildLogic.registerAll();
         }
         if (!QuestObjectives.TYPES.isFrozen() && !TalkboxRegistries.CONDITIONS.isFrozen() && !TalkboxRegistries.ACTIONS.isFrozen()) {
             QuestLogic.registerAll();

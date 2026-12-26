@@ -2,6 +2,7 @@ package com.craisinlord.talkbox.client.entity;
 
 import com.craisinlord.talkbox.client.TalkboxClient;
 import com.craisinlord.talkbox.client.platform.McIds;
+import com.craisinlord.talkbox.client.platform.McScreens;
 import com.craisinlord.talkbox.client.render.LabelAlpha;
 import com.craisinlord.talkbox.client.render.UiColors;
 import com.craisinlord.talkbox.core.api.TbId;
@@ -91,7 +92,7 @@ public final class NpcLabelRenderer {
     }
 
     private static boolean hidden() {
-        return TalkboxClient.ready() && TalkboxClient.state().controller().hidesNameplates();
+        return McScreens.hudHidden() || TalkboxClient.ready() && TalkboxClient.state().controller().hidesNameplates();
     }
 
     private static boolean showsPlate(TalkboxNpcEntity npc) {

@@ -9,10 +9,12 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
@@ -38,6 +40,7 @@ final class Fleets {
     private static final int SOFT_START = 60;
     private static final double SLOWEST = 0.15;
     private static final int TICKET_RADIUS = 2;
+    private static final int TICKET_CHECK = 200;
     private static final SubLevelLoadingTicketType<Unit> KEEP_LOADED = SubLevelLoadingTicketType.create(
             ResourceLocation.fromNamespaceAndPath(Talkbox.MOD_ID, "fleet"), Unit.CODEC);
     private static final TicketType<ChunkPos> NEARBY = TicketType.create("talkbox_fleet", Comparator.comparingLong(ChunkPos::toLong), 60);
@@ -45,11 +48,13 @@ final class Fleets {
     private final ShipPilots pilots;
     private final Predicate<UUID> leading;
     private final Map<String, Formation> formations = new HashMap<>();
+    private int age;
 
     private static final class Slot {
         final UUID ship;
         final Vec3 offset;
         double clear = Double.NaN;
+        int landsAt;
 
         Slot(UUID ship, Vec3 offset) {
             this.ship = ship;
@@ -101,6 +106,14 @@ final class Fleets {
                 steer(level, fleet.getKey(), fleet.getValue());
             }
         }
+        if (++age % TICKET_CHECK == 0) {
+            Set<UUID> flying = new HashSet<>();
+            for (Formation formation : formations.values()) {
+                flying.add(formation.leader);
+                formation.slots.forEach(slot -> flying.add(slot.ship));
+            }
+            ShipTickets.keepOnly(server, KEEP_LOADED, flying);
+        }
     }
 
     private void steer(ServerLevel level, String name, List<UUID> members) {
@@ -151,7 +164,7 @@ final class Fleets {
                 continue;
             }
             Optional<ServerSubLevel> ship = ShipIndex.byId(level, slot.ship);
-            if (ship.isEmpty()) {
+            if (ship.isEmpty() || formation.age < slot.landsAt) {
                 continue;
             }
             if (scan) {
@@ -161,7 +174,9 @@ final class Fleets {
             if (Double.isNaN(slot.clear)) {
                 lag = Math.max(lag, Math.hypot(off.x, off.z));
             }
-            follow(level, ship.get(), slot, at, velocity, speed, scan);
+            if (follow(level, ship.get(), slot, at, velocity, speed, scan)) {
+                slot.landsAt = formation.age + VoyageRunner.SETTLE;
+            }
         }
         if (scan) {
             nearby(level, head.get());
@@ -172,12 +187,12 @@ final class Fleets {
         }
     }
 
-    private void follow(ServerLevel level, ServerSubLevel ship, Slot slot, Vec3 leader, Vec3 velocity, double speed, boolean scan) {
+    private boolean follow(ServerLevel level, ServerSubLevel ship, Slot slot, Vec3 leader, Vec3 velocity, double speed, boolean scan) {
         Vec3 place = leader.add(slot.offset);
         Vec3 now = ShipIndex.position(ship);
         if (now.distanceTo(place) > LOST) {
-            ShipPilots.place(ship, place);
-            return;
+            VoyageRunner.relocate(level, ship, place);
+            return true;
         }
         if (scan) {
             double keel = ShipPilots.keel(ship);
@@ -190,6 +205,7 @@ final class Fleets {
             aim = now.y < slot.clear - CLIMB_SLACK ? new Vec3(now.x, slot.clear, now.z) : new Vec3(aim.x, slot.clear, aim.z);
         }
         pilots.escort(level, ship, aim, Math.max(speed, 1));
+        return false;
     }
 
     private boolean settled(Formation formation) {
@@ -256,6 +272,7 @@ final class Fleets {
     }
 
     void clear() {
+        age = 0;
         formations.values().forEach(formation -> pilots.pace(formation.leader, Double.POSITIVE_INFINITY));
         formations.clear();
     }

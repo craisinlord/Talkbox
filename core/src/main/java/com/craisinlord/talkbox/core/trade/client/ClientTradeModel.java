@@ -33,13 +33,15 @@ public final class ClientTradeModel {
     private long version;
 
     public void open(TradeOpen message) {
+        if (!message.sessionId().equals(sessionId)) {
+            nextRequestId = 0;
+        }
         sessionId = message.sessionId();
         seq = message.seq();
         tradeId = message.tradeId();
         title = message.title();
         titleKey = message.titleKey();
         offers = message.offers();
-        nextRequestId = 0;
         pendingRequest = NONE;
         lastResult = null;
         quantity = 1;
@@ -56,6 +58,7 @@ public final class ClientTradeModel {
         selected = selectedKey == null ? NONE : indexOf(selectedKey);
         if (selected == NONE && !offers.isEmpty()) {
             selected = firstPurchasable();
+            quantity = 1;
         }
         clampQuantity();
         version++;

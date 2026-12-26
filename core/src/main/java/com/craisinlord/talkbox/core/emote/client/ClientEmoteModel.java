@@ -93,7 +93,7 @@ public final class ClientEmoteModel {
     }
 
     public Optional<EmoteFrame> frame(NpcHandle npc, long nowMillis) {
-        Active emote = npc == null ? null : active.get(key(npc));
+        Active emote = npc == null || active.isEmpty() ? null : active.get(key(npc));
         if (emote == null || nowMillis >= emote.end()) {
             return Optional.empty();
         }

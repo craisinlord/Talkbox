@@ -12,11 +12,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class SableIntegration implements Integration {
     @Override
     public void register(TbLog log) {
-        try {
-            AbilityHooks.seats(new SableSeats());
-        } catch (ReflectiveOperationException e) {
-            log.warn("Aeronautics ship seats are unavailable: " + e);
-        }
+        AbilityHooks.seats(new SableSeats());
         try {
             ShipFrames.install(new SableShipFrames());
             ShipPilots pilots = new ShipPilots(ModList.get().isLoaded("simulated") ? ShipControls::find : null);
@@ -38,6 +34,7 @@ public final class SableIntegration implements Integration {
             NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
                 voyages.clear();
                 fleets.clear();
+                pilots.clear();
                 moorings.clear();
             });
         } catch (LinkageError e) {

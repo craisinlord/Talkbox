@@ -199,9 +199,9 @@ final class TriggerBridge implements TriggerEnvironment, ServerService {
         }
     }
 
-    void onVariableChanged(UUID player, VariableRef ref, Value old, Value now) {
+    void onVariableChanged(UUID player, VariableRef ref, Value old, Value now, Collection<UUID> sharing) {
         if (enabled()) {
-            guard("flag", () -> service.onVariableChanged(player, ref, old, now));
+            guard("flag", () -> service.onVariableChanged(player, ref, old, now, sharing));
         }
     }
 
@@ -363,6 +363,21 @@ final class TriggerBridge implements TriggerEnvironment, ServerService {
     }
 
     @Override
+    public boolean leaving(UUID player) {
+        return server.isLeaving(player);
+    }
+
+    @Override
+    public boolean inside(UUID player, String structure) {
+        return server.platform().sequenceStage().structureAt(player, structure).isPresent();
+    }
+
+    @Override
+    public boolean alive(UUID player) {
+        return server.platform().combatStage().playerAlive(player);
+    }
+
+    @Override
     public boolean isQueued(UUID player, String source) {
         return server.startQueue().queuedSources(player).contains(source);
     }
@@ -404,7 +419,7 @@ final class TriggerBridge implements TriggerEnvironment, ServerService {
             }
         }
         StartQueue.StartJob job = new StartQueue.StartJob(player, launch.source(), launch.priority(), policy(launch), launch.expiresAtTick(),
-                launch.stillValid(), target, launch.onLaunched(), before, launch.onBegin(), launch.onEnd());
+                launch.stillValid(), target, launch.onLaunched(), before, launch.onBegin(), launch.onEnd(), launch.calmUntilTick());
         switch (queue.submit(job)) {
             case LAUNCHED:
                 return TriggerLaunch.Outcome.LAUNCHED;

@@ -10,7 +10,45 @@ def targets = [
 }
 targets['neoforge-26.1'] += 'kubejs-shared'
 
+def replaced = { String tree, List<String> names -> names.collectEntries { [('com/craisinlord/talkbox/' + it + '.java'): tree] } }
+def common264 = replaced('common-26.4', [
+    'client/render/TbGraphics',
+    'client/entity/NpcSkinTextures',
+    'client/entity/NpcLookSync',
+    'compat/controlify/TalkboxControlify',
+    'client/screen/ConversationScreen',
+    'client/screen/JournalScreen',
+    'client/screen/NpcPickerScreen',
+    'client/screen/PortraitRenderer',
+    'client/screen/QuickFixScreen',
+    'client/screen/SettingsScreen',
+    'client/screen/TradeScreen',
+    'mc/command/SummonCommand',
+    'mc/combat/BattlePlaces',
+    'mc/quest/QuestEvents',
+    'mc/registry/TalkboxContent',
+    'mc/server/ItemMatching',
+    'mc/server/McPieces',
+    'mc/server/McStructures',
+    'mc/server/McWorldView',
+    'mc/command/TalkboxCommands',
+    'mc/command/StoryCommands',
+    'mc/command/BattleCommands',
+    'mc/command/RelationshipCommands',
+    'mc/command/TalkboxStringArguments',
+    'mc/command/AnimationCommands',
+    'mc/command/AuthoringCommands'
+]) + replaced('', ['compat/controlify/TalkboxScreenProcessor'])
+
 ext.talkboxTargets = targets
+ext.talkboxOverrides = [
+    'fabric-26.4': common264 + replaced('fabric-26.4', [
+        'fabric/client/TalkboxFabricClient',
+        'fabric/compat/LuckoPermissions',
+        'mc/command/TalkboxCommandPermissionChecks'
+    ]),
+    'neoforge-26.4': common264 + replaced('neoforge-26.4', ['neoforge/client/TalkboxNeoForgeClient'])
+]
 ext.talkboxSharedTrees = [
     'common-shared': ['common-1.20.1', 'common-1.21.1', 'common-26-shared'],
     'common-1.x-shared': ['common-1.20.1', 'common-1.21.1'],
@@ -48,6 +86,7 @@ ext.talkboxAllowedCopies = [
     'java/com/craisinlord/talkbox/mc/registry/TalkboxObjects.java',
     'java/com/craisinlord/talkbox/mixin/client/MouseHandlerMixin.java',
     'java/com/craisinlord/talkbox/mixin/common/MobMixin.java',
+    'java/com/craisinlord/talkbox/mixin/common/MountAllyMixin.java',
     'java/com/craisinlord/talkbox/neoforge/NeoForgeLoaderPlatform.java',
     'java/com/craisinlord/talkbox/neoforge/NeoForgePermissions.java',
     'resources/META-INF/services/dev.isxander.controlify.api.entrypoint.ControlifyEntrypoint',

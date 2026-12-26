@@ -44,6 +44,9 @@ public final class AutoBinder {
             typesFrom = binds;
             types = resolve(binds);
         }
+        if (types.isEmpty()) {
+            return;
+        }
         for (ServerLevel level : server.getAllLevels()) {
             List<LivingEntity> candidates = new ArrayList<>();
             for (Entity entity : level.getAllEntities()) {

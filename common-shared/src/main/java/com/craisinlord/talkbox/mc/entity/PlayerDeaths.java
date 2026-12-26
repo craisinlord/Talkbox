@@ -31,10 +31,6 @@ public final class PlayerDeaths {
         }
     }
 
-    public void forget(UUID player) {
-        dying.remove(player);
-    }
-
     public void clear() {
         dying.clear();
     }

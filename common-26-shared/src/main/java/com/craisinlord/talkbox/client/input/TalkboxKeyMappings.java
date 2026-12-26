@@ -1,10 +1,12 @@
 package com.craisinlord.talkbox.client.input;
 
 import com.craisinlord.talkbox.client.ClientInputSink;
+import com.craisinlord.talkbox.client.platform.McScreens;
 import com.craisinlord.talkbox.mc.McIds;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -38,10 +40,13 @@ public final class TalkboxKeyMappings {
     }
 
     public boolean skipHeld() {
-        if (skip.isUnbound()) {
+        if (skip.isUnbound() || McScreens.current() instanceof ChatScreen) {
             return false;
         }
         InputConstants.Key key = InputConstants.getKey(skip.saveString());
+        if (key.getType() == InputConstants.Type.MOUSE) {
+            return MouseButtons.isDown(key.getValue());
+        }
         return KeyPolling.isKeyboard(key) ? TalkboxKeys.isPhysicallyDown(key) : skip.isDown();
     }
 

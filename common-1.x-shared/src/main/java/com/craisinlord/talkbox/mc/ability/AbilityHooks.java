@@ -6,6 +6,7 @@ import com.craisinlord.talkbox.core.ship.PilotOrder;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.server.level.ServerLevel;
@@ -37,6 +38,12 @@ public final class AbilityHooks {
         double reach(LivingEntity attacker, ItemStack weapon);
 
         boolean attack(LivingEntity attacker, ItemStack weapon, Entity target, float damage);
+    }
+
+    public interface Moves {
+        boolean open(LivingEntity attacker, ItemStack weapon, Entity target, float damage, Predicate<Entity> foes);
+
+        void landed(LivingEntity attacker, ItemStack weapon, Entity target, float damage, Predicate<Entity> foes);
     }
 
     public interface Seats {
@@ -82,6 +89,7 @@ public final class AbilityHooks {
     private static final List<Seats> SEATS = new CopyOnWriteArrayList<>();
     private static final List<Pets> PETS = new CopyOnWriteArrayList<>();
     private static volatile Melee melee;
+    private static volatile Moves moves;
     private static volatile Waystones waystones;
     private static volatile Curios curios;
     private static volatile Ships ships;
@@ -106,6 +114,10 @@ public final class AbilityHooks {
 
     public static void melee(Melee hook) {
         melee = hook;
+    }
+
+    public static void moves(Moves hook) {
+        moves = hook;
     }
 
     public static void waystones(Waystones hook) {
@@ -152,6 +164,10 @@ public final class AbilityHooks {
 
     public static Optional<Melee> melee() {
         return Optional.ofNullable(melee);
+    }
+
+    public static Optional<Moves> moves() {
+        return Optional.ofNullable(moves);
     }
 
     public static Optional<Waystones> waystones() {

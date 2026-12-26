@@ -1,5 +1,7 @@
 package com.craisinlord.talkbox.smoke;
 
+import com.craisinlord.talkbox.client.TalkboxClient;
+import com.craisinlord.talkbox.client.entity.ArmedVillagerRenderer;
 import com.craisinlord.talkbox.client.entity.NpcBodyRenderer;
 import com.craisinlord.talkbox.client.entity.NpcModelAnimations;
 import com.craisinlord.talkbox.client.entity.NpcPlayerModel;
@@ -26,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -41,6 +44,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
@@ -54,6 +58,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.client.render.CuriosLayer;
 
@@ -63,6 +68,10 @@ public final class ClientSmoke {
     private static final String WORLD = "talkbox-smoke";
     private static final String SWING = "bettercombat:one_handed_slash_horizontal_right";
     private static final String WAYPOINT = "Talkbox smoke waypoint";
+    private static final List<Item> VILLAGER_WEAPONS = List.of(Items.IRON_SWORD, Items.DIAMOND_SWORD, Items.DIAMOND_AXE, Items.BOW);
+    private static final List<String> VILLAGER_CLOTHES = List.of("minecraft:weaponsmith|minecraft:plains", "minecraft:weaponsmith|minecraft:plains",
+            "minecraft:farmer|minecraft:desert", "minecraft:fletcher|minecraft:taiga");
+    private static final int SWING_SHOTS = 6;
     private static final int SETTLE_TICKS = 60;
     private static final int RENDER_TICKS = 40;
     private static final int ANIMATION_TICKS = 12;
@@ -71,12 +80,15 @@ public final class ClientSmoke {
     private static final List<String> CLIENT_INTEGRATIONS = List.of(AbilityIntegrations.CURIOS, AbilityIntegrations.ANIMATIONS,
             AbilityIntegrations.EMBERS_ATLAS, AbilityIntegrations.BACKPACKS, AbilityIntegrations.BETTER_COMBAT);
 
-    private enum Stage { TITLE, LOADING, SETTLING, SPAWNED, ANIMATING, WAYPOINT_ADDED, WAYPOINT_CLEARED, SCREENSHOT, DONE }
+    private enum Stage { TITLE, LOADING, SETTLING, SPAWNED, ANIMATING, WAYPOINT_ADDED, WAYPOINT_CLEARED, SCREENSHOT, VILLAGERS, DONE }
 
     private static Stage stage = Stage.TITLE;
     private static int ticks;
     private static int totalTicks;
     private static boolean animationMoved;
+    private static int frames;
+    private static int lastShotFrame;
+    private static int swingShots;
     private static int animationWait;
     private static TalkboxNpcEntity npc;
     private static final List<String> passed = new ArrayList<>();
@@ -99,6 +111,11 @@ public final class ClientSmoke {
     }
 
     private ClientSmoke() {}
+
+    @SubscribeEvent
+    public static void frame(RenderFrameEvent.Post event) {
+        frames++;
+    }
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
@@ -206,6 +223,31 @@ public final class ClientSmoke {
                             message -> System.out.println("Talkbox client smoke screenshot: " + message.getString()));
                 }
                 if (ticks >= 10) {
+                    spawnVillagers(minecraft);
+                    next(Stage.VILLAGERS);
+                }
+            }
+            case VILLAGERS -> {
+                minecraft.options.hideGui = true;
+                if (ticks == RENDER_TICKS) {
+                    List<TalkboxNpcEntity> villagers = villagers(minecraft);
+                    check("villagers: all four reached the client", villagers.size() == VILLAGER_WEAPONS.size());
+                    check("villagers: only the fighters uncross their arms", villagers.stream().filter(villager -> ArmedVillagerRenderer.fits(villager,
+                            TalkboxClient.state().disguises().dummyFor(villager))).count() == VILLAGER_WEAPONS.size() - 1);
+                    grab(minecraft, "villagers-ready");
+                    swingVillagers(minecraft);
+                }
+                if (ticks > RENDER_TICKS && swingShots < SWING_SHOTS && frames > lastShotFrame
+                        && villagers(minecraft).stream().anyMatch(villager -> !villager.animation().isEmpty())) {
+                    lastShotFrame = frames;
+                    grab(minecraft, "villagers-swing-" + ++swingShots);
+                }
+                if (ticks == RENDER_TICKS * 3) {
+                    check("villagers: the swing was drawn over several frames", swingShots == SWING_SHOTS);
+                    check("villagers: drawing them did not fail", villagers(minecraft).stream()
+                            .allMatch(villager -> TalkboxClient.state().disguises().dummyFor(villager) != null));
+                }
+                if (ticks >= RENDER_TICKS * 3 + 10) {
                     finish(minecraft);
                 }
             }
@@ -265,6 +307,52 @@ public final class ClientSmoke {
                     List.of(new CurioSpec("ring", ItemStackSpec.of(TbId.of("minecraft", "gold_nugget"), 1)),
                             new CurioSpec("back", ItemStackSpec.of(TbId.of("sophisticatedbackpacks", "gold_backpack"), 1))),
                     spec -> spec.slot().equals("back") ? backpack.copy() : new ItemStack(Items.GOLD_NUGGET));
+        });
+    }
+
+    private static List<TalkboxNpcEntity> villagers(Minecraft minecraft) {
+        return minecraft.level.getEntitiesOfClass(TalkboxNpcEntity.class, minecraft.player.getBoundingBox().inflate(16)).stream()
+                .filter(entity -> entity.villagerDress() != null).toList();
+    }
+
+    private static void grab(Minecraft minecraft, String name) {
+        Screenshot.grab(minecraft.gameDirectory, "talkbox-" + name + ".png", minecraft.getMainRenderTarget(),
+                message -> System.out.println("Talkbox client smoke screenshot: " + message.getString()));
+    }
+
+    private static void eachServedVillager(Minecraft minecraft, Consumer<TalkboxNpcEntity> action) {
+        List<Integer> ids = villagers(minecraft).stream().map(TalkboxNpcEntity::getId).toList();
+        minecraft.getSingleplayerServer().execute(() -> ids.forEach(id -> {
+            if (minecraft.getSingleplayerServer().overworld().getEntity(id) instanceof TalkboxNpcEntity served) {
+                action.accept(served);
+            }
+        }));
+    }
+
+    private static void swingVillagers(Minecraft minecraft) {
+        eachServedVillager(minecraft, served -> {
+            if (served.isAggressive() && !served.getMainHandItem().is(Items.BOW)) {
+                served.playAnimation(served.getMainHandItem().is(Items.DIAMOND_AXE) ? "bettercombat:two_handed_slam" : SWING);
+            }
+        });
+    }
+
+    private static void spawnVillagers(Minecraft minecraft) {
+        ServerPlayer player = minecraft.getSingleplayerServer().getPlayerList().getPlayer(minecraft.player.getUUID());
+        int old = npc.getId();
+        minecraft.getSingleplayerServer().execute(() -> {
+            ServerLevel level = player.serverLevel();
+            level.getEntity(old).discard();
+            for (int i = 0; i < VILLAGER_WEAPONS.size(); i++) {
+                TalkboxNpcEntity spawned = TalkboxObjects.npcEntityType().create(level);
+                spawned.moveTo(player.getX() + 1.95 - i * 1.3, player.getY(), player.getZ() + 2.6, 180f, 0f);
+                spawned.setYHeadRot(180f);
+                spawned.setYBodyRot(180f);
+                spawned.setDisguise("minecraft:villager#" + VILLAGER_CLOTHES.get(i) + "|");
+                spawned.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VILLAGER_WEAPONS.get(i)));
+                spawned.setAggressive(i > 0);
+                level.addFreshEntity(spawned);
+            }
         });
     }
 

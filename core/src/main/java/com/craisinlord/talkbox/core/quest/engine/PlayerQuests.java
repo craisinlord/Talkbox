@@ -3,6 +3,7 @@ package com.craisinlord.talkbox.core.quest.engine;
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.logic.Action;
 import com.craisinlord.talkbox.core.logic.ActionContext;
+import com.craisinlord.talkbox.core.logic.Condition;
 import com.craisinlord.talkbox.core.logic.RunningActions;
 import com.craisinlord.talkbox.core.api.QuestState;
 import com.craisinlord.talkbox.core.quest.def.ObjectiveDefinition;
@@ -121,7 +122,7 @@ public final class PlayerQuests implements QuestService {
     public OptionalLong timeLeftMillis(TbId quest) {
         Optional<QuestDefinition> def = lookup.quest(quest);
         QuestRecord record = activeRecord(quest);
-        if (def.isEmpty() || record == null) {
+        if (def.isEmpty() || record == null || !def.get().hasTimers()) {
             return OptionalLong.empty();
         }
         return timeLeft(def.get(), record, context.get());
@@ -166,7 +167,7 @@ public final class PlayerQuests implements QuestService {
         if (state == QuestState.FAILED && !def.retry()) {
             return Availability.FAILED;
         }
-        ActionContext ctx = context.get();
+        ActionContext ctx = state == QuestState.TURNED_IN || def.prerequisites() != Condition.ALWAYS ? context.get() : null;
         if (state == QuestState.TURNED_IN && !def.repeat().isReady(record.lastCompletion(), now(ctx))) {
             return Availability.ON_COOLDOWN;
         }
@@ -175,7 +176,7 @@ public final class PlayerQuests implements QuestService {
                 return Availability.LOCKED;
             }
         }
-        return QuestGuard.passes(quest, def.prerequisites(), ctx) ? Availability.AVAILABLE : Availability.LOCKED;
+        return def.prerequisites() == Condition.ALWAYS || QuestGuard.passes(quest, def.prerequisites(), ctx) ? Availability.AVAILABLE : Availability.LOCKED;
     }
 
     public List<TbId> availableQuests() {
@@ -200,7 +201,7 @@ public final class PlayerQuests implements QuestService {
 
     @Override
     public boolean start(TbId quest) {
-        return turn(() -> startNow(quest));
+        return turn(quest, () -> startNow(quest));
     }
 
     private boolean startNow(TbId quest) {
@@ -249,7 +250,7 @@ public final class PlayerQuests implements QuestService {
 
     @Override
     public boolean advanceStage(TbId quest) {
-        return turn(() -> advanceStageNow(quest));
+        return turn(quest, () -> advanceStageNow(quest));
     }
 
     private boolean advanceStageNow(TbId quest) {
@@ -265,7 +266,7 @@ public final class PlayerQuests implements QuestService {
 
     @Override
     public boolean setStage(TbId quest, String stage) {
-        return turn(() -> setStageNow(quest, stage));
+        return turn(quest, () -> setStageNow(quest, stage));
     }
 
     private boolean setStageNow(TbId quest, String stage) {
@@ -286,7 +287,7 @@ public final class PlayerQuests implements QuestService {
 
     @Override
     public boolean addProgress(TbId quest, String objective, int amount) {
-        return turn(() -> addProgressNow(quest, objective, amount));
+        return turn(quest, () -> addProgressNow(quest, objective, amount));
     }
 
     private boolean addProgressNow(TbId quest, String objective, int amount) {
@@ -300,7 +301,7 @@ public final class PlayerQuests implements QuestService {
             return false;
         }
         int previous = record.objective(objective);
-        int next = target.get().clamp(previous + amount);
+        int next = target.get().clamp((int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, (long) previous + amount)));
         if (next != previous) {
             setObjective(quest, record, target.get(), previous, next);
             settle(def.get(), context.get());
@@ -310,7 +311,7 @@ public final class PlayerQuests implements QuestService {
 
     @Override
     public boolean complete(TbId quest) {
-        return turn(() -> completeNow(quest));
+        return turn(quest, () -> completeNow(quest));
     }
 
     private boolean completeNow(TbId quest) {
@@ -329,7 +330,7 @@ public final class PlayerQuests implements QuestService {
 
     @Override
     public boolean turnIn(TbId quest, Map<String, String> choices) {
-        return turn(() -> turnInNow(quest, choices));
+        return turn(quest, () -> turnInNow(quest, choices));
     }
 
     private boolean turnInNow(TbId quest, Map<String, String> choices) {
@@ -375,7 +376,9 @@ public final class PlayerQuests implements QuestService {
             run(quest, bonus.bonus(), ctx);
         }
         emit(new QuestChange.TurnedIn(quest, turnedIn.timesCompleted()));
-        untrack(quest);
+        if (state(quest) == QuestState.TURNED_IN) {
+            untrack(quest);
+        }
         return true;
     }
 
@@ -397,12 +400,12 @@ public final class PlayerQuests implements QuestService {
 
     @Override
     public boolean fail(TbId quest) {
-        return turn(() -> fail(quest, QuestChange.Reason.REQUESTED));
+        return turn(quest, () -> fail(quest, QuestChange.Reason.REQUESTED));
     }
 
     @Override
     public boolean abandon(TbId quest) {
-        return turn(() -> abandonNow(quest));
+        return turn(quest, () -> abandonNow(quest));
     }
 
     private boolean abandonNow(TbId quest) {
@@ -424,7 +427,7 @@ public final class PlayerQuests implements QuestService {
 
     @Override
     public boolean reset(TbId quest) {
-        return turn(() -> resetNow(quest));
+        return turn(quest, () -> resetNow(quest));
     }
 
     private boolean resetNow(TbId quest) {
@@ -461,13 +464,20 @@ public final class PlayerQuests implements QuestService {
             if (ctx == null) {
                 ctx = context.get();
             }
+            ActionContext shared = ctx;
             try {
-                if (checkFailure(def.get(), ctx)) {
-                    changed = true;
-                } else if (applyEvent(def.get(), event, ctx)) {
-                    changed = true;
-                    settle(def.get(), ctx);
-                }
+                changed |= within(quest, () -> {
+                    if (checkFailure(def.get(), shared)) {
+                        return true;
+                    }
+                    QuestRecord before = activeRecord(quest);
+                    boolean applied = applyEvent(def.get(), event, shared);
+                    if (!applied && event != QuestEvent.POLL) {
+                        return false;
+                    }
+                    settle(def.get(), shared);
+                    return applied || activeRecord(quest) != before;
+                });
             } catch (RuntimeException e) {
                 QuestGuard.report(quest, e);
             }
@@ -502,7 +512,7 @@ public final class PlayerQuests implements QuestService {
 
     @Override
     public boolean track(TbId quest) {
-        return turn(() -> trackNow(quest));
+        return turn(quest, () -> trackNow(quest));
     }
 
     private boolean trackNow(TbId quest) {
@@ -523,7 +533,7 @@ public final class PlayerQuests implements QuestService {
 
     @Override
     public boolean untrack(TbId quest) {
-        return turn(() -> untrackNow(quest));
+        return turn(quest, () -> untrackNow(quest));
     }
 
     private boolean untrackNow(TbId quest) {
@@ -632,7 +642,7 @@ public final class PlayerQuests implements QuestService {
     private Repeatability.Now now(ActionContext ctx) {
         WorldView world = ctx.world();
         long day = world == null ? -1 : world.day();
-        long dayTime = world == null ? 0 : world.dayTime();
+        long dayTime = world == null ? 0 : world.questDayTime();
         return new Repeatability.Now(ctx.gameTime(), realTime(), day, dayTime);
     }
 
@@ -809,11 +819,25 @@ public final class PlayerQuests implements QuestService {
         cascadeRuns++;
         try {
             for (Action action : actions) {
-                RunningActions.execute(action, ctx);
+                try {
+                    RunningActions.execute(action, ctx);
+                } catch (RuntimeException e) {
+                    QuestGuard.report(quest, e);
+                }
             }
         } finally {
             cascadeDepth--;
         }
+    }
+
+    private boolean turn(TbId quest, BooleanSupplier body) {
+        return turn(() -> within(quest, body));
+    }
+
+    private boolean within(TbId quest, BooleanSupplier body) {
+        boolean[] result = {false};
+        listener.within(quest, () -> result[0] = body.getAsBoolean());
+        return result[0];
     }
 
     private boolean turn(BooleanSupplier body) {

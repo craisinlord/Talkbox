@@ -1,5 +1,6 @@
 package com.craisinlord.talkbox.neoforge;
 
+import com.craisinlord.talkbox.mc.combat.WeaponEffects;
 import com.craisinlord.talkbox.Talkbox;
 import com.craisinlord.talkbox.compat.kubejs.TalkboxKubeJS;
 import com.craisinlord.talkbox.core.integration.Integrations;
@@ -12,6 +13,7 @@ import com.craisinlord.talkbox.mc.interact.WorldEvents;
 import com.craisinlord.talkbox.mc.net.TalkboxNetwork;
 import com.craisinlord.talkbox.mc.net.TalkboxPayload;
 import com.craisinlord.talkbox.mc.quest.QuestEvents;
+import com.craisinlord.talkbox.mc.server.PlayerShields;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -71,8 +73,9 @@ public final class TalkboxNeoForge {
         bus.addListener(TalkboxNeoForge::onItemUse);
         bus.addListener((AttackEntityEvent event) -> WorldEvents.playerAttacked(event.getEntity(), event.getTarget()));
         bus.addListener(TalkboxNeoForge::onProjectileImpact);
+        bus.addListener(EventPriority.HIGHEST, TalkboxNeoForge::shieldPlayer);
         bus.addListener(TalkboxNeoForge::onIncomingDamage);
-        bus.addListener((ItemTossEvent event) -> WorldEvents.itemTossed(event.getPlayer(), event.getEntity().getItem()));
+        bus.addListener(TalkboxNeoForge::onItemToss);
         bus.addListener(EventPriority.LOWEST, (LivingDeathEvent event) -> QuestEvents.killed(event.getSource().getEntity(), event.getEntity()));
         bus.addListener(EventPriority.LOWEST, (LivingDeathEvent event) -> WorldEvents.entityDied(event.getEntity(), event.getSource()));
         bus.addListener((PlayerEvent.PlayerRespawnEvent event) -> {
@@ -86,13 +89,29 @@ public final class TalkboxNeoForge {
         bus.addListener((AddReloadListenerEvent event) -> event.addListener(new TalkboxContentReloader()));
     }
 
+    private static void onItemToss(ItemTossEvent event) {
+        if (event.getEntity().getOwner() != null) {
+            WorldEvents.itemTossed(event.getPlayer(), event.getEntity().getItem());
+        }
+    }
+
     private static void onProjectileImpact(ProjectileImpactEvent event) {
         if (event.getRayTraceResult() instanceof EntityHitResult hit) {
             WorldEvents.projectileHit(event.getProjectile(), hit.getEntity());
         }
     }
 
+    private static void shieldPlayer(LivingIncomingDamageEvent event) {
+        if (PlayerShields.blocks(event.getEntity(), event.getSource())) {
+            event.setCanceled(true);
+        }
+    }
+
     private static void onIncomingDamage(LivingIncomingDamageEvent event) {
+        if (WeaponEffects.spares(event.getSource(), event.getEntity())) {
+            event.setCanceled(true);
+            return;
+        }
         if (!(event.getSource().getDirectEntity() instanceof Projectile)) {
             WorldEvents.entityDamaged(event.getEntity(), event.getSource());
         }

@@ -78,6 +78,10 @@ public final class DocumentFiles {
         return loaded;
     }
 
+    public Optional<ReadResult.Loaded> readText(String text, DocumentKind kind) {
+        return Optional.ofNullable(parse(text, kind).loaded());
+    }
+
     public Optional<ReadResult.Loaded> readBackup(Path file, DocumentKind kind) {
         Path backup = AtomicFileWriter.backupFile(file);
         if (!Files.isRegularFile(backup)) {

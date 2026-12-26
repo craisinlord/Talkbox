@@ -117,6 +117,8 @@ public final class TalkboxClientState {
         cinematicView.setPartialTick(partialTick);
         if (controller.cinematic().isActive()) {
             controller.setSkipHeld(keys.skipHeld() || controllerSkipHeld);
+        } else {
+            controllerSkipHeld = false;
         }
         CinematicFrame frame = controller.cinematicFrame();
         if (!frame.active()) {

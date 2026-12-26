@@ -112,6 +112,11 @@ public interface MotionStage extends SequenceStage {
             public void lockPlayer(UUID player, boolean locked) {
                 stage.lockPlayer(player, locked);
             }
+
+            @Override
+            public void protectPlayer(UUID player, boolean on) {
+                stage.protectPlayer(player, on);
+            }
         };
     }
 }

@@ -6,6 +6,7 @@ import com.craisinlord.talkbox.core.api.Value;
 import com.craisinlord.talkbox.core.state.VariableRef;
 import com.craisinlord.talkbox.core.state.VariableScope;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -41,12 +42,14 @@ final class CriteriaBridge implements ServerService {
         add(player, new CriterionEvent.QuestCompleted(quest));
     }
 
-    void variableChanged(UUID playerOrNull, TbId npc, VariableRef ref, Value now) {
+    void variableChanged(UUID playerOrNull, TbId npc, VariableRef ref, Value now, Collection<UUID> sharing) {
         CriterionEvent event = new CriterionEvent.FlagSet(ref, ref.scope() == VariableScope.NPC ? npc : null, now);
         if (ref.scope() == VariableScope.GLOBAL) {
             for (UUID player : server.platform().onlinePlayers()) {
                 add(player, event);
             }
+        } else if (ref.scope() == VariableScope.VILLAGE || ref.scope() == VariableScope.TEAM) {
+            sharing.forEach(player -> add(player, event));
         } else if (playerOrNull != null) {
             add(playerOrNull, event);
         }

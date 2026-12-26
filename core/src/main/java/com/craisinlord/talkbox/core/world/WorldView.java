@@ -8,6 +8,10 @@ import java.util.OptionalInt;
 public interface WorldView {
     int countItems(ItemMatcher matcher);
 
+    default int countStoredItems(ItemMatcher matcher) {
+        return 0;
+    }
+
     default List<ItemGroup> findItems(ItemMatcher matcher, int count) {
         return ItemGroup.of(matcher, count);
     }
@@ -21,6 +25,10 @@ public interface WorldView {
     OptionalInt score(String objective);
 
     long dayTime();
+
+    default long questDayTime() {
+        return dayTime();
+    }
 
     long day();
 

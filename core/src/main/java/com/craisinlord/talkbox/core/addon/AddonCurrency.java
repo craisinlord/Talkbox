@@ -10,13 +10,23 @@ import com.craisinlord.talkbox.core.trade.currency.CurrencyProvider;
 record AddonCurrency(TbId id, Currency currency) implements CurrencyProvider {
     @Override
     public TextSource displayName() {
-        String name = currency.displayName();
-        return TextSource.literal(name == null ? id.path() : name);
+        try {
+            String name = currency.displayName();
+            return TextSource.literal(name == null ? id.path() : name);
+        } catch (RuntimeException | LinkageError e) {
+            AddonErrors.report(AddonErrors.CURRENCY, id, e);
+            return TextSource.literal(id.path());
+        }
     }
 
     @Override
     public boolean available() {
-        return currency.available();
+        try {
+            return currency.available();
+        } catch (RuntimeException | LinkageError e) {
+            AddonErrors.report(AddonErrors.CURRENCY, id, e);
+            return false;
+        }
     }
 
     @Override

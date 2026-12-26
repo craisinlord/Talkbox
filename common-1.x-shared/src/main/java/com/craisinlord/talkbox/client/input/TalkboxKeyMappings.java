@@ -4,6 +4,8 @@ import com.craisinlord.talkbox.client.ClientInputSink;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.network.chat.Component;
 
 public final class TalkboxKeyMappings {
@@ -46,7 +48,8 @@ public final class TalkboxKeyMappings {
     }
 
     public boolean skipHeld() {
-        return !skip.isUnbound() && TalkboxKeys.isPhysicallyDown(InputConstants.getKey(skip.saveString()));
+        return !skip.isUnbound() && !(Minecraft.getInstance().screen instanceof ChatScreen)
+                && TalkboxKeys.isPhysicallyDown(InputConstants.getKey(skip.saveString()));
     }
 
     public Component skipKeyName() {

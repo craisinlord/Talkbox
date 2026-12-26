@@ -2,6 +2,7 @@ package com.craisinlord.talkbox.client.screen;
 
 import com.craisinlord.talkbox.client.input.ControllerScreen;
 import com.craisinlord.talkbox.client.input.TalkboxKeys;
+import com.craisinlord.talkbox.client.platform.McScreens;
 import com.craisinlord.talkbox.client.render.BoxTransition;
 import com.craisinlord.talkbox.client.render.DrawListRenderer;
 import com.craisinlord.talkbox.client.render.TbGraphics;
@@ -40,6 +41,7 @@ public final class ConversationScreen extends Screen implements ControllerScreen
     private final HandInPanel handInPanel = new HandInPanel();
     private final TalkboxButton pencil = new TalkboxButton();
     private boolean fastForwardHeld;
+    private int heldAnswerKey;
 
     public ConversationScreen(ConversationView view, ConversationIntents intents, ScreenServices services) {
         super(TITLE);
@@ -58,6 +60,10 @@ public final class ConversationScreen extends Screen implements ControllerScreen
 
     @Override
     public void tick() {
+        if (!view.hidesHud()) {
+            McScreens.open(null);
+            return;
+        }
         services.hud().setHidden(view.hidesHud());
         inputPanel.sync(view.mode() == ConversationMode.INPUT, view.inputMaxLength(), this);
     }
@@ -226,6 +232,10 @@ public final class ConversationScreen extends Screen implements ControllerScreen
             }
             return true;
         }
+        boolean repeated = repeatsAnswer(event);
+        if (view.cinematicActive()) {
+            return handleAdvanceKey(event);
+        }
         if (view.backlogOpen()) {
             if (services.keys().backlog().matches(event)) {
                 intents.toggleBacklog();
@@ -239,7 +249,9 @@ public final class ConversationScreen extends Screen implements ControllerScreen
         ConversationMode mode = view.mode();
         if (mode == ConversationMode.INPUT) {
             if (TalkboxKeys.isConfirm(keyCode)) {
-                inputPanel.submit();
+                if (!repeated) {
+                    inputPanel.submit();
+                }
                 return true;
             }
             return super.keyPressed(event);
@@ -253,26 +265,46 @@ public final class ConversationScreen extends Screen implements ControllerScreen
             return true;
         }
         if (mode == ConversationMode.CHOICES) {
-            return handleChoiceKey(event);
+            return repeated || handleChoiceKey(event);
         }
         if (mode == ConversationMode.HAND_IN && view.handIn().isPresent()
                 && (TalkboxKeys.isScreenAdvance(keyCode) || services.keys().advance().matches(event))) {
-            offerHandIn();
-            return true;
-        }
-        if (TalkboxKeys.isScreenAdvance(keyCode) || services.keys().advance().matches(event)) {
-            if (!fastForwardHeld) {
-                intents.advance();
+            if (!repeated) {
+                offerHandIn();
             }
-            setFastForward(true);
             return true;
         }
-        return super.keyPressed(event);
+        return handleAdvanceKey(event) || super.keyPressed(event);
+    }
+
+    private boolean repeatsAnswer(KeyEvent event) {
+        int keyCode = event.key();
+        if (!TalkboxKeys.isScreenAdvance(keyCode) && TalkboxKeys.choiceIndex(keyCode) == TalkboxKeys.NO_CHOICE
+                && !services.keys().advance().matches(event)) {
+            return false;
+        }
+        boolean repeated = heldAnswerKey == keyCode;
+        heldAnswerKey = keyCode;
+        return repeated;
+    }
+
+    private boolean handleAdvanceKey(KeyEvent event) {
+        if (!TalkboxKeys.isScreenAdvance(event.key()) && !services.keys().advance().matches(event)) {
+            return false;
+        }
+        if (!fastForwardHeld) {
+            intents.advance();
+        }
+        setFastForward(true);
+        return true;
     }
 
     @Override
     public boolean keyReleased(KeyEvent event) {
         int keyCode = event.key();
+        if (keyCode == heldAnswerKey) {
+            heldAnswerKey = 0;
+        }
         if (TalkboxKeys.isScreenAdvance(keyCode) || services.keys().advance().matches(event)) {
             setFastForward(false);
         }
@@ -312,7 +344,7 @@ public final class ConversationScreen extends Screen implements ControllerScreen
 
     @Override
     public void mouseMoved(double mouseX, double mouseY) {
-        if (!view.backlogOpen() && view.mode() == ConversationMode.CHOICES) {
+        if (!view.cinematicActive() && !view.backlogOpen() && view.mode() == ConversationMode.CHOICES) {
             selectHovered(mouseX, mouseY);
         }
         super.mouseMoved(mouseX, mouseY);
@@ -330,6 +362,13 @@ public final class ConversationScreen extends Screen implements ControllerScreen
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mouseX = event.x();
         double mouseY = event.y();
+        if (view.cinematicActive()) {
+            if (event.button() == TalkboxKeys.MOUSE_PRIMARY && view.mode() == ConversationMode.LINES && layout.insideBox(mouseX, mouseY)) {
+                intents.advance();
+                return true;
+            }
+            return false;
+        }
         if (view.backlogOpen() || event.button() != TalkboxKeys.MOUSE_PRIMARY) {
             return super.mouseClicked(event, doubleClick);
         }
@@ -365,6 +404,9 @@ public final class ConversationScreen extends Screen implements ControllerScreen
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (view.cinematicActive()) {
+            return false;
+        }
         if (view.backlogOpen()) {
             backlog.scroll(scrollY, font);
             return true;
@@ -387,6 +429,7 @@ public final class ConversationScreen extends Screen implements ControllerScreen
 
     @Override
     public void removed() {
+        heldAnswerKey = 0;
         setFastForward(false);
         services.hud().setHidden(false);
         super.removed();

@@ -50,7 +50,7 @@ public final class AddonErrors {
     }
 
     public static boolean isReported(String kind, TbId id) {
-        return REPORTED.contains(key(kind, id));
+        return !REPORTED.isEmpty() && REPORTED.contains(key(kind, id));
     }
 
     public static void resetServer() {

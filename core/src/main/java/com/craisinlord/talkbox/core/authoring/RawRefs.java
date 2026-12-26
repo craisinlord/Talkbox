@@ -171,6 +171,10 @@ public final class RawRefs {
                 if (type.equals("talkbox:choice_taken") && isString(object, "choice")) {
                     choicePosition(object.get("choice").getAsString(), join(path, "choice"), file);
                 }
+                if (type.equals("talkbox:build") && isString(object, "flag")) {
+                    String flag = object.get("flag").getAsString();
+                    variable(flag.indexOf('.') < 0 ? VariableScope.VILLAGE.prefix() + "." + flag : flag, join(path, "flag"), file, sets);
+                }
                 if (SET_TYPES.contains(type)) {
                     variableField(object, path, file, sets);
                 } else if (READ_TYPES.contains(type)) {

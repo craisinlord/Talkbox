@@ -10,12 +10,15 @@ import com.craisinlord.talkbox.core.style.ThemeDefinition;
 import com.craisinlord.talkbox.mc.entity.TalkboxNpcEntity;
 import net.minecraft.client.Minecraft;
 import com.craisinlord.talkbox.client.render.TbGraphics;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 public final class PortraitRenderer {
     public static final int INNER_INSET = 3;
@@ -97,15 +100,29 @@ public final class PortraitRenderer {
         int top = low ? y : Math.round(centerY * 2f - y - size);
         int bottom = low ? Math.round(centerY * 2f - y) : y + size;
         float centerX = x + size / 2f;
-        float lookX = centerX - PortraitLook.offset(centerX - mouseX);
-        float lookY = centerY - PortraitLook.offset(centerY - mouseY);
+        float turn = PortraitPose.degrees(PortraitLook.offset(centerX - mouseX));
+        float tilt = PortraitPose.degrees(PortraitLook.offset(centerY - mouseY));
         graphics.scissor(x, y, x + size, y + size);
-        LivingEntityRenderState renderState = (LivingEntityRenderState) Minecraft.getInstance()
-                .getEntityRenderDispatcher().extractEntity(living, graphics.source().partialTicks());
-        renderState.yRot = (lookX - centerX) * 0.4f;
-        renderState.xRot = (lookY - centerY) * 0.4f;
-        graphics.source().entity(renderState, scale, new org.joml.Vector3f(0f, ENTITY_Y_OFFSET, 0f),
-                new org.joml.Quaternionf(), new org.joml.Quaternionf(), x, top, x + size, bottom);
+        PortraitPose.facingViewer(living, turn, tilt, () -> extractEntity(graphics, living, x, top, x + size, bottom, scale, turn, tilt));
         graphics.endScissor();
+    }
+
+    private static void extractEntity(TbGraphics graphics, LivingEntity living, int left, int top, int right, int bottom, int scale,
+            float turn, float tilt) {
+        EntityRenderState state = Minecraft.getInstance().getEntityRenderDispatcher().extractEntity(living, 1f);
+        state.shadowPieces.clear();
+        state.outlineColor = 0;
+        if (state instanceof LivingEntityRenderState livingState) {
+            livingState.bodyRot = 180f + turn;
+            livingState.yRot = turn;
+            livingState.xRot = livingState.pose == Pose.FALL_FLYING ? 0f : -tilt;
+            livingState.boundingBoxWidth /= livingState.scale;
+            livingState.boundingBoxHeight /= livingState.scale;
+            livingState.scale = 1f;
+        }
+        Quaternionf camera = new Quaternionf().rotateX((float) Math.toRadians(tilt));
+        Quaternionf rotation = new Quaternionf().rotateZ((float) Math.PI).mul(camera);
+        graphics.source().entity(state, scale, new Vector3f(0f, state.boundingBoxHeight / 2f + ENTITY_Y_OFFSET, 0f), rotation, camera,
+                left, top, right, bottom);
     }
 }

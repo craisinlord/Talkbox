@@ -11,7 +11,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 public final class CarryOnIntegration implements Integration {
     @Override
     public void register(TbLog log) {
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, CarryOnIntegration::protect);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, CarryOnIntegration::protect);
     }
 
     private static void protect(PlayerInteractEvent.EntityInteract event) {

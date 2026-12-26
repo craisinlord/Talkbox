@@ -60,6 +60,7 @@ public final class ServerCommands {
             }
         }
         lines.addAll(server.triggers().unknownStructures());
+        lines.addAll(server.builds().problems());
         return lines;
     }
 

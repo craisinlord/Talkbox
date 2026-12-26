@@ -48,6 +48,7 @@ public class ClientContentReloadListener
         if (TalkboxClient.ready()) {
             TalkboxClient.state().skins().clearTextures();
             TalkboxClient.state().models().reload();
+            TalkboxClient.state().disguises().reloadPieces();
         }
         hooks.get().onClientContentReload(content);
     }

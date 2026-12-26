@@ -4,6 +4,7 @@ import com.craisinlord.talkbox.Talkbox;
 import com.craisinlord.talkbox.compat.IntegrationSide;
 import com.craisinlord.talkbox.core.integration.Integrations;
 import com.craisinlord.talkbox.mc.Slf4jTbLog;
+import com.craisinlord.talkbox.mc.combat.WeaponEffects;
 import com.craisinlord.talkbox.mc.command.TalkboxCommands;
 import com.craisinlord.talkbox.mc.content.TalkboxContentReloader;
 import com.craisinlord.talkbox.mc.interact.InteractionHandler;
@@ -11,6 +12,7 @@ import com.craisinlord.talkbox.mc.interact.WorldEvents;
 import com.craisinlord.talkbox.mc.net.TalkboxNetwork;
 import com.craisinlord.talkbox.mc.net.TalkboxPayload;
 import com.craisinlord.talkbox.mc.quest.QuestEvents;
+import com.craisinlord.talkbox.mc.server.PlayerShields;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import net.fabricmc.api.EnvType;
@@ -75,6 +77,7 @@ public final class TalkboxFabric implements ModInitializer {
             return InteractionResult.PASS;
         });
         ServerEntityCombatEvents.AFTER_KILLED_OTHER_ENTITY.register((level, killer, victim, source) -> QuestEvents.killed(killer, victim));
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> !PlayerShields.blocks(entity, source) && !WeaponEffects.spares(source, entity));
         ServerLivingEntityEvents.AFTER_DEATH.register(WorldEvents::entityDied);
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             if (!alive) {

@@ -64,16 +64,16 @@ public final class NpcBodyRenderer extends LivingEntityRenderer<TalkboxNpcEntity
         switch (NpcPose.parse(entity.effectivePose())) {
             case SIT -> {
                 if (!entity.isPassenger()) {
-                    pose.translate(0f, -SIT_DROP, 0f);
+                    pose.translate(0f, -SIT_DROP * entity.npcScale(), 0f);
                 }
             }
-            case KNEEL -> pose.translate(0f, -KNEEL_DROP, 0f);
+            case KNEEL -> pose.translate(0f, -KNEEL_DROP * entity.npcScale(), 0f);
             case LEAN -> pose.mulPose(Axis.XP.rotationDegrees(-LEAN_DEGREES));
             case SLEEP -> {
-                pose.translate(0f, SLEEP_LIFT, 0f);
+                pose.translate(0f, SLEEP_LIFT * entity.npcScale(), 0f);
                 pose.mulPose(Axis.YP.rotationDegrees(SLEEP_TURN));
                 pose.mulPose(Axis.XP.rotationDegrees(SLEEP_DEGREES));
-                pose.translate(0f, -SLEEP_CENTER, 0f);
+                pose.translate(0f, -SLEEP_CENTER * entity.npcScale(), 0f);
             }
             default -> {
             }

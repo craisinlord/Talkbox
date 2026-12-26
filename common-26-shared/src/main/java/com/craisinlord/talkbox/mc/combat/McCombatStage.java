@@ -17,6 +17,7 @@ import com.craisinlord.talkbox.mc.interact.WandActions;
 import com.craisinlord.talkbox.mc.registry.TalkboxObjects;
 import com.craisinlord.talkbox.mc.server.McServerPlatform;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -124,7 +125,9 @@ public final class McCombatStage implements CombatStage {
         Entity entity = found.get();
         CombatOrders orders = entity instanceof TalkboxNpcEntity fighter ? fighter.combat().orders() : null;
         if (entity.level() == target) {
-            entity.teleportTo(pos.x(), pos.y(), pos.z());
+            if (!AbilityStage.teleport(entity, pos.x(), pos.y(), pos.z())) {
+                entity.teleportTo(pos.x(), pos.y(), pos.z());
+            }
             return true;
         }
         net.minecraft.world.phys.Vec3 destination = ground(target, entity.getType(), new net.minecraft.world.phys.Vec3(pos.x(), pos.y(), pos.z()));
@@ -243,10 +246,15 @@ public final class McCombatStage implements CombatStage {
 
     @Override
     public int removeTagged(String tag) {
+        return removeTagged(Set.of(tag));
+    }
+
+    @Override
+    public int removeTagged(Set<String> tags) {
         List<Entity> found = new ArrayList<>();
         for (ServerLevel level : platform.server().getAllLevels()) {
             for (Entity entity : level.getAllEntities()) {
-                if (entity.entityTags().contains(tag)) {
+                if (!Collections.disjoint(tags, entity.entityTags())) {
                     found.add(entity);
                 }
             }
@@ -266,6 +274,10 @@ public final class McCombatStage implements CombatStage {
                 if (entity instanceof Mob mob) {
                     mob.getNavigation().stop();
                     mob.setNoAi(true);
+                }
+                if (entity instanceof TalkboxNpcEntity rider) {
+                    rider.riding().remove();
+                    rider.companion().remove();
                 }
             } else if (entity.removeTag(CombatTags.AWAY)) {
                 entity.setInvisible(false);

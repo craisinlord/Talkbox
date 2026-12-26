@@ -49,15 +49,18 @@ public final class McSequenceStage implements MotionStage {
 
     public void tick() {
         locks.tick();
+        PlayerShields.tick(platform);
         AbilityStage.sweep(platform.server());
     }
 
     public void forget(UUID player) {
         locks.release(player);
+        PlayerShields.forget(player);
     }
 
     public void clear() {
         locks.clear();
+        PlayerShields.clear();
     }
 
     @Override
@@ -409,6 +412,16 @@ public final class McSequenceStage implements MotionStage {
             locks.lock(player);
         } else {
             locks.release(player);
+        }
+    }
+
+    @Override
+    public void protectPlayer(UUID player, boolean on) {
+        ServerPlayer online = platform.player(player);
+        if (!on) {
+            PlayerShields.lower(platform.server(), player);
+        } else if (online != null) {
+            PlayerShields.raise(online);
         }
     }
 

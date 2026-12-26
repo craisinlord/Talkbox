@@ -8,8 +8,9 @@ import com.craisinlord.talkbox.core.net.wire.MalformedMessageException;
 import java.util.Objects;
 
 public record NpcLook(String nameJson, String titleJson, String skin, boolean slimArms, String pose, TbId disguise,
-        boolean nameplateVisible, boolean showArmor, TbId model) {
+        boolean nameplateVisible, boolean showArmor, TbId model, VillagerDress villager) {
     public static final int MAX_TEXT_JSON_CHARS = 2_048;
+    private static final int MAX_DRESS_CHARS = VillagerDress.PARTS * (NetLimits.MAX_ID_CHARS + 1);
 
     public NpcLook {
         Objects.requireNonNull(nameJson, "nameJson");
@@ -20,7 +21,7 @@ public record NpcLook(String nameJson, String titleJson, String skin, boolean sl
 
     public NpcLook(String nameJson, String titleJson, String skin, boolean slimArms, String pose, TbId disguise, boolean nameplateVisible,
             boolean showArmor) {
-        this(nameJson, titleJson, skin, slimArms, pose, disguise, nameplateVisible, showArmor, null);
+        this(nameJson, titleJson, skin, slimArms, pose, disguise, nameplateVisible, showArmor, null, null);
     }
 
     public String plateName() {
@@ -34,7 +35,7 @@ public record NpcLook(String nameJson, String titleJson, String skin, boolean sl
     public static NpcLook read(ByteReader in) throws MalformedMessageException {
         return new NpcLook(in.readString(MAX_TEXT_JSON_CHARS), in.readString(MAX_TEXT_JSON_CHARS), in.readString(NetLimits.MAX_ID_CHARS),
                 in.readBoolean(), in.readString(NetLimits.MAX_ID_CHARS), in.readNullableId(), in.readBoolean(),
-                in.readBoolean(), in.readNullableId());
+                in.readBoolean(), in.readNullableId(), VillagerDress.decode(in.readString(MAX_DRESS_CHARS)));
     }
 
     public void write(ByteWriter out) {
@@ -47,5 +48,6 @@ public record NpcLook(String nameJson, String titleJson, String skin, boolean sl
         out.writeBoolean(nameplateVisible);
         out.writeBoolean(showArmor);
         out.writeNullableId(model);
+        out.writeString(villager == null ? "" : villager.encode(), MAX_DRESS_CHARS);
     }
 }

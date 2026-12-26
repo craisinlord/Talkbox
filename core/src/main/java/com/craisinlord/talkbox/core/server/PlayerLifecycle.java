@@ -227,6 +227,7 @@ final class PlayerLifecycle implements ServerService {
         OnlinePlayer loaded = new OnlinePlayer(player, state, server::choiceRef);
         attachQuests(loaded);
         online.put(player, loaded);
+        server.teams().sync(loaded);
         server.npcViews().markDirty(player);
         if (ready.contains(player)) {
             resync(loaded);
@@ -266,10 +267,16 @@ final class PlayerLifecycle implements ServerService {
                     public void turn(Runnable body) {
                         server.reactions().turn(body);
                     }
+
+                    @Override
+                    public void within(TbId quest, Runnable body) {
+                        server.villages().within(player.id(), quest, body);
+                    }
                 }));
     }
 
     private void onQuestChange(OnlinePlayer player, QuestProgress progress, QuestChange change) {
+        server.villages().questChanged(player, change);
         player.state().markDirty();
         player.markMarkersDirty();
         boolean current = online.get(player.id()) == player && player.progress() == progress;
@@ -301,7 +308,6 @@ final class PlayerLifecycle implements ServerService {
 
     void resync(OnlinePlayer player) {
         sendJournal(player);
-        player.sentMarkers().clear();
         server.markers().update(player);
         server.waypoints().forget(player);
         server.waypoints().update(player);

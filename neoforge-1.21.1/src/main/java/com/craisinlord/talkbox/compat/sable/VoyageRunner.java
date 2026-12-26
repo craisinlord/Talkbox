@@ -30,7 +30,6 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.util.Unit;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -46,13 +45,12 @@ final class VoyageRunner {
     private static final double SAILING_SLACK = 6;
     private static final double DOCKED_SLACK = 2;
     private static final double CAPTAIN_SEARCH = 8;
-    private static final int SETTLE = 3;
+    static final int SETTLE = 3;
     private static final double HOLD_RESPONSE = 2;
     private static final double HOLD_SPEED = 4;
 
     private final ShipPilots pilots;
     private final Map<TbId, Track> tracks = new HashMap<>();
-    private final Set<UUID> ticketed = new HashSet<>();
     private final List<Held> held = new ArrayList<>();
     private int age;
     BiPredicate<ServerLevel, Vec3> watcher = VoyageRunner::watched;
@@ -65,6 +63,7 @@ final class VoyageRunner {
         String phase;
         String issued;
         UUID ship;
+        boolean adrift;
     }
 
     private record Held(ServerLevel level, UUID ship, Vec3 at, int from) {}
@@ -84,7 +83,7 @@ final class VoyageRunner {
 
     boolean steering(UUID ship) {
         for (Track track : tracks.values()) {
-            if (ship.equals(track.ship)) {
+            if (!track.adrift && ship.equals(track.ship)) {
                 return true;
             }
         }
@@ -93,7 +92,6 @@ final class VoyageRunner {
 
     void clear() {
         tracks.clear();
-        ticketed.clear();
         held.clear();
     }
 
@@ -109,20 +107,32 @@ final class VoyageRunner {
             if (spec == null) {
                 continue;
             }
-            seen.add(npc.id());
             ServerLevel level = level(server, spec);
             if (level == null) {
                 continue;
             }
+            seen.add(npc.id());
             int time = (int) Math.floorMod(level.getDayTime(), 24000L);
             run(level, npc.id(), spec, VoyageClock.at(spec, time));
         }
         tracks.keySet().retainAll(seen);
+        Set<UUID> driven = new HashSet<>();
+        for (Track track : tracks.values()) {
+            if (track.ship != null) {
+                driven.add(track.ship);
+            }
+        }
+        ShipTickets.keepOnly(server, KEEP_LOADED, driven);
     }
 
     Optional<Step> run(ServerLevel level, TbId npc, VoyageSpec spec, VoyageClock.State state) {
         Optional<ServerSubLevel> found = ShipIndex.named(level, spec.ship());
         if (found.isEmpty()) {
+            Track lost = tracks.get(npc);
+            if (lost != null) {
+                lost.ship = null;
+                lost.issued = null;
+            }
             return Optional.empty();
         }
         ServerSubLevel ship = found.get();
@@ -139,7 +149,9 @@ final class VoyageRunner {
         String previous = track.phase;
         track.phase = phase;
         boolean moved = false;
-        Optional<LivingEntity> captain = captain(level, ship, npc);
+        boolean changed = previous != null && !previous.equals(phase);
+        Optional<LivingEntity> captain = watched || changed ? captain(level, ship, npc) : Optional.empty();
+        track.adrift = watched && captain.isEmpty() && !pilots.flying(ship.getUniqueId());
         if (!watched) {
             pilots.releaseShip(ship.getUniqueId());
             track.issued = null;
@@ -158,7 +170,7 @@ final class VoyageRunner {
                 track.issued = phase;
             }
         }
-        if (previous != null && !previous.equals(phase)) {
+        if (changed) {
             ShipEvents.announce(level, captain, position, state.docked() ? ShipEvents.VOYAGE_ARRIVED : ShipEvents.VOYAGE_DEPARTED);
         }
         return Optional.of(new Step(watched, moved, phase));
@@ -169,11 +181,9 @@ final class VoyageRunner {
     }
 
     private void keepLoaded(ServerLevel level, ServerSubLevel ship) {
-        if (ticketed.add(ship.getUniqueId())) {
-            ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
-            if (container != null) {
-                container.addForceLoadTicket(ship, KEEP_LOADED, Unit.INSTANCE);
-            }
+        ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
+        if (container != null) {
+            container.addForceLoadTicket(ship, KEEP_LOADED, Unit.INSTANCE);
         }
         ChunkPos chunk = new ChunkPos(net.minecraft.core.BlockPos.containing(ShipIndex.position(ship)));
         level.getChunkSource().addRegionTicket(NEARBY, chunk, TICKET_RADIUS, chunk);
@@ -199,7 +209,11 @@ final class VoyageRunner {
         return Optional.empty();
     }
 
-    private static void relocate(ServerLevel level, ServerSubLevel ship, Vec3 aim) {
+    static void relocate(ServerLevel level, ServerSubLevel ship, Vec3 aim) {
+        RigidBodyHandle handle = RigidBodyHandle.of(ship);
+        if (handle == null || !handle.isValid()) {
+            return;
+        }
         Vec3 delta = aim.subtract(ShipIndex.position(ship));
         List<Entity> crew = crew(level, ship);
         ChunkPos target = new ChunkPos(net.minecraft.core.BlockPos.containing(aim));
@@ -213,7 +227,7 @@ final class VoyageRunner {
 
     static List<Entity> crew(ServerLevel level, ServerSubLevel ship) {
         List<Entity> crew = new ArrayList<>();
-        for (Entity entity : level.getEntities((Entity) null, ShipIndex.worldBox(ship).inflate(1, 3, 1), entity -> !entity.isPassenger() && !(entity instanceof Player))) {
+        for (Entity entity : level.getEntities((Entity) null, ShipIndex.worldBox(ship).inflate(1, 3, 1), entity -> !entity.isPassenger() && !entity.isSpectator())) {
             if (ShipIndex.at(level, entity.position()).filter(found -> found.getUniqueId().equals(ship.getUniqueId())).isPresent()) {
                 crew.add(entity);
             }

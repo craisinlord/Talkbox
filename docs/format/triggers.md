@@ -55,6 +55,8 @@ Each trigger's memory (how often and when it fired) is keyed `<set id>#<trigger 
 | `priority` | `0` | Order among triggers that fire together, and the priority of the conversation it starts (used by `interrupt`). |
 | `busy` | `queue` (`skip` for `item_use`) | What to do when the player is already in a conversation or sequence: `queue`, `skip` or `interrupt`. |
 | `expire` | `30` | Seconds a queued start waits before it is dropped. `0` keeps it until the queue is full. |
+| `when_calm` | `false` | Waits until the player has not lost health for 5 seconds, for 30 seconds at most, and then starts anyway. `expire` counts from the end of those 30 seconds. A player who leaves the game while it waits gets it after they join again. A `region` trigger with `on: enter` only starts while the player is still in the region; walking back in fires it again. Good for scenes that play on arriving somewhere dangerous. |
+| `inside` | none | Structure id or `#tag` the player has to stand in when it starts. If they walk out, die or leave the game before it starts, it is kept and starts when they are back in such a structure. It never expires while it waits. Use it for scenes that show the structure the player just reached. |
 | `delay` | `0` | Seconds between the event and the start. Conditions and limits are checked again when the delay ends. A reload keeps waiting triggers as long as a trigger with the same id and event type still exists. |
 | `start` | none | `@dialogue:<id>[#node]` or `@sequence:<id>`. Other targets are an error. |
 | `npc` | none | Speaker NPC: the nearest loaded entity bound to that NPC that the player can see, or else a virtual NPC (no entity). |
@@ -78,7 +80,7 @@ Each trigger's memory (how often and when it fired) is keyed `<set id>#<trigger 
 | `dimension_change` | `from`, `to` (optional) | The player arrives in another dimension. |
 | `sleep` | `phase`: `wake` (default) or `start` | `start` when the player lies down; `wake` only when they wake up in the morning, not when they get out of bed at night. |
 | `kill` | `entity` (id or `#tag`, optional) | The player kills an entity. |
-| `flag` | `variable` (a `player.*` or `global.*` variable, required); `to` (optional `true`, `false`, number or string) | The variable's value actually changes (and equals `to`, if given). |
+| `flag` | `variable` (a `player.*`, `team.*`, `village.*` or `global.*` variable, required; a `team.*` change reaches every online member); `to` (optional `true`, `false`, number or string) | The variable's value actually changes (and equals `to`, if given). |
 | `affinity_tier` | `npc` (optional, any NPC if omitted); `tier` (optional, any tier if omitted); `direction`: `up`, `down` or `any` (default) | The player's affinity with the NPC moves into another tier (and that tier is `tier`, if given). See [Relationships](relationships.md). |
 | `npc_died` | `npc` (optional, any NPC if omitted); `by_player`: `true` or `false` (default) | An NPC dies. Fires for every online player, or with `by_player` only for the player who killed it. |
 | `npc_respawned` | `npc` (optional, any NPC if omitted) | An NPC comes back to life. Fires for every online player. See [Respawning](respawning.md). |
@@ -119,7 +121,7 @@ Cost: the structure lookup runs on the same sampled position as other regions, o
 
 - **Regions and dimension changes** use the player's position, sampled about once a second when they have moved at least a block. A region thinner than 2 blocks can be crossed between samples. Being inside a region when you log in does not count as entering it, and neither does being inside after `/reload`: the first position after either only records where you are. Leaving a dimension counts as leaving its regions; a region without `dimension` is left and entered again on the other side.
 - **Advancements**, **kills** and **quest changes** come from the same events the quest system uses.
-- **Flags** fire when an action, a dialogue, a quest reward, a command or `TalkboxServerApi.setVariable` changes the value. A `player.*` change goes to that player. A `global.*` change goes to every online player, each checked against their own memory; use `"scope": "world"` with `"once": true` for a single fire. A trigger never answers a change made by its own actions or start: not for the same player, and for a `global.*` change or a world-scope trigger not for anyone.
+- **Flags** fire when an action, a dialogue, a quest reward, a command or `TalkboxServerApi.setVariable` changes the value. A `player.*` change goes to that player. A `global.*` change goes to every online player, each checked against their own memory; use `"scope": "world"` with `"once": true` for a single fire. A `village.*` change goes to the players in that village. A trigger never answers a change made by its own actions or start: not for the same player, and for a `global.*` change or a world-scope trigger not for anyone.
 - **Order:** triggers on a flag, a quest or an affinity tier run when the change that caused them is finished: a quest has reached its new stage, another trigger's actions and memory are done. This is still the same tick, and before the next line of a conversation. A chain of more than 16 triggers causing each other is cut off with a warning in the log.
 - **Custom events** come only from `/talkbox event` and the API. Advancement ids posted as story events (for sequences and barks) do not fire `custom` triggers, so an advancement never fires twice.
 
@@ -151,9 +153,9 @@ Every start goes through one busy-aware queue:
 - An idle player gets the start at once. A busy player gets it according to `busy`: `skip` drops it, `queue` waits (up to 8 per player, best priority first, then oldest), `interrupt` replaces the current conversation only if its priority is strictly lower, and otherwise queues. Player interactions start at priority 0 and commands at 1000, so `interrupt` needs a priority of 1 or more.
 - Conditions and limits are checked again when a queued start is dispatched. Memory (once, cooldown, per day) is written only when the start actually launches, so a trigger that expires in the queue can fire again later. A trigger already waiting is not queued a second time.
 - When several triggers fire for one player at once they go in order of priority, then of how specific the event is (an exact item beats a tag, a named advancement beats any); each follows its own `busy` policy.
-- Events while the player is dead (including the death itself) are held and replayed 20 ticks after they respawn.
+- Events while the player is dead (including the death itself) are held and replayed 20 ticks after they respawn. The death itself is saved, so a player who quits on the death screen gets their `death` triggers once they come back and respawn; the other held events are lost.
 
-Memory lives in the player's data (section `triggers`, schema 1) and, for world-scope triggers, in the world's global data (also `triggers`). Region positions and the queue are in memory only.
+Memory lives in the player's data (section `triggers`, schema 1) and, for world-scope triggers, in the world's global data (also `triggers`). Region positions and the queue are in memory only. A trigger set off by the actions of a cutscene that is wrapped up [because the player left](sequences.md#skipping) is saved and starts on their next join instead.
 
 ## Commands
 
@@ -187,7 +189,7 @@ The server log at debug level has a line for every trigger that fires or is skip
 | Duplicate ids (the later trigger is dropped) | error |
 | Negative `cooldown`, `delay` or `expire` | error |
 | `item_use` without `item` | error |
-| `flag` with an invalid variable, or one that is not `player.*` or `global.*` | error |
+| `flag` with an invalid variable, or one that is not `player.*`, `team.*`, `village.*` or `global.*` | error |
 | Missing `id` | warning |
 | `once` together with `cooldown` or `max_per_day` | warning |
 | `consume` on a non-item trigger | warning |

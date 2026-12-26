@@ -33,7 +33,12 @@ final class BackpackSlots implements PlayerItems.ExtraSlots {
 
                 @Override
                 public void shrink(int amount) {
-                    handler.extractItem(slot, amount, false);
+                    int left = amount;
+                    int taken;
+                    do {
+                        taken = handler.extractItem(slot, left, false).getCount();
+                        left -= taken;
+                    } while (left > 0 && taken > 0);
                 }
             });
         }

@@ -30,15 +30,16 @@ dependencies {
     compileOnly("software.bernie.geckolib:geckolib-neoforge-1.21.1:${geckolib_version_1_21_1}") { transitive = false }
     compileOnly("dev.latvian.mods:kubejs-neoforge:${kubejs_version_1_21_1}") { transitive = false }
     compileOnly("dev.latvian.mods:rhino:${rhino_version_1_21_1}") { transitive = false }
+    compileOnly("maven.modrinth:embers-teams-and-claims:oU7kkpvg") { transitive = false }
 }
 
 def abilityMods = file(project.findProperty('abilityModsDir') ?: 'C:/Users/maxlo/curseforge/minecraft/Instances/IMC 2.0/mods')
 def abilityJars = [
-    'IceAndFireCE-2.2.2-1.21.1-neoforge.jar',
-    'uranus-3.0-beta.1.jar',
+    'IceAndFireCE-1.21.1-neoforge-2.2.3.jar',
+    'uranus-3.0-1.21.1-neoforge.jar',
     'jupiter-2.3.7-1.21.1-neoforge.jar',
-    'irons_spellbooks-1.21.1-3.16.4.jar',
-    'irons_lib-1.21.1-2.4.0.jar',
+    'irons_spellbooks-1.21.1-3.16.5.jar',
+    'irons_lib-1.21.1-2.5.0.jar',
     'ars_nouveau-1.21.1-5.14.0.jar',
     'bettercombat-neoforge-2.4.0+1.21.1.jar',
     'create-1.21.1-6.0.10.jar',
@@ -49,15 +50,16 @@ def abilityJars = [
     'curios-neoforge-9.6.1-1.21.1.jar',
     'player-animation-lib-forge-2.0.4+1.21.1.jar',
     'Patchouli-1.21.1-93-NEOFORGE.jar',
-    'embersatlas-neoforge-1.21.1-1.0.0.jar',
-    'embersclaims-neoforge-1.21.1-1.0.0.jar',
-    'sophisticatedbackpacks-1.21.1-3.26.23.2263.jar',
-    'sophisticatedcore-1.21.1-1.5.44.2506.jar',
+    'embersatlas-neoforge-1.21.1-1.2.1.jar',
+    'embersteamsandclaims-neoforge-1.21.1-2.1.0.jar',
+    'sophisticatedbackpacks-1.21.1-3.26.27.2292.jar',
+    'sophisticatedcore-1.21.1-1.5.52.2544.jar',
     'inventorio-mc1.21.1-neoforge-v1.11.0.jar',
-    'Apotheosis-1.21.1-8.9.0.jar',
+    'Apotheosis-1.21.1-8.9.1.jar',
     'Placebo-1.21.1-9.9.4.jar',
-    'guardvillagers-2.4.12-1.21.1.jar',
+    'guardvillagers-2.4.14-1.21.1.jar',
     'combat_roll-neoforge-2.0.6+1.21.1.jar',
+    'fight_club-neoforge-1.21.1-1.1.3.jar',
     'sable-neoforge-1.21.1-2.0.6.jar'
 ]
 def nestedJars = [
@@ -110,8 +112,8 @@ if (project.hasProperty('tbIntegrations')) {
 }
 
 def smokeTargets = ['iceandfire', 'irons_spellbooks', 'ars_nouveau', 'bettercombat', 'create', 'sable', 'familiarslib', 'waystones', 'curios',
-    'playeranimator', 'embersatlas', 'embersclaims', 'carryon', 'patchouli', 'sophisticatedbackpacks', 'inventorio', 'apotheosis', 'guardvillagers',
-    'combat_roll', 'jade', 'aeronautics_bundled', 'integrated_villages', 'supplementaries']
+    'playeranimator', 'embersatlas', 'embersteamsandclaims', 'carryon', 'patchouli', 'sophisticatedbackpacks', 'inventorio', 'apotheosis', 'guardvillagers',
+    'combat_roll', 'fight_club', 'simplyswords', 'jade', 'aeronautics_bundled', 'integrated_villages', 'supplementaries']
 
 def readModJars = { File dir ->
     def owners = [:]
@@ -219,6 +221,7 @@ if (project.hasProperty('tbSmoke')) {
                 sourceSet = sourceSets.smoke
                 gameDirectory = project.file('build/smoke')
                 systemProperty 'neoforge.enabledGameTestNamespaces', 'talkbox'
+                systemProperty 'talkbox.smokePack', abilityMods.parentFile.absolutePath
             }
             airshipSmoke {
                 client()
@@ -240,7 +243,12 @@ if (project.hasProperty('tbSmoke')) {
         smokeModJars(abilityMods).each { smokeRuntimeOnly files(it) }
     }
     tasks.named('runSmoke') { task ->
-        task.doFirst { project.delete(project.file('build/smoke/world')) }
+        task.doFirst {
+            project.delete(project.file('build/smoke/world'))
+            def config = project.file('build/smoke/config/talkbox/talkbox.json')
+            config.parentFile.mkdirs()
+            config.text = '{ "configVersion": 1, "features": { "teamRelationships": true } }'
+        }
         expectInLog(task, project.file('build/smoke/smoke-output.log'), /All \d+ required tests passed/, 'Talkbox smoke tests')
     }
     tasks.named('runAirshipSmoke') { task ->

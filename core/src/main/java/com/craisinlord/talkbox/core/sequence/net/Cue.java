@@ -20,6 +20,8 @@ import java.util.function.BinaryOperator;
 
 public record Cue(int atMs, Body body) {
     public static final float MAX_ROLL = 180f;
+    private static final float MAX_DEGREES = 100_000f;
+    private static final float MAX_ORBIT_HEIGHT = 4_096f;
     private static final int CAMERA_KEY = 0;
     private static final int CAMERA_RELEASE = 1;
     private static final int FADE = 2;
@@ -102,7 +104,7 @@ public record Cue(int atMs, Body body) {
             path = path == null ? CameraPath.SPLINE : path;
             durationMs = duration(durationMs);
             if (yaw != null || pitch != null) {
-                yaw = yaw == null ? 0f : yaw;
+                yaw = yaw == null ? 0f : within(yaw, MAX_DEGREES);
                 pitch = pitch == null ? 0f : Math.max(-90f, Math.min(90f, pitch));
             }
             fov = fov == null ? null : Math.max(1f, Math.min(SequenceNetLimits.MAX_FOV, fov));
@@ -121,6 +123,10 @@ public record Cue(int atMs, Body body) {
             Objects.requireNonNull(axisZ, "axisZ");
             easing = easing == null ? Easing.EASE_IN_OUT : easing;
             durationMs = duration(durationMs);
+            fromDegrees = within(fromDegrees, MAX_DEGREES);
+            toDegrees = within(toDegrees, MAX_DEGREES);
+            fromHeight = within(fromHeight, MAX_ORBIT_HEIGHT);
+            toHeight = within(toHeight, MAX_ORBIT_HEIGHT);
             fov = fov == null ? null : Math.max(1f, Math.min(SequenceNetLimits.MAX_FOV, fov));
         }
 
@@ -209,6 +215,10 @@ public record Cue(int atMs, Body body) {
         return Math.max(0, Math.min(SequenceNetLimits.MAX_DURATION_MS, ms));
     }
 
+    private static float within(float value, float max) {
+        return Math.max(-max, Math.min(max, value));
+    }
+
     private static float unit(float value) {
         return Float.isFinite(value) ? Math.max(0f, Math.min(1f, value)) : 0f;
     }
@@ -226,7 +236,7 @@ public record Cue(int atMs, Body body) {
                 Float yaw = null;
                 Float pitch = null;
                 if ((flags & 2) != 0) {
-                    yaw = SequencePayload.readRange(in, -100_000f, 100_000f);
+                    yaw = SequencePayload.readRange(in, -MAX_DEGREES, MAX_DEGREES);
                     pitch = SequencePayload.readRange(in, -90f, 90f);
                 }
                 Float fov = (flags & 4) != 0 ? SequencePayload.readRange(in, 1f, SequenceNetLimits.MAX_FOV) : null;
@@ -242,10 +252,10 @@ public record Cue(int atMs, Body body) {
                 WireAnchor center = WireAnchor.read(in);
                 Vec3 axisX = readVec(in);
                 Vec3 axisZ = readVec(in);
-                float from = SequencePayload.readRange(in, -100_000f, 100_000f);
-                float to = SequencePayload.readRange(in, -100_000f, 100_000f);
-                float fromHeight = SequencePayload.readRange(in, -4_096f, 4_096f);
-                float toHeight = SequencePayload.readRange(in, -4_096f, 4_096f);
+                float from = SequencePayload.readRange(in, -MAX_DEGREES, MAX_DEGREES);
+                float to = SequencePayload.readRange(in, -MAX_DEGREES, MAX_DEGREES);
+                float fromHeight = SequencePayload.readRange(in, -MAX_ORBIT_HEIGHT, MAX_ORBIT_HEIGHT);
+                float toHeight = SequencePayload.readRange(in, -MAX_ORBIT_HEIGHT, MAX_ORBIT_HEIGHT);
                 WireAnchor look = in.readBoolean() ? WireAnchor.read(in) : null;
                 Float fov = in.readBoolean() ? SequencePayload.readRange(in, 1f, SequenceNetLimits.MAX_FOV) : null;
                 body = new CameraOrbit(center, axisX, axisZ, from, to, fromHeight, toHeight, look, fov, readDuration(in), in.readEnum(Easing.class));

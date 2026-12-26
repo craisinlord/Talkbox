@@ -96,6 +96,9 @@ public final class NpcPresentationApplier {
 
     private void applyEquipment(TalkboxNpcEntity npc, Map<String, ItemStackSpec> equipment) {
         stacks(equipment).forEach((slot, next) -> {
+            if (slot == EquipmentSlot.MAINHAND && npc.combat().keepsWeapon(next)) {
+                return;
+            }
             if (!ItemStack.matches(npc.getItemBySlot(slot), next)) {
                 npc.setItemSlot(slot, next);
             }

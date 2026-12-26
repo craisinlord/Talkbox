@@ -76,7 +76,7 @@ These are replaced by text before the line is shown.
 |---|---|
 | `[player/]` | the player's name |
 | `[npc/]` | the name of the NPC this conversation is with, as the player knows it |
-| `[var=player.coins/]` | a variable: `player.`, `npc.`, `global.` or `session.` (without one of these it means `player.`). `[var=player.title default=stranger/]` gives the text for when it is not set. |
+| `[var=player.coins/]` | a variable: `player.`, `npc.`, `village.`, `global.` or `session.` (without one of these it means `player.`). `[var=player.title default=stranger/]` gives the text for when it is not set. |
 | `[affinity/]` | how much the NPC likes the player. `[affinity=mypack:mira/]` names another NPC. |
 | `[affinity_tier/]` | the same as a word, such as "Friend"; also `[affinity_tier=mypack:mira/]` |
 | `[reputation=mypack:bakers/]` | the player's standing with a faction |

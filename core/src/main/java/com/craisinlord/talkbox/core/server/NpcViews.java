@@ -360,6 +360,7 @@ final class NpcViews implements ServerService {
                 appearance.entityType(),
                 appearance.nameplateVisible(),
                 appearance.showArmor(),
-                appearance.model());
+                appearance.model(),
+                appearance.villager());
     }
 }

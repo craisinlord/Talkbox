@@ -53,6 +53,8 @@ import com.craisinlord.talkbox.core.trigger.server.ItemUse;
 import com.craisinlord.talkbox.core.trigger.server.ItemUseResult;
 import com.craisinlord.talkbox.core.wand.WandTarget;
 import java.nio.file.Path;
+import com.craisinlord.talkbox.core.village.Village;
+import com.craisinlord.talkbox.core.village.VillageLink;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -82,6 +84,7 @@ public final class TalkboxServer {
     private final ServerboundDispatcher dispatcher;
     private final Outbound outbound;
     private final Set<UUID> debugging = new HashSet<>();
+    private final Set<UUID> leaving = new HashSet<>();
     private final Reactions reactions;
     private final PlayerLifecycle players;
     private final ServerSessions sessions;
@@ -110,6 +113,9 @@ public final class TalkboxServer {
     private final EditorPage editorPage;
     private final RespawnService respawns;
     private final BattleBridge battles;
+    private final BuildBridge builds;
+    private final VillageBridge villages;
+    private final TeamBridge teams;
     private final List<ServerService> services;
     private final GlobalState detachedGlobal = new GlobalState();
     private PackConfig config;
@@ -160,8 +166,11 @@ public final class TalkboxServer {
         this.editorPage = new EditorPage(this, editorService);
         this.respawns = new RespawnService(this);
         this.battles = new BattleBridge(this);
+        this.builds = new BuildBridge(this);
+        this.villages = new VillageBridge(this);
+        this.teams = new TeamBridge(this);
         this.services = List.of(sequences, sessions, trades, barks, behaviors, respawns, triggers, relationships, startQueue, criteria, itemNotices,
-                wands, editorService, editor, editorPage, players, presenter, npcViews, orphans, battles);
+                wands, editorService, editor, editorPage, players, presenter, npcViews, orphans, battles, builds, villages, teams);
     }
 
     public void start() {
@@ -198,6 +207,7 @@ public final class TalkboxServer {
             return;
         }
         guarded("stop of the dev watcher", devWatch::stop);
+        settleCutscenes(players.players().stream().map(OnlinePlayer::id).toList());
         guarded("stop of the server binding", () -> RunningServer.unbind(this));
         guarded("stop of conversations", () -> sessions.endAll(CloseReason.FINISHED, "Server stopping"));
         reactions.clear();
@@ -223,6 +233,18 @@ public final class TalkboxServer {
         for (ServerService service : services) {
             guarded(what + " of " + service.serviceName(), () -> step.accept(service));
         }
+    }
+
+    public VillageBridge villages() {
+        return villages;
+    }
+
+    Collection<OnlinePlayer> onlineStates() {
+        return players.players();
+    }
+
+    public BuildBridge builds() {
+        return builds;
     }
 
     public BattleBridge battles() {
@@ -254,6 +276,9 @@ public final class TalkboxServer {
         guarded("sequence tick", () -> reactions.looseTurn(() -> sequences.service().tick()));
         guarded("behavior tick", () -> reactions.looseTurn(behaviors::tick));
         guarded("battle tick", () -> reactions.looseTurn(battles::tick));
+        guarded("team tick", teams::tick);
+        guarded("village tick", villages::tick);
+        guarded("build tick", builds::tick);
         guarded("trigger tick", triggers::tick);
         guarded("start queue tick", startQueue::tick);
         if (ticks % RespawnService.CHECK_TICKS == 0) {
@@ -355,7 +380,30 @@ public final class TalkboxServer {
         players.join(player, storage);
     }
 
+    boolean isLeaving(UUID player) {
+        return leaving.contains(player);
+    }
+
+    private void settleCutscenes(Collection<UUID> players) {
+        leaving.addAll(players);
+        try {
+            for (UUID player : players) {
+                try {
+                    sequences.settle(player);
+                    triggers.service().keepWaiting(player, startQueue.waitingForCalm(player));
+                } catch (RuntimeException | LinkageError | StackOverflowError e) {
+                    platform.log().error("Talkbox could not settle the cutscene of " + player, e);
+                }
+            }
+        } finally {
+            leaving.removeAll(players);
+        }
+    }
+
     public void onPlayerLeave(UUID player) {
+        if (started) {
+            settleCutscenes(List.of(player));
+        }
         guarded("criteria", () -> criteria.playerLeaving(player));
         OnlinePlayer removed = players.leave(player);
         debugging.remove(player);
@@ -653,7 +701,7 @@ public final class TalkboxServer {
         }
         String entity = death.npc().handle();
         presenter.forgetHandle(entity);
-        boolean returns = respawns.died(death, presenter.known());
+        boolean returns = !battles.isCopy(entity) && respawns.died(death, presenter.known());
         npcChanged(NpcChange.died(entity, returns));
         respawns.announceDeath(death);
     }
@@ -718,6 +766,7 @@ public final class TalkboxServer {
 
     public void onPlayerDamaged(UUID player) {
         if (started && player != null) {
+            startQueue.hurt(player);
             sessions.damaged(player);
         }
     }
@@ -799,7 +848,7 @@ public final class TalkboxServer {
         if (state == null || ref == null || storage == null) {
             return false;
         }
-        Variables variables = ObservedVariables.wrap(variables(state, npc), player, npc, this::variableChanged);
+        Variables variables = observed(state, npc, variables(state, npc));
         if (value == null) {
             variables.remove(ref);
         } else {
@@ -824,9 +873,23 @@ public final class TalkboxServer {
 
     private ScopedVariables variables(OnlinePlayer player, TbId npc) {
         Map<String, Value> session = new HashMap<>();
-        return npc == null
+        return (npc == null
                 ? ScopedVariables.forPlayer(player.state(), storage.global(), session)
-                : ScopedVariables.forNpc(player.state(), storage.global(), npc, session);
+                : ScopedVariables.forNpc(player.state(), storage.global(), npc, session)).withVillage(villages.link(player, null));
+    }
+
+    boolean setShared(VariableRef ref, Village village, Value valueOrNull) {
+        if (storage == null || ref.scope() == VariableScope.VILLAGE && village == null) {
+            return false;
+        }
+        OnlinePlayer world = worldPlayer();
+        Variables variables = observed(world, null, variables(world, null, new HashMap<>(), VillageLink.of(village)));
+        if (valueOrNull == null) {
+            variables.remove(ref);
+        } else {
+            variables.set(ref, valueOrNull);
+        }
+        return true;
     }
 
     private static VariableRef externalRef(String reference, TbId npc) {
@@ -989,6 +1052,10 @@ public final class TalkboxServer {
         return criteria;
     }
 
+    TeamBridge teams() {
+        return teams;
+    }
+
     RelationshipBridge relationships() {
         return relationships;
     }
@@ -1036,9 +1103,11 @@ public final class TalkboxServer {
     ActionContext npcContext(NpcHandle handle, RandomGenerator random) {
         OnlinePlayer world = worldPlayer();
         TbId npc = handle == null ? null : handle.npc();
-        return new PlayerContext(world.id(), "", npc, observed(world, npc, variables(world, npc, new HashMap<>())), world.memory(), world,
+        VillageLink link = villages.link(null, handle);
+        return new PlayerContext(world.id(), "", npc, observed(world, npc, variables(world, npc, new HashMap<>(), link)), world.memory(), world,
                 platform.worldView(null, handle), null, random, platform::gameTime, NpcDirector.NONE,
-                id -> behaviors.status(handle, null, id), null, null, null, null, id -> isNpcAlive(id == null ? npc : id), null);
+                id -> behaviors.status(handle, null, id), null, null, null, null, id -> isNpcAlive(id == null ? npc : id), null, null,
+                builds.view(link));
     }
 
     String choiceRef(String written) {
@@ -1054,47 +1123,54 @@ public final class TalkboxServer {
         return worldPlayer;
     }
 
-    private ScopedVariables variables(OnlinePlayer player, TbId npc, Map<String, Value> session) {
+    private ScopedVariables variables(OnlinePlayer player, TbId npc, Map<String, Value> session, VillageLink village) {
         GlobalState global = storage == null ? detachedGlobal : storage.global();
-        return npc == null
+        return (npc == null
                 ? ScopedVariables.forPlayer(player.state(), global, session)
-                : ScopedVariables.forNpc(player.state(), global, npc, session);
+                : ScopedVariables.forNpc(player.state(), global, npc, session)).withVillage(village);
     }
 
     private ActionContext context(OnlinePlayer player, TbId npc, NpcHandle handle, Map<String, Value> session, RandomGenerator random,
             boolean real) {
         UUID id = player.id();
+        VillageLink link = villages.link(real ? player : null, handle);
         Relationships shared = real ? relationships.forPlayer(player) : null;
-        return new PlayerContext(id, real ? playerName(id) : "", npc, observed(player, npc, variables(player, npc, session)), player.memory(), player,
+        return new PlayerContext(id, real ? playerName(id) : "", npc, observed(player, npc, variables(player, npc, session, link)), player.memory(), player,
                 real ? platform.worldView(id, handle) : null, real ? platform.worldEffects(id, handle) : null, random, platform::gameTime,
                 real ? behaviors.director(handle, id) : NpcDirector.NONE, statusId -> behaviors.status(handle, real ? id : null, statusId),
                 shared, shared, real ? resumes.access(id) : null, real ? (items, toast) -> itemNotices.received(id, items, toast) : null,
-                aliveId -> isNpcAlive(aliveId == null ? npc : aliveId), real ? battles.access(id) : null);
+                aliveId -> isNpcAlive(aliveId == null ? npc : aliveId), real ? battles.access(id) : null, real ? builds.control(id, link) : null,
+                builds.view(link));
     }
 
     ActionContext questContext(OnlinePlayer player) {
         return context(player, null, null, new HashMap<>(), random(), true);
     }
 
-    private Variables observed(OnlinePlayer player, TbId npc, Variables variables) {
-        return ObservedVariables.wrap(variables, player.id(), npc, this::variableChanged);
+    private Variables observed(OnlinePlayer player, TbId npc, ScopedVariables variables) {
+        return ObservedVariables.wrap(variables, player.id(), npc, (id, about, ref, old, now) -> variableChanged(id, about, ref, old, now,
+                ref.scope() == VariableScope.VILLAGE ? variables.village().orElse(null) : null));
     }
 
-    private void variableChanged(UUID player, TbId npc, VariableRef ref, Value old, Value now) {
+    private void variableChanged(UUID player, TbId npc, VariableRef ref, Value old, Value now, Village village) {
         UUID real = WORLD_PLAYER.equals(player) ? null : player;
         boolean npcScope = ref.scope() == VariableScope.NPC;
-        if (!npcScope) {
-            if (real == null || ref.scope() == VariableScope.GLOBAL) {
+        boolean teamScope = ref.scope() == VariableScope.TEAM && real != null;
+        if (teamScope) {
+            teams.online(real).forEach(teams::refresh);
+        } else if (!npcScope) {
+            if (real == null || ref.scope() == VariableScope.GLOBAL || ref.scope() == VariableScope.VILLAGE) {
                 npcViews.markAllDirty();
             } else {
                 npcViews.markDirty(player);
             }
         }
         react("variable change", () -> {
-            criteria.variableChanged(real, npc, ref, now);
+            Collection<UUID> sharing = teamScope ? teams.online(real) : village == null ? List.of() : villages.inside(village);
+            criteria.variableChanged(real, npc, ref, now, sharing);
             TalkboxEvents.GLOBAL.variableChanged(real, npcScope ? npc : null, ref.toString(), old, now);
             if (!npcScope) {
-                triggers.onVariableChanged(real, ref, old, now);
+                triggers.onVariableChanged(real, ref, old, now, sharing);
             }
         });
     }

@@ -1,6 +1,7 @@
 package com.craisinlord.talkbox.compat.bettercombat;
 
 import com.craisinlord.talkbox.mc.ability.AbilityHooks;
+import com.craisinlord.talkbox.mc.combat.WeaponEffects;
 import com.craisinlord.talkbox.mc.entity.TalkboxNpcEntity;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -55,13 +56,13 @@ final class WeaponMelee implements AbilityHooks.Melee {
         float dealt = (float) (damage * (attack.damageMultiplier() > 0 ? attack.damageMultiplier() : 1.0));
         double range = range(attributes) * (attack.rangeMultiplier() > 0 ? attack.rangeMultiplier() : 1.0);
         DamageSource source = attacker.damageSources().mobAttack(attacker);
-        boolean landed = strike(attacker, target, source, dealt, attack);
+        strike(attacker, weapon, target, source, dealt, attack);
         double angle = attack.angle();
         if (angle > 0 && range > 0) {
             Vec3 facing = Vec3.directionFromRotation(0.0F, attacker.getYRot());
             AABB area = attacker.getBoundingBox().inflate(range, 1.0, range);
             int swept = 0;
-            for (Entity other : level.getEntities(attacker, area, e -> e != target && e instanceof Enemy && e instanceof LivingEntity living && living.isAlive())) {
+            for (Entity other : level.getEntities(attacker, area, e -> e != target && e instanceof LivingEntity && foe(attacker, e))) {
                 if (swept >= MAX_SWEEP) {
                     break;
                 }
@@ -70,20 +71,25 @@ final class WeaponMelee implements AbilityHooks.Melee {
                     continue;
                 }
                 double between = Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, toOther.normalize().dot(facing)))));
-                if (between <= angle * 0.5 && strike(attacker, other, source, dealt, attack)) {
+                if (between <= angle * 0.5 && strike(attacker, weapon, other, source, dealt, attack)) {
                     swept++;
                 }
             }
         }
-        return landed;
+        return true;
     }
 
-    private static boolean strike(LivingEntity attacker, Entity victim, DamageSource source, float damage, WeaponAttributes.Attack attack) {
+    private static boolean foe(LivingEntity attacker, Entity other) {
+        return attacker instanceof TalkboxNpcEntity npc && npc.combat().engaged() ? npc.combat().strikes(other) : other.isAlive() && other instanceof Enemy;
+    }
+
+    private static boolean strike(LivingEntity attacker, ItemStack weapon, Entity victim, DamageSource source, float damage, WeaponAttributes.Attack attack) {
         if (!victim.hurt(source, damage)) {
-            return true;
+            return false;
         }
         if (victim instanceof LivingEntity living) {
             living.knockback(KNOCKBACK, attacker.getX() - living.getX(), attacker.getZ() - living.getZ());
+            WeaponEffects.apply(attacker, weapon, living, source);
         }
         if (attack.impactSound() != null && attack.impactSound().id() != null && attacker.level() instanceof ServerLevel level) {
             SoundHelper.playSound(level, victim, attack.impactSound());

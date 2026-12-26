@@ -4,6 +4,7 @@ import com.craisinlord.talkbox.core.ability.NpcAbilities;
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.bark.server.HeldItem;
 import com.craisinlord.talkbox.core.behavior.server.MotionStage;
+import com.craisinlord.talkbox.core.construct.BuildStage;
 import com.craisinlord.talkbox.core.combat.CombatStage;
 import com.craisinlord.talkbox.core.content.NpcDefinition;
 import com.craisinlord.talkbox.core.criterion.CriterionEvent;
@@ -12,6 +13,7 @@ import com.craisinlord.talkbox.core.respawn.RespawnRequest;
 import com.craisinlord.talkbox.core.respawn.RespawnResult;
 import com.craisinlord.talkbox.core.sequence.server.LoggingSequenceStage;
 import com.craisinlord.talkbox.core.sequence.server.SequenceStage;
+import com.craisinlord.talkbox.core.village.Village;
 import com.craisinlord.talkbox.core.wand.WandTarget;
 import com.craisinlord.talkbox.core.world.ItemStackSpec;
 import com.craisinlord.talkbox.core.world.PieceFrame;
@@ -93,6 +95,10 @@ public interface ServerPlatform {
         return CombatStage.NONE;
     }
 
+    default BuildStage buildStage() {
+        return BuildStage.NONE;
+    }
+
     default void sendChat(UUID player, List<ChatLine> lines) {
         for (ChatLine line : lines) {
             log().info(line.text());
@@ -112,6 +118,14 @@ public interface ServerPlatform {
     }
 
     default Optional<String> datapackOf(String category, TbId id) {
+        return Optional.empty();
+    }
+
+    default Optional<Village> villageAt(UUID player) {
+        return Optional.empty();
+    }
+
+    default Optional<Village> villageOf(NpcHandle npc) {
         return Optional.empty();
     }
 

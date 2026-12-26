@@ -56,22 +56,21 @@ public final class TradeSessions {
         return TradePayloads.open(sessionId, seq, service.view(table, ctx, stocks), texts);
     }
 
-    public PurchaseExchange purchase(UUID player, TradePurchase message, ActionContext ctx, TradeStocks stocks, TradeTexts texts) {
+    public PurchaseExchange purchase(UUID player, TradePurchase message, ActionContext ctx, TradeStocks stocks) {
         Objects.requireNonNull(message, "message");
         OpenTrade trade = open.get(player);
         if (trade == null || !trade.sessionId().equals(message.sessionId()) || trade.seq() != message.seq()) {
             PurchaseResult rejected = PurchaseResult.failure(PurchaseStatus.NOT_OPEN, message.offerKey(), message.times());
             return new PurchaseExchange(PurchaseExchange.Outcome.REJECTED, rejected,
-                    Optional.of(TradePayloads.result(message.sessionId(), message.requestId(), rejected)), Optional.empty());
+                    Optional.of(TradePayloads.result(message.sessionId(), message.requestId(), rejected)));
         }
         if (message.requestId() <= trade.lastRequestId()) {
-            return new PurchaseExchange(PurchaseExchange.Outcome.DUPLICATE, null, Optional.empty(), Optional.empty());
+            return new PurchaseExchange(PurchaseExchange.Outcome.DUPLICATE, null, Optional.empty());
         }
         open.put(player, trade.withRequest(message.requestId()));
         PurchaseResult result = service.purchase(trade.table(), message.offerKey(), message.times(), ctx, stocks);
-        TradeUpdate update = TradePayloads.update(trade.sessionId(), service.view(trade.table(), ctx, stocks), texts);
         return new PurchaseExchange(PurchaseExchange.Outcome.PROCESSED, result,
-                Optional.of(TradePayloads.result(trade.sessionId(), message.requestId(), result)), Optional.of(update));
+                Optional.of(TradePayloads.result(trade.sessionId(), message.requestId(), result)));
     }
 
     public Optional<TradeUpdate> refresh(UUID player, EvalContext ctx, TradeStocks stocks, TradeTexts texts) {

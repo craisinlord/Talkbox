@@ -1,8 +1,8 @@
 package com.craisinlord.talkbox.core.net;
 
 public final class Protocol {
-    public static final int PROTOCOL_VERSION = 1;
-    public static final int MIN_COMPATIBLE_VERSION = 1;
+    public static final int PROTOCOL_VERSION = 2;
+    public static final int MIN_COMPATIBLE_VERSION = 2;
     public static final String CHANNEL_NAMESPACE = "talkbox";
     public static final String CHANNEL_PATH = "main";
 

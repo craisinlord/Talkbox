@@ -234,7 +234,7 @@ async function renameNode() {
   });
   if (answer === null || answer === old || current() !== f) return;
   S.node = answer;
-  if (!edit(f, [...uses.map(u => ({op: 'text', path: u.path, text: u.next(answer)})), {op: 'rename', path: ['nodes', old], key: answer}])) {
+  if (!edit(f, [...M.nodeUses(f, old).map(u => ({op: 'text', path: u.path, text: u.next(answer)})), {op: 'rename', path: ['nodes', old], key: answer}])) {
     S.node = old;
     return;
   }

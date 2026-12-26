@@ -156,6 +156,7 @@
         },
         "better_combat": { "description": "With Better Combat, melee uses the weapon's reach, combo and sweep.", "type": "boolean", "default": true },
         "combat_roll": { "description": "With Combat Roll, the NPC sometimes rolls out of the way of a hit.", "type": "boolean", "default": true },
+        "fight_club": { "description": "With Fight Club, melee spins longswords, pierces with spears, throws daggers and blocks with swords.", "type": "boolean", "default": true },
         "on_attack": { "description": "Name posted with the KubeJS event TalkboxEvents.npcAttack; when a script calls event.handle(), it replaces the default attack.", "$ref": "common.schema.json#/$defs/id" }
       },
       "required": ["role"],
@@ -348,6 +349,16 @@
       "properties": {
         "entity_type": { "description": "Disguise: render as this entity type instead of the Talkbox humanoid.", "$ref": "common.schema.json#/$defs/itemId" },
         "model": { "description": "Blockbench model from a resource pack (needs GeckoLib): assets/<namespace>/talkbox/models/<path>.json. \"none\" in a variant drops the inherited one.", "$ref": "common.schema.json#/$defs/id" },
+        "villager": {
+          "description": "With the disguise minecraft:villager or minecraft:zombie_villager: the job and biome clothes it wears, or a texture of its own.",
+          "type": "object",
+          "properties": {
+            "profession": { "$ref": "common.schema.json#/$defs/id" },
+            "biome": { "$ref": "common.schema.json#/$defs/id" },
+            "texture": { "description": "Texture file laid out like the vanilla villager's, e.g. example:textures/entity/brom.png. Covers the whole villager unless a profession or biome is set too.", "$ref": "common.schema.json#/$defs/id" }
+          },
+          "additionalProperties": false
+        },
         "skin": { "description": "Skin texture id or player name.", "type": "string" },
         "slim_arms": { "type": "boolean", "default": false },
         "pose": { "type": "string", "default": "stand", "examples": ["stand", "sit", "lean", "arms_crossed", "kneel"] },

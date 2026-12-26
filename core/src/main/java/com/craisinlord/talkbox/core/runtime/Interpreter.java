@@ -58,6 +58,7 @@ final class Interpreter {
     private String line;
     private boolean lineSeen;
     private int nodesSinceInteraction;
+    private int entriesSinceNode;
     private boolean pumping;
     private Prompt pending;
     private int choiceTimeout;
@@ -651,6 +652,7 @@ final class Interpreter {
             session.end(EndReason.ERROR, "Unknown node '" + enter.node() + "' in " + enter.dialogue());
             return;
         }
+        entriesSinceNode = 0;
         nodesSinceInteraction++;
         remember(nodeRef(dialogue.get(), enter.node()));
         if (nodesSinceInteraction > limits.maxNodesWithoutInteraction()) {
@@ -907,6 +909,12 @@ final class Interpreter {
         Optional<DialogueDefinition> dialogue = env.content().dialogue(select.dialogue());
         if (dialogue.isEmpty()) {
             session.end(EndReason.ERROR, "Unknown dialogue " + select.dialogue());
+            return;
+        }
+        remember(select.dialogue().toString());
+        if (++entriesSinceNode > limits.maxNodesWithoutInteraction()) {
+            session.end(EndReason.LOOP_GUARD, "Entries led through " + limits.maxNodesWithoutInteraction()
+                    + " dialogues without reaching a node; last: " + String.join(" > ", recentNodes));
             return;
         }
         Target target = resolveEntry(dialogue.get());

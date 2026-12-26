@@ -1,5 +1,9 @@
 package com.craisinlord.talkbox.smoke;
 
+import com.craisinlord.talkbox.core.net.message.RequestHandIn;
+import com.craisinlord.talkbox.core.net.wire.ByteReader;
+import com.craisinlord.talkbox.core.net.wire.ByteWriter;
+import com.craisinlord.talkbox.core.net.wire.MalformedMessageException;
 import com.craisinlord.talkbox.core.ability.AbilityIntegrations;
 import com.craisinlord.talkbox.core.ability.AbilityQueries;
 import com.craisinlord.talkbox.core.ability.CurioSpec;
@@ -64,8 +68,9 @@ public final class AbilitySmokeTests {
             AbilityIntegrations.ICE_AND_FIRE, AbilityIntegrations.IRONS_SPELLBOOKS, AbilityIntegrations.ARS_NOUVEAU,
             AbilityIntegrations.BETTER_COMBAT, AbilityIntegrations.CREATE, AbilityIntegrations.AERONAUTICS, AbilityIntegrations.FAMILIARS,
             AbilityIntegrations.WAYSTONES, AbilityIntegrations.CURIOS, AbilityIntegrations.ANIMATIONS, AbilityIntegrations.EMBERS_ATLAS,
-            AbilityIntegrations.TEAMS, AbilityIntegrations.CARRY_ON, AbilityIntegrations.PATCHOULI, AbilityIntegrations.BACKPACKS,
-            AbilityIntegrations.INVENTORIO, AbilityIntegrations.APOTHEOSIS, AbilityIntegrations.GUARD_VILLAGERS, AbilityIntegrations.COMBAT_ROLL);
+            AbilityIntegrations.TEAMS_AND_CLAIMS, AbilityIntegrations.CARRY_ON, AbilityIntegrations.PATCHOULI, AbilityIntegrations.BACKPACKS,
+            AbilityIntegrations.INVENTORIO, AbilityIntegrations.APOTHEOSIS, AbilityIntegrations.GUARD_VILLAGERS, AbilityIntegrations.COMBAT_ROLL,
+            AbilityIntegrations.FIGHT_CLUB);
 
     private AbilitySmokeTests() {}
 
@@ -149,6 +154,40 @@ public final class AbilitySmokeTests {
         });
     }
 
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void stuckRidersComeBackToTheirLeader(GameTestHelper helper) {
+        floor(helper);
+        TalkboxNpcEntity npc = npc(helper, new Vec3(5.5, 2, 5.5));
+        helper.assertTrue(AbilityStage.mount(npc, MountSpec.of(TbId.of("minecraft", "phantom"))), "The phantom mount was refused");
+        Mob mount = npc.riding().mountEntity();
+        mount.setNoAi(true);
+        Mob leader = still(helper, EntityType.HUSK, new Vec3(5.5, 42, 5.5));
+        leader.setNoGravity(true);
+        TalkboxNpcEntity second = npc(helper, new Vec3(8.5, 2, 8.5));
+        helper.assertTrue(AbilityStage.mount(second, MountSpec.of(TbId.of("minecraft", "phantom"))), "The second phantom mount was refused");
+        Mob other = second.riding().mountEntity();
+        other.setNoAi(true);
+        Vec3 start = mount.position();
+        helper.onEachTick(() -> {
+            npc.riding().bringBack(null, leader);
+            second.riding().bringBack(null, leader);
+        });
+        helper.runAfterDelay(60, () -> helper.assertTrue(mount.distanceTo(leader) > 30, "The rider was brought back before it was stuck"));
+        helper.runAfterDelay(140, () -> {
+            helper.assertTrue(mount.distanceTo(leader) < 12, "The stuck rider stayed at " + mount.position() + " from " + start);
+            helper.assertTrue(npc.getVehicle() == mount, "The rider lost its mount on the way back");
+            helper.assertTrue(helper.getLevel().noCollision(mount), "The rider came back inside a block");
+            helper.assertTrue(other.distanceTo(leader) < 12, "The second stuck rider stayed behind");
+            helper.assertFalse(other.getBoundingBox().intersects(mount.getBoundingBox()), "Both riders came back to the same place");
+            npc.riding().remove();
+            npc.discard();
+            second.riding().remove();
+            second.discard();
+            leader.discard();
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = ARENA, timeoutTicks = 60)
     public static void npcsSitOnCreateSeats(GameTestHelper helper) {
         floor(helper);
@@ -181,6 +220,12 @@ public final class AbilitySmokeTests {
             BackpackWrapper.fromStack(backpack).getInventoryHandler().insertItem(0, new ItemStack(Items.DIAMOND, 5), false);
             player.getInventory().add(backpack.copy());
             helper.assertTrue(PlayerItems.count(player, stack -> stack.is(Items.DIAMOND)) == 5, "Diamonds in a carried backpack were not counted");
+            player.getInventory().add(new ItemStack(Items.DIAMOND, 4));
+            int stored = PlayerItems.countStored(player, stack -> stack.is(Items.DIAMOND));
+            helper.assertTrue(stored == 5, "Expected 5 diamonds outside the inventory, found " + stored);
+            helper.assertTrue(PlayerItems.take(player, stack -> stack.is(Items.DIAMOND), 4) == 4, "Diamonds were not taken from the inventory");
+            helper.assertTrue(PlayerItems.countStored(player, stack -> stack.is(Items.DIAMOND)) == 5, "The backpack was used before the inventory");
+            helper.assertTrue(storedAfterSending(stored) == stored, "The hand-in window was not told about the backpack");
             PlayerInventoryAddon addon = InventorioAPI.getInventoryAddon(player);
             helper.assertTrue(addon != null, "Inventorio has no addon for the player");
             addon.utilityBelt.set(0, new ItemStack(Items.TORCH, 3));
@@ -245,6 +290,18 @@ public final class AbilitySmokeTests {
             helper.assertTrue(Teams.GLOBAL.teamOf(player.getUUID()).isEmpty(), "A new player is already in a party");
             helper.assertTrue(AbilityQueries.GLOBAL.openBook(player.getUUID(), TbId.of("patchouli", "smoke"), null, 0), "Patchouli did not open a book");
         });
+    }
+
+    private static int storedAfterSending(int stored) {
+        RequestHandIn sent = new RequestHandIn(UUID.randomUUID(), 1, "", List.of(new RequestHandIn.Item(TbId.of("minecraft", "diamond"), false, 5, stored)),
+                null, null, null, null, List.of());
+        ByteWriter out = new ByteWriter();
+        sent.write(out);
+        try {
+            return RequestHandIn.read(new ByteReader(out.toByteArray())).items().get(0).stored();
+        } catch (MalformedMessageException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static void withPlayer(GameTestHelper helper, Consumer<ServerPlayer> body) {

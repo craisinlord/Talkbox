@@ -110,6 +110,7 @@ public final class TalkboxRuntime {
         if (platform == null) {
             return;
         }
+        playerDeaths.tick();
         safely("onServerStopping", ServerHooks::onServerStopping);
     }
 
@@ -416,7 +417,7 @@ public final class TalkboxRuntime {
         McServerPlatform current = platform;
         UUID id = player.getUUID();
         interactGuard.forget(id);
-        playerDeaths.forget(id);
+        playerDeaths.flush(id);
         current.talkTracker().forgetPlayer(id);
         current.watcher().forget(id);
         current.stage().forget(id);

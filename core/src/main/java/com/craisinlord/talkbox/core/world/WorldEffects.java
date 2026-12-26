@@ -7,6 +7,10 @@ import java.util.List;
 public interface WorldEffects {
     List<ReceivedItem> giveItem(ItemStackSpec stack);
 
+    default boolean canGiveItem(ItemStackSpec stack) {
+        return true;
+    }
+
     int takeItems(ItemMatcher matcher, int count);
 
     default boolean takeAllItems(List<ItemTake> takes) {

@@ -2,6 +2,7 @@ package com.craisinlord.talkbox.core.sequence.server;
 
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.load.ContentSet;
+import com.craisinlord.talkbox.core.platform.NpcHandle;
 import com.craisinlord.talkbox.core.platform.TbLog;
 import com.craisinlord.talkbox.core.sequence.SequenceCategoryLoader;
 import com.craisinlord.talkbox.core.sequence.StepAction;
@@ -12,13 +13,16 @@ import com.craisinlord.talkbox.core.sequence.net.SequenceSkipRequest;
 import com.craisinlord.talkbox.core.sequence.timeline.Timeline;
 import com.craisinlord.talkbox.core.sequence.timeline.TimelineCompiler;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -115,6 +119,10 @@ public final class SequenceService {
         return start(request, null);
     }
 
+    public Optional<UUID> startAgain(SequenceStartRequest request, int steps, Set<Integer> ran, Set<Integer> passed) {
+        return start(request, null, player -> player.alreadyRan(steps, ran, passed));
+    }
+
     public Optional<UUID> startFrom(SequenceStartRequest request, String track, int step) {
         Timeline source;
         synchronized (this) {
@@ -158,7 +166,8 @@ public final class SequenceService {
             tracks.add(new com.craisinlord.talkbox.core.sequence.SequenceDefinition.Track(original.name(), steps));
         }
         var trimmed = new com.craisinlord.talkbox.core.sequence.SequenceDefinition(definition.id(), definition.skip(), definition.lockPlayer(),
-                definition.hideHud(), definition.letterbox(), definition.letterboxSize(), definition.participants(), tracks, definition.actors());
+                definition.hideHud(), definition.letterbox(), definition.letterboxSize(), definition.participants(), tracks, definition.actors(),
+                definition.protectPlayer());
         return start(request, TimelineCompiler.compile(trimmed));
     }
 
@@ -187,6 +196,10 @@ public final class SequenceService {
     }
 
     private Optional<UUID> start(SequenceStartRequest request, Timeline override) {
+        return start(request, override, player -> {});
+    }
+
+    private Optional<UUID> start(SequenceStartRequest request, Timeline override, Consumer<SequencePlayer> setup) {
         SequencePlayer player;
         synchronized (this) {
             Timeline timeline = override == null ? timelines.get(request.sequence()) : override;
@@ -206,7 +219,11 @@ public final class SequenceService {
             });
             player = new SequencePlayer(timeline, runId, tracked, skippable(request.player(), timeline), stage, output, log, lookaheadTicks);
             player.dialogues(dialogues);
-            active.put(request.player(), player);
+            setup.accept(player);
+            SequencePlayer displaced = active.put(request.player(), player);
+            if (displaced != null) {
+                displaced.cancel("Replaced by sequence " + request.sequence());
+            }
         }
         observer.started(player);
         if (player.isFinished()) {
@@ -292,7 +309,28 @@ public final class SequenceService {
         return any;
     }
 
+    public boolean finishLeaving(UUID player) {
+        SequencePlayer run = active(player).orElse(null);
+        if (run == null) {
+            return false;
+        }
+        run.leaveAlone(sharedNpcs(run));
+        return run.finishNow();
+    }
+
+    private synchronized Set<NpcHandle> sharedNpcs(SequencePlayer run) {
+        Set<NpcHandle> shared = new HashSet<>();
+        for (SequencePlayer other : active.values()) {
+            if (other != run) {
+                shared.addAll(other.cast());
+            }
+        }
+        shared.retainAll(run.cast());
+        return shared;
+    }
+
     public void onPlayerLeft(UUID player) {
+        active(player).ifPresent(run -> run.leaveAlone(sharedNpcs(run)));
         cancel(player, "Player left");
     }
 

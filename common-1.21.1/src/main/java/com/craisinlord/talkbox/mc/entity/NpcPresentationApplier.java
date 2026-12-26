@@ -3,6 +3,7 @@ package com.craisinlord.talkbox.mc.entity;
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.content.NpcDefinition;
 import com.craisinlord.talkbox.core.world.ItemStackSpec;
+import com.craisinlord.talkbox.core.npc.VillagerDress;
 import com.craisinlord.talkbox.mc.server.ItemMatching;
 import com.craisinlord.talkbox.mc.text.McText;
 import com.mojang.datafixers.util.Pair;
@@ -22,6 +23,7 @@ import net.minecraft.world.item.ItemStack;
 public final class NpcPresentationApplier {
     private static final TbId PLAYER_TYPE = TbId.of("minecraft", "player");
     private static final TbId NPC_TYPE = TbId.talkbox("npc");
+    static final String DRESS_SEPARATOR = "#";
 
     private final ItemMatching items;
 
@@ -55,7 +57,7 @@ public final class NpcPresentationApplier {
         npc.setSlimArms(look.slimArms());
         npc.setNpcPose(look.pose());
         npc.setShowArmor(look.showArmor());
-        npc.setDisguise(disguise(look.entityType()));
+        npc.setDisguise(disguise(look.entityType(), look.villager()));
         npc.setModel(look.model());
         applyEquipment(npc, look.equipment());
         AttributeInstance scale = npc.getAttribute(Attributes.SCALE);
@@ -64,8 +66,11 @@ public final class NpcPresentationApplier {
         }
     }
 
-    static String disguise(TbId type) {
-        return type == null || type.equals(PLAYER_TYPE) || type.equals(NPC_TYPE) ? "" : type.toString();
+    static String disguise(TbId type, VillagerDress dress) {
+        if (type == null || type.equals(PLAYER_TYPE) || type.equals(NPC_TYPE)) {
+            return "";
+        }
+        return dress == null ? type.toString() : type + DRESS_SEPARATOR + dress.encode();
     }
 
     public void showEquipment(ServerPlayer viewer, Entity entity, Map<String, ItemStackSpec> equipment) {
@@ -96,6 +101,9 @@ public final class NpcPresentationApplier {
 
     private void applyEquipment(TalkboxNpcEntity npc, Map<String, ItemStackSpec> equipment) {
         stacks(equipment).forEach((slot, next) -> {
+            if (slot == EquipmentSlot.MAINHAND && npc.combat().keepsWeapon(next)) {
+                return;
+            }
             if (!ItemStack.matches(npc.getItemBySlot(slot), next)) {
                 npc.setItemSlot(slot, next);
             }

@@ -30,6 +30,10 @@ public final class CameraSolver {
 
     public interface Shots {
         CameraPose pose(Cue cue, Cue.CameraKey key);
+
+        default boolean settled(Cue cue) {
+            return true;
+        }
     }
 
     public static CameraPose solve(List<Cue> camera, long timeMs, CameraPose origin, Function<WireAnchor, Vec3> resolve, boolean cut,
@@ -56,8 +60,12 @@ public final class CameraSolver {
         looks[0] = origin.lookPoint();
         fovs[0] = origin.fov();
         rolls[0] = origin.roll();
+        int needed = firstNeeded(camera, first, count);
         for (int j = 1; j <= count; j++) {
             Cue cue = camera.get(first + j - 1);
+            if (j < needed && (!isShot(cue) || shots.settled(cue))) {
+                continue;
+            }
             if (cue.body() instanceof Cue.CameraOrbit orbit) {
                 points[j] = orbitPoint(orbit, 1, resolve);
                 looks[j] = orbitLook(orbit, resolve);
@@ -130,6 +138,19 @@ public final class CameraSolver {
         }
         float roll = level ? 0f : (float) (rolls[count - 1] + (rolls[count] - rolls[count - 1]) * e);
         return CameraPose.looking(position, look, fov).rolled(roll);
+    }
+
+    private static int firstNeeded(List<Cue> camera, int first, int count) {
+        for (int j = count - 2; j > 1; j--) {
+            if (isShot(camera.get(first + j - 1))) {
+                return j;
+            }
+        }
+        return 1;
+    }
+
+    private static boolean isShot(Cue cue) {
+        return cue.body() instanceof Cue.CameraKey key && key.shot() != null;
     }
 
     private static Vec3 orbitPoint(Cue.CameraOrbit orbit, double progress, Function<WireAnchor, Vec3> resolve) {

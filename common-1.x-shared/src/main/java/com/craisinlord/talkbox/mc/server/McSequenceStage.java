@@ -3,6 +3,7 @@ package com.craisinlord.talkbox.mc.server;
 import com.craisinlord.talkbox.core.ability.MountSpec;
 import com.craisinlord.talkbox.core.ability.SpellCast;
 import com.craisinlord.talkbox.core.api.TbId;
+import com.craisinlord.talkbox.core.integration.RunningServer;
 import com.craisinlord.talkbox.core.facing.Facing;
 import com.craisinlord.talkbox.core.facing.FacingBody;
 import com.craisinlord.talkbox.core.facing.FacingMode;
@@ -52,15 +53,18 @@ public final class McSequenceStage implements MotionStage {
 
     public void tick() {
         locks.tick();
+        PlayerShields.tick(platform);
         AbilityStage.sweep(platform.server());
     }
 
     public void forget(UUID player) {
         locks.release(player);
+        PlayerShields.forget(player);
     }
 
     public void clear() {
         locks.clear();
+        PlayerShields.clear();
     }
 
     @Override
@@ -444,6 +448,16 @@ public final class McSequenceStage implements MotionStage {
     }
 
     @Override
+    public void protectPlayer(UUID player, boolean on) {
+        ServerPlayer online = platform.player(player);
+        if (!on) {
+            PlayerShields.lower(platform.server(), player);
+        } else if (online != null) {
+            PlayerShields.raise(online);
+        }
+    }
+
+    @Override
     public Optional<StructureFrame> structureAt(UUID player, String selector) {
         ServerPlayer online = platform.player(player);
         return online == null ? Optional.empty() : McStructures.frameAt(online, selector);
@@ -452,6 +466,11 @@ public final class McSequenceStage implements MotionStage {
     @Override
     public Optional<StructureFrame> pieceAt(UUID player, String selector) {
         ServerPlayer online = platform.player(player);
-        return online == null ? Optional.empty() : McPieces.frameAt(online, selector);
+        if (online == null) {
+            return Optional.empty();
+        }
+        Optional<StructureFrame> built = selector == null || selector.endsWith("*") ? Optional.empty()
+                : RunningServer.get().flatMap(running -> running.builds().frame(player, TbId.parse(selector, "minecraft")));
+        return built.isPresent() ? built : McPieces.frameAt(online, selector);
     }
 }

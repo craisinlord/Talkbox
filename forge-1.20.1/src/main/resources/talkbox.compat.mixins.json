@@ -1,0 +1,14 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.craisinlord.talkbox.forge.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "talkbox.refmap.json",
+  "mixins": [
+    "DragonGroundFireMixin",
+    "RiderHitMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

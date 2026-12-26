@@ -257,8 +257,9 @@ public final class TriggerEventParser {
         } catch (IllegalArgumentException e) {
             throw ctx.at("variable").fail("Invalid variable '" + text + "': " + e.getMessage());
         }
-        if (ref.scope() != VariableScope.PLAYER && ref.scope() != VariableScope.GLOBAL) {
-            throw ctx.at("variable").fail("A flag trigger watches a player.* or global.* variable, not '" + text + "'");
+        if (ref.scope() != VariableScope.PLAYER && ref.scope() != VariableScope.GLOBAL && ref.scope() != VariableScope.VILLAGE
+                && ref.scope() != VariableScope.TEAM) {
+            throw ctx.at("variable").fail("A flag trigger watches a player.*, team.*, village.* or global.* variable, not '" + text + "'");
         }
         Value to = null;
         if (JsonFields.has(obj, "to")) {

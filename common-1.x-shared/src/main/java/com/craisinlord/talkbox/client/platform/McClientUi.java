@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -77,7 +78,14 @@ public final class McClientUi implements ClientUi {
             return;
         }
         if (!(minecraft.screen instanceof ConversationScreen)) {
+            closeContainer(minecraft);
             minecraft.setScreen(new ConversationScreen(view, intents, services.get()));
+        }
+    }
+
+    private static void closeContainer(Minecraft minecraft) {
+        if (minecraft.screen instanceof AbstractContainerScreen<?> && minecraft.player != null) {
+            minecraft.player.closeContainer();
         }
     }
 
@@ -118,6 +126,7 @@ public final class McClientUi implements ClientUi {
         }
         Minecraft minecraft = Minecraft.getInstance();
         if (!(minecraft.screen instanceof TradeScreen) && !(minecraft.screen instanceof EditorPanel)) {
+            closeContainer(minecraft);
             minecraft.setScreen(new TradeScreen(controller, platform, services.get()));
         }
     }

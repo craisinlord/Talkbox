@@ -109,7 +109,7 @@ public record BattleDefinition(
             }
             try {
                 double value = expression.evaluate(ctx).asNumber();
-                return Double.isFinite(value) ? (int) Math.max(0, Math.min(MAX_ALLIES, Math.floor(value))) : 0;
+                return Double.isFinite(value) ? (int) Math.max(0, Math.min(MAX_ENEMIES, Math.floor(value))) : 0;
             } catch (RuntimeException e) {
                 return 0;
             }

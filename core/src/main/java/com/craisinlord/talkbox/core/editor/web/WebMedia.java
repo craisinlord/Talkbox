@@ -1,6 +1,10 @@
 package com.craisinlord.talkbox.core.editor.web;
 
 import com.craisinlord.talkbox.core.api.TbId;
+import com.craisinlord.talkbox.core.editor.json.JsonEdit;
+import com.craisinlord.talkbox.core.editor.json.JsonEditException;
+import com.craisinlord.talkbox.core.editor.json.JsonPath;
+import com.craisinlord.talkbox.core.editor.json.JsonSplicer;
 import com.craisinlord.talkbox.core.editor.server.EditorFileException;
 import com.craisinlord.talkbox.core.editor.server.EditorFiles;
 import com.craisinlord.talkbox.core.editor.server.EditorPaths;
@@ -11,6 +15,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -283,39 +288,60 @@ final class WebMedia {
         EditorFiles files = frame.files();
         EditorFiles.Target target = frame.creator().create(source, new ContentKey(EditorPaths.SOUND_EVENTS, new TbId(id.namespace(), "sounds")));
         String before = files.revision(target);
-        JsonObject events = new JsonObject();
-        if (!before.equals(EditorFiles.ABSENT)) {
+        String name = id.path();
+        String text;
+        if (before.equals(EditorFiles.ABSENT)) {
+            if (sound == null) return Optional.empty();
+            JsonObject events = new JsonObject();
+            events.add(name, event(id, sound));
+            text = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(events) + "\n";
+        } else {
+            String old = files.read(target).text();
+            JsonObject events;
             try {
-                JsonElement parsed = JsonParser.parseString(files.read(target).text());
+                JsonElement parsed = JsonParser.parseString(old);
                 if (!parsed.isJsonObject()) throw new WebException(409, "sounds.json in that pack is not a JSON object; fix it first");
                 events = parsed.getAsJsonObject();
             } catch (RuntimeException e) {
                 throw new WebException(409, "sounds.json in that pack is not valid JSON; fix it first");
             }
+            Optional<JsonEdit> edit = soundEdit(events, id, sound);
+            if (edit.isEmpty()) return Optional.empty();
+            if (sound == null && events.size() == 1) {
+                files.delete(target, before, workspace.author(), time);
+                return Optional.of(new EditorWorkspace.Written(target, null, null, false, "", before, EditorFiles.ABSENT));
+            }
+            try {
+                text = JsonSplicer.apply(old, List.of(edit.get())).text();
+            } catch (JsonEditException e) {
+                throw new WebException(409, "sounds.json in that pack cannot be changed: " + e.getMessage());
+            }
         }
-        String name = id.path();
-        if (sound == null) {
-            if (!ours(events.get(name), id)) return Optional.empty();
-            events.remove(name);
-        } else {
-            if (events.has(name) && !ours(events.get(name), id)) return Optional.empty();
-            JsonObject entry = new JsonObject();
-            JsonArray list = new JsonArray();
-            JsonObject one = new JsonObject();
-            one.addProperty("name", id.toString());
-            if (sound.seconds() > STREAM_SECONDS) one.addProperty("stream", true);
-            list.add(one);
-            entry.add("sounds", list);
-            events.add(name, entry);
-        }
-        if (events.size() == 0 && !before.equals(EditorFiles.ABSENT)) {
-            files.delete(target, before, workspace.author(), time);
-            return Optional.of(new EditorWorkspace.Written(target, null, null, false, "", before, EditorFiles.ABSENT));
-        }
-        String text = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(events) + "\n";
-        if (!before.equals(EditorFiles.ABSENT) && files.read(target).text().equals(text)) return Optional.empty();
         String revision = files.write(target, text, before, workspace.author(), time);
         return Optional.of(new EditorWorkspace.Written(target, null, null, false, text, before, revision));
+    }
+
+    private static Optional<JsonEdit> soundEdit(JsonObject events, TbId id, Sound sound) {
+        String name = id.path();
+        if (sound != null && !events.has(name)) return Optional.of(new JsonEdit.Insert(JsonPath.ROOT, events.size(), name, event(id, sound)));
+        if (!ours(events.get(name), id)) return Optional.empty();
+        if (sound == null) return Optional.of(new JsonEdit.Remove(JsonPath.of(name)));
+        JsonElement one = events.getAsJsonObject(name).getAsJsonArray("sounds").get(0);
+        if (sound.seconds() <= STREAM_SECONDS || one.isJsonObject() && one.getAsJsonObject().has("stream")) return Optional.empty();
+        JsonPath path = JsonPath.of(name, "sounds").index(0);
+        return Optional.of(one.isJsonObject() ? new JsonEdit.Insert(path, one.getAsJsonObject().size(), "stream", new JsonPrimitive(true))
+                : new JsonEdit.Set(path, event(id, sound).getAsJsonArray("sounds").get(0)));
+    }
+
+    private static JsonObject event(TbId id, Sound sound) {
+        JsonObject entry = new JsonObject();
+        JsonArray list = new JsonArray();
+        JsonObject one = new JsonObject();
+        one.addProperty("name", id.toString());
+        if (sound.seconds() > STREAM_SECONDS) one.addProperty("stream", true);
+        list.add(one);
+        entry.add("sounds", list);
+        return entry;
     }
 
     private static void prune(Path file) {

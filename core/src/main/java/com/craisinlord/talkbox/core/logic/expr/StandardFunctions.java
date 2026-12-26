@@ -1,6 +1,7 @@
 package com.craisinlord.talkbox.core.logic.expr;
 
 import com.craisinlord.talkbox.core.api.TbId;
+import com.craisinlord.talkbox.core.construct.BuildStatus;
 import com.craisinlord.talkbox.core.logic.EvalContext;
 import com.craisinlord.talkbox.core.relationship.Tier;
 import com.craisinlord.talkbox.core.api.Value;
@@ -47,11 +48,19 @@ final class StandardFunctions {
         r.register("stage", 1, 1, (ctx, a) -> Value.of(id(a[0], ctx).flatMap(q -> ctx.quests().currentStage(q)).orElse("")));
         r.register("quest_completions", 1, 1, (ctx, a) -> Value.of(id(a[0], ctx).map(q -> ctx.quests().timesCompleted(q)).orElse(0)));
         r.register("quest_time_left", 1, 1, (ctx, a) -> Value.of(id(a[0], ctx).map(q -> secondsLeft(ctx, q)).orElse(-1L)));
+        r.register("build_state", 1, 1, (ctx, a) -> Value.of(build(ctx, a).state().serializedName()));
+        r.register("build_percent", 1, 1, (ctx, a) -> Value.of(build(ctx, a).percent()));
+        r.register("build_stage", 1, 1, (ctx, a) -> Value.of(build(ctx, a).step()));
+        r.register("build_missing", 1, 1, (ctx, a) -> Value.of(build(ctx, a).missingItems()));
         r.register("mod", 1, 1, (ctx, a) -> Value.of(ctx.world().isModLoaded(a[0].asString())));
         r.register("min", 2, 2, (ctx, a) -> Value.of(Math.min(a[0].asNumber(), a[1].asNumber())));
         r.register("max", 2, 2, (ctx, a) -> Value.of(Math.max(a[0].asNumber(), a[1].asNumber())));
         r.register("abs", 1, 1, (ctx, a) -> Value.of(Math.abs(a[0].asNumber())));
         r.register("floor", 1, 1, (ctx, a) -> Value.of(Math.floor(a[0].asNumber())));
+    }
+
+    private static BuildStatus build(EvalContext ctx, Value[] args) {
+        return id(args[0], ctx).map(id -> ctx.buildView().status(id, null)).orElse(BuildStatus.NOT_STARTED);
     }
 
     private static long secondsLeft(EvalContext ctx, TbId quest) {

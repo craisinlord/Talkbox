@@ -3,6 +3,7 @@ package com.craisinlord.talkbox.core.logic;
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.battle.BattleAccess;
 import com.craisinlord.talkbox.core.behavior.server.NpcStatus;
+import com.craisinlord.talkbox.core.construct.BuildView;
 import com.craisinlord.talkbox.core.quest.QuestView;
 import com.craisinlord.talkbox.core.relationship.server.RelationshipView;
 import com.craisinlord.talkbox.core.runtime.resume.ResumeAccess;
@@ -48,6 +49,10 @@ public interface EvalContext {
 
     default RelationshipView relationships() {
         return RelationshipView.NONE;
+    }
+
+    default BuildView buildView() {
+        return BuildView.NONE;
     }
 
     default ResumeAccess resumes() {

@@ -23,7 +23,7 @@ public final class CombatParser {
     public static final int MAX_FILTER_ENTRIES = 64;
     private static final String[] FIELDS = {
         "role", "side", "weapon", "attack_damage", "attack_speed", "range", "health", "armor", "targets", "avoid", "downed", "projectile",
-        "on_attack", AbilityParser.SPELLS, "better_combat", "combat_roll"
+        "on_attack", AbilityParser.SPELLS, "better_combat", "combat_roll", "fight_club"
     };
     private static final Set<TbId> SHOOTERS = Set.of(CombatSpec.BOW, CombatSpec.CROSSBOW, CombatSpec.TRIDENT);
 
@@ -53,6 +53,7 @@ public final class CombatParser {
                 : List.of();
         boolean betterCombat = fields.optBool("better_combat", true);
         boolean combatRoll = fields.optBool("combat_roll", true);
+        boolean fightClub = fields.optBool("fight_club", true);
         if (role == CombatRole.CASTER && projectile == null && onAttack == null && spells.isEmpty()) {
             throw fields.at("role").fail("A caster needs \"spells\", a \"projectile\" or an \"on_attack\" event");
         }
@@ -69,7 +70,7 @@ public final class CombatParser {
         }
         fields.finish();
         return new CombatSpec(role, side, weapon, damage, speed, range, health, armor, targets, avoid, downed, projectile, onAttack, spells,
-                betterCombat, combatRoll);
+                betterCombat, combatRoll, fightClub);
     }
 
     public static CombatRole role(String name, ParseContext ctx) throws ContentException {

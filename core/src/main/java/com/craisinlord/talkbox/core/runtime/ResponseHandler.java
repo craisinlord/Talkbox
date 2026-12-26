@@ -8,6 +8,7 @@ import com.craisinlord.talkbox.core.debug.TraceEvent;
 import com.craisinlord.talkbox.core.debug.TraceSink;
 import com.craisinlord.talkbox.core.logic.Action;
 import com.craisinlord.talkbox.core.logic.ActionContext;
+import com.craisinlord.talkbox.core.logic.Condition;
 import com.craisinlord.talkbox.core.net.NetLimits;
 import com.craisinlord.talkbox.core.runtime.InputResult.Rejection;
 import com.craisinlord.talkbox.core.runtime.effect.EndReason;
@@ -89,19 +90,29 @@ final class ResponseHandler {
             return InputResult.rejected(Rejection.SESSION_ENDED, "Invalid input variable");
         }
         Variables variables = context.variables();
-        Optional<Value> previous = variables.find(ref);
-        variables.set(ref, Value.of(value));
+        Value answer = Value.of(value);
         Target next = input.then();
-        if (input.validation() != null && !Guard.test(input.validation(), context).passed()) {
+        if (input.validation() == null || passes(input.validation(), variables.unobserved(), ref, answer)) {
+            variables.set(ref, answer);
+        } else {
+            next = input.onInvalid() != null ? input.onInvalid() : new Target.Node(input.id());
+        }
+        continuation.resume(prompt.dialogue(), next, List.of());
+        return InputResult.ACCEPTED;
+    }
+
+    private boolean passes(Condition validation, Variables variables, VariableRef ref, Value answer) {
+        Optional<Value> previous = variables.find(ref);
+        variables.set(ref, answer);
+        try {
+            return Guard.test(validation, context).passed();
+        } finally {
             if (previous.isPresent()) {
                 variables.set(ref, previous.get());
             } else {
                 variables.remove(ref);
             }
-            next = input.onInvalid() != null ? input.onInvalid() : new Target.Node(input.id());
         }
-        continuation.resume(prompt.dialogue(), next, List.of());
-        return InputResult.ACCEPTED;
     }
 
     InputResult handIn(Prompt prompt, int offered) {

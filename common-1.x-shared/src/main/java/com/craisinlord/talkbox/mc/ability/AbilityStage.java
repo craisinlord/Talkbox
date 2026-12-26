@@ -214,7 +214,7 @@ public final class AbilityStage {
         List<Entity> orphans = new ArrayList<>();
         for (ServerLevel level : server.getAllLevels()) {
             for (Entity entity : level.getAllEntities()) {
-                if (Companions.orphan(entity)) {
+                if (Companions.orphan(entity) || Companions.duplicate(entity)) {
                     orphans.add(entity);
                 }
             }

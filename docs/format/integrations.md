@@ -85,7 +85,9 @@ With [GeckoLib](https://www.curseforge.com/minecraft/mc-mods/geckolib) on the cl
 - Talkbox always draws its own world marker and tracker arrow, with or without a map mod. Details: [quests.md](quests.md#waypoints).
 
 ## Teams (Ember's Claims)
-With Ember's Claims (NeoForge and Fabric 1.21.1, 26.1 and 26.2, Forge 1.20.1), `team.` variables are shared by everyone in the player's party. A player without a party, or in their personal team, keeps `team.` variables to themselves; what they set alone does not carry into a party they join later. Only the player who sets a `team.` variable gets triggers and criteria for it at once; teammates see the new value the next time a condition is checked.
+With Ember's Claims (NeoForge and Fabric 1.21.1, 26.1 and 26.2, Forge 1.20.1), or its newer version Ember's Teams and Claims (NeoForge 1.21.1), `team.` variables are shared by everyone in the player's party. A player without a party, or in their personal team, keeps `team.` variables to themselves.
+
+Joining a party merges the player's `team.` variables into it: a flag that is true on either side stays true, the higher number wins, and the party's text is kept. Leaving a party gives the player a copy of its variables. If the player comes back to the same party, copies they have not changed since are not merged again, so what the party reset stays reset. Changes made while a player is offline are caught up when they join the server.
 
 ```json
 { "type": "talkbox:set_flag", "flag": "team.found_the_map" }
@@ -93,7 +95,7 @@ With Ember's Claims (NeoForge and Fabric 1.21.1, 26.1 and 26.2, Forge 1.20.1), `
 { "type": "talkbox:in_team", "min": 3 }
 ```
 
-`talkbox:in_team` passes when the player is in a party, optionally with a comparison on its member count. Everything else (NPC memory, relationships, Talkbox quests) stays per player.
+`talkbox:in_team` passes when the player is in a party, optionally with a comparison on its member count. The `teamRelationships` feature also shares [relationships](relationships.md#sharing-with-a-team). NPC memory and Talkbox quests stay per player.
 
 ## Books (Patchouli)
 `talkbox:open_book` opens a Patchouli book for the player (NeoForge and Fabric 1.21.1 and 26.1, Forge 1.20.1): `book` (id; the namespace defaults to `patchouli`), optional `entry` (namespace defaults to the book's) and `page` (default 0). Opening a book closes the conversation screen, so put it on a node that ends the conversation.
@@ -131,7 +133,7 @@ Immersive Optimization never slows down an NPC that is talking, scripted by a se
 See [settings](settings.md) for what the screen contains.
 
 ## Controllers (Controlify)
-Controlify is supported on Fabric and NeoForge for 1.21.1 (Controlify 3.0.1 LTS), 26.1, 26.2 and 26.3 (Controlify 3.5.3). Forge 1.20.1 has no Controlify build (Controlify's 1.20.1 releases are Fabric-only), so there is no controller support there.
+Controlify is supported on Fabric and NeoForge for 1.21.1 (Controlify 3.0.1 LTS), 26.1, 26.2 and 26.3 (Controlify 3.5.3), and 26.4 (Controlify 4.1.0). Forge 1.20.1 has no Controlify build (Controlify's 1.20.1 releases are Fabric-only), so there is no controller support there.
 
 Talkbox registers its own Controlify binds (category "Talkbox", rebindable in Controlify's settings):
 

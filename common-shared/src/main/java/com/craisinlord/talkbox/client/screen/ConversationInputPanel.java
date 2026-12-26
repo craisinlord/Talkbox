@@ -16,6 +16,8 @@ public final class ConversationInputPanel {
     private final ConversationIntents intents;
     private EditBox field;
     private boolean active;
+    private boolean refocus;
+    private int allowed = DEFAULT_MAX_LENGTH;
 
     public ConversationInputPanel(ConversationIntents intents) {
         this.intents = intents;
@@ -25,11 +27,12 @@ public final class ConversationInputPanel {
         String previous = field == null ? "" : field.getValue();
         field = new EditBox(font, 0, 0, Math.max(1, screenWidth / 2), FIELD_HEIGHT, HINT);
         field.setHint(HINT);
-        field.setMaxLength(DEFAULT_MAX_LENGTH);
+        field.setMaxLength(allowed);
         field.setValue(previous);
         field.setVisible(active);
         field.active = active;
         adder.accept(field);
+        refocus = active;
     }
 
     public void sync(boolean shouldBeActive, int maxLength, Screen screen) {
@@ -44,8 +47,12 @@ public final class ConversationInputPanel {
             if (active) {
                 screen.setFocused(field);
             }
+        } else if (refocus) {
+            screen.setFocused(field);
         }
-        field.setMaxLength(maxLength > 0 ? maxLength : DEFAULT_MAX_LENGTH);
+        refocus = false;
+        allowed = maxLength > 0 ? maxLength : DEFAULT_MAX_LENGTH;
+        field.setMaxLength(allowed);
     }
 
     public void position(ConversationLayout layout, ThemeDefinition theme) {

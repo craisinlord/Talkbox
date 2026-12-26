@@ -12,7 +12,10 @@
     "MouseHandlerMixin",
     "MultiLineEditBoxAccessor",
     "SoundEngineAccessor",
-    "SoundManagerAccessor"
+    "SoundManagerAccessor",
+    "VillagerProfessionLayerMixin",
+    "VillagerRendererMixin",
+    "VillagerTextureMixin"
   ],
   "injectors": {
     "defaultRequire": 1

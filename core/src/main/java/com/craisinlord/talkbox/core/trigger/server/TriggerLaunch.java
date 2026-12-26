@@ -12,7 +12,7 @@ import java.util.function.BooleanSupplier;
 
 public record TriggerLaunch(UUID player, String source, int priority, TriggerBusy busy, long expiresAtTick, BooleanSupplier stillValid,
         Target start, List<Action> actions, TbId npc, TbId speaker, String itemHandle, TriggerKind kind, Runnable onLaunched,
-        Runnable onBegin, Runnable onEnd) {
+        Runnable onBegin, Runnable onEnd, long calmUntilTick) {
     public enum Outcome { LAUNCHED, QUEUED, SKIPPED, FAILED }
 
     public TriggerLaunch {
@@ -26,7 +26,7 @@ public record TriggerLaunch(UUID player, String source, int priority, TriggerBus
 
     public TriggerLaunch(UUID player, String source, int priority, TriggerBusy busy, long expiresAtTick, BooleanSupplier stillValid,
             Target start, List<Action> actions, TbId npc, TbId speaker, String itemHandle, TriggerKind kind, Runnable onLaunched) {
-        this(player, source, priority, busy, expiresAtTick, stillValid, start, actions, npc, speaker, itemHandle, kind, onLaunched, null, null);
+        this(player, source, priority, busy, expiresAtTick, stillValid, start, actions, npc, speaker, itemHandle, kind, onLaunched, null, null, 0L);
     }
 
     public boolean actionsOnly() {

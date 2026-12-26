@@ -19,7 +19,7 @@ import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-final class CutsceneShots {
+final class CutsceneShots implements CameraSolver.Shots {
     private static final Vec3 EYES = new Vec3(0, Anchor.EYE_HEIGHT, 0);
 
     private final CinematicView view;
@@ -46,7 +46,13 @@ final class CutsceneShots {
         lastSide = CameraSide.RIGHT;
     }
 
-    CameraPose pose(Cue cue, Cue.CameraKey key) {
+    @Override
+    public boolean settled(Cue cue) {
+        return sides.containsKey(cue);
+    }
+
+    @Override
+    public CameraPose pose(Cue cue, Cue.CameraKey key) {
         Cue.Shot shot = key.shot();
         CameraStyle requested = cameras.get().resolve(shot.preset()).tuned(shot.tune());
         CameraStyle style = requested.placed();

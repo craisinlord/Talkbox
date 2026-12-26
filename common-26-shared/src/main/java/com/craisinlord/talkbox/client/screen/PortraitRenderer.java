@@ -99,8 +99,9 @@ public final class PortraitRenderer {
         float lookX = centerX - PortraitLook.offset(centerX - mouseX);
         float lookY = centerY - PortraitLook.offset(centerY - mouseY);
         graphics.scissor(x, y, x + size, y + size);
-        InventoryScreen.extractEntityInInventoryFollowsMouse(graphics.source(), x, top, x + size, bottom, scale,
-                ENTITY_Y_OFFSET, lookX, lookY, living);
+        PortraitPose.facingViewer(living, PortraitPose.degrees(centerX - lookX), PortraitPose.degrees(centerY - lookY),
+                () -> InventoryScreen.extractEntityInInventoryFollowsMouse(graphics.source(), x, top, x + size, bottom, scale,
+                        ENTITY_Y_OFFSET, lookX, lookY, living));
         graphics.endScissor();
     }
 }

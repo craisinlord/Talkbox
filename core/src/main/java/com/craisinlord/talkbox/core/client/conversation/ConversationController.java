@@ -38,6 +38,7 @@ import com.craisinlord.talkbox.core.present.layout.TextLayout;
 import com.craisinlord.talkbox.core.style.ColorResolver;
 import com.craisinlord.talkbox.core.style.SpeakerDefinition;
 import com.craisinlord.talkbox.core.style.ThemeDefinition;
+import com.craisinlord.talkbox.core.text.Localized;
 import com.craisinlord.talkbox.core.text.TextValue;
 import java.util.ArrayList;
 import java.util.List;
@@ -161,7 +162,7 @@ public final class ConversationController {
         String text = prompt == null ? "" : prompt.text().text();
         state.requestHandIn(message.seq(), prompt,
                 new HandInView(text, message.items().stream()
-                        .map(item -> new HandInView.Entry(item.itemId(), item.isTag(), item.count()))
+                        .map(item -> new HandInView.Entry(item.itemId(), item.isTag(), item.count(), item.stored()))
                         .toList()));
         if (autoCamera) {
             direct(director.handIn());
@@ -369,10 +370,7 @@ public final class ConversationController {
         if (input == null || !state.canAnswer(PromptKind.INPUT)) {
             return false;
         }
-        String clamped = input.clamp(text);
-        if (clamped.length() > NetLimits.MAX_INPUT_CHARS) {
-            clamped = clamped.substring(0, NetLimits.MAX_INPUT_CHARS);
-        }
+        String clamped = Localized.clip(input.clamp(text), NetLimits.MAX_INPUT_CHARS);
         send(new SubmitInput(state.sessionId(), state.pendingSeq(), clamped));
         state.addBacklog(new BacklogEntry(null, "", 0, clamped, true));
         return true;

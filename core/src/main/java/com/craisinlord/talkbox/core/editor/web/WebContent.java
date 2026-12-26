@@ -17,11 +17,11 @@ final class WebContent {
         this.workspace = workspace;
     }
 
-    void forget() {
+    synchronized void forget() {
         loaded = null;
     }
 
-    Loaded now() throws WebException {
+    synchronized Loaded now() throws WebException {
         String revision = workspace.revision();
         if (loaded == null || !loaded.revision().equals(revision)) {
             EditorWorkspace.Frame frame = workspace.frame();
@@ -31,7 +31,11 @@ final class WebContent {
         return loaded;
     }
 
-    ContentSnapshot with(Loaded now, List<WebChange> changes) throws WebException {
+    synchronized Loaded last() throws WebException {
+        return loaded == null ? now() : loaded;
+    }
+
+    synchronized ContentSnapshot with(Loaded now, List<WebChange> changes) throws WebException {
         return snapshot(now.frame(), now.assets(), WebChange.in(now.snapshot().sources(), changes));
     }
 

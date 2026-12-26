@@ -8,7 +8,9 @@ import dev.tysontheember.embersatlas.client.AtlasClient;
 import dev.tysontheember.embersatlas.marker.Marker;
 import dev.tysontheember.embersatlas.marker.MarkerStore;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -35,12 +37,7 @@ final class AtlasWaypoints implements WaypointSink {
         if (store == null) {
             return;
         }
-        boolean changed = false;
-        for (Marker marker : List.copyOf(store.all())) {
-            if (GROUP.equals(marker.group)) {
-                changed |= store.remove(marker.id);
-            }
-        }
+        Map<UUID, Marker> next = new LinkedHashMap<>();
         ClientLevel level = Minecraft.getInstance().level;
         for (QuestWaypointsMessage.Waypoint waypoint : waypoints) {
             String dimension = waypoint.dimension() != null ? waypoint.dimension().toString()
@@ -49,8 +46,7 @@ final class AtlasWaypoints implements WaypointSink {
                 continue;
             }
             Marker marker = new Marker();
-            marker.id = UUID.nameUUIDFromBytes(("talkbox:" + waypoint.quest() + "/" + waypoint.objective() + "/" + waypoint.label())
-                    .getBytes(StandardCharsets.UTF_8));
+            marker.id = UUID.nameUUIDFromBytes(("talkbox:" + waypoint.quest() + "/" + waypoint.objective()).getBytes(StandardCharsets.UTF_8));
             marker.dimension = dimension;
             marker.x = Mth.floor(waypoint.x());
             marker.y = Mth.floor(waypoint.y());
@@ -61,12 +57,28 @@ final class AtlasWaypoints implements WaypointSink {
             marker.waypoint = Boolean.TRUE;
             marker.created = System.currentTimeMillis();
             marker.repair();
-            store.add(marker);
-            changed = true;
+            next.put(marker.id, marker);
         }
-        if (changed) {
-            store.changed();
-            store.saveIfDirty();
+        for (Marker shown : List.copyOf(store.all())) {
+            if (!GROUP.equals(shown.group)) {
+                continue;
+            }
+            Marker update = next.remove(shown.id);
+            if (update == null) {
+                store.remove(shown.id);
+            } else {
+                move(shown, update);
+            }
         }
+        next.values().forEach(store::add);
+        store.saveIfDirty();
+    }
+
+    private static void move(Marker shown, Marker update) {
+        shown.dimension = update.dimension;
+        shown.x = update.x;
+        shown.y = update.y;
+        shown.z = update.z;
+        shown.name = update.name;
     }
 }

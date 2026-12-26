@@ -16,7 +16,7 @@ public final class RateLimitConfig {
     public static RateLimitConfig defaults() {
         Map<MessageCategory, RateLimit> limits = new EnumMap<>(MessageCategory.class);
         limits.put(MessageCategory.HANDSHAKE, new RateLimit(4, 0.2));
-        limits.put(MessageCategory.DIALOGUE, new RateLimit(20, 10.0));
+        limits.put(MessageCategory.DIALOGUE, new RateLimit(20, 20.0));
         limits.put(MessageCategory.INPUT, new RateLimit(5, 1.0));
         limits.put(MessageCategory.QUEST, new RateLimit(10, 2.0));
         limits.put(MessageCategory.TRADE, new RateLimit(10, 5.0));

@@ -68,7 +68,8 @@ final class RelationshipBridge implements ServerService {
             return null;
         }
         UUID id = player.id();
-        return new Relationships(catalog(), () -> player.state().sections().get(RelationshipSection.SECTION), player.state()::markDirty,
+        return new Relationships(catalog(), () -> server.teams().relationshipValues(player),
+                () -> player.state().sections().get(RelationshipSection.SECTION), () -> server.teams().relationshipsChanged(player),
                 () -> server.platform().gameTime(), () -> day(id), new Sink(id));
     }
 
@@ -147,6 +148,7 @@ final class RelationshipBridge implements ServerService {
                 state.markDirty();
             }
         });
+        server.online(player).map(this::forPlayer).ifPresent(relationships -> relationships.resetAffinity(npc));
         if (server.online(player).isPresent()) {
             markNpc(player, npc);
         }
@@ -180,7 +182,7 @@ final class RelationshipBridge implements ServerService {
         Relationships relationships = forPlayer(online.get());
         RelationshipState state = online.get().state().sections().get(RelationshipSection.SECTION);
         if (action == null) {
-            return npc == null ? listNpcs(online.get(), relationships, state, name) : describeNpc(relationships, state, npc, name, day(player));
+            return npc == null ? listNpcs(online.get(), relationships, server.teams().relationshipValues(online.get()), name) : describeNpc(relationships, state, npc, name, day(player));
         }
         switch (action) {
             case "set":
@@ -197,11 +199,14 @@ final class RelationshipBridge implements ServerService {
                 return describeNpc(relationships, state, npc, name, day(player));
             case "reset":
                 if (npc == null) {
-                    int removed = state.clearNpcs();
-                    online.get().state().markDirty();
-                    fullSync.add(player);
+                    RelationshipState values = server.teams().relationshipValues(online.get());
+                    int removed = values.clearNpcs();
+                    state.clearNpcs();
+                    server.teams().relationshipsChanged(online.get());
+                    fullSync.addAll(server.teams().sharingRelationships(player));
                     return List.of("Reset affinity with " + removed + " NPC(s) for " + name);
                 }
+                relationships.resetAffinity(npc);
                 state.removeNpc(npc);
                 online.get().state().markDirty();
                 markNpc(player, npc);
@@ -480,24 +485,30 @@ final class RelationshipBridge implements ServerService {
 
         @Override
         public void affinityChanged(TbId npc, double old, double now, Tier oldTier, Tier newTier, Notify notify) {
-            markNpc(player, npc);
-            server.online(player).ifPresent(OnlinePlayer::markMarkersDirty);
-            toast(player, RelationshipSync.Kind.NPC, npc, oldTier, newTier, notify);
+            Set<UUID> sharing = server.teams().sharingRelationships(player);
+            for (UUID member : sharing) {
+                markNpc(member, npc);
+                server.online(member).ifPresent(OnlinePlayer::markMarkersDirty);
+                toast(member, RelationshipSync.Kind.NPC, npc, oldTier, newTier, notify);
+            }
             String oldId = oldTier == null ? null : oldTier.id();
             String newId = newTier == null ? null : newTier.id();
             server.react("affinity change", () -> {
                 TalkboxEvents.GLOBAL.affinityChanged(player, npc, old, now, oldId, newId);
                 if (newTier != null && !newId.equals(oldId)) {
-                    server.triggers().post(player, new Occurrence.AffinityTierChanged(npc, oldId, newId, oldTier == null || newTier.from() > oldTier.from()));
+                    Occurrence tierChanged = new Occurrence.AffinityTierChanged(npc, oldId, newId, oldTier == null || newTier.from() > oldTier.from());
+                    sharing.forEach(member -> server.triggers().post(member, tierChanged));
                 }
             });
         }
 
         @Override
         public void reputationChanged(TbId faction, double old, double now, Tier oldTier, Tier newTier, Notify notify) {
-            markFaction(player, faction);
-            server.online(player).ifPresent(OnlinePlayer::markMarkersDirty);
-            toast(player, RelationshipSync.Kind.FACTION, faction, oldTier, newTier, notify);
+            for (UUID member : server.teams().sharingRelationships(player)) {
+                markFaction(member, faction);
+                server.online(member).ifPresent(OnlinePlayer::markMarkersDirty);
+                toast(member, RelationshipSync.Kind.FACTION, faction, oldTier, newTier, notify);
+            }
             server.react("reputation change", () -> TalkboxEvents.GLOBAL.reputationChanged(player, faction, old, now,
                     oldTier == null ? null : oldTier.id(), newTier == null ? null : newTier.id()));
         }

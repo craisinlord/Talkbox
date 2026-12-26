@@ -196,13 +196,19 @@ final class WebListing {
     }
 
     static String assetSource(EditorWorkspace.Frame frame, Path assetPack) {
+        Optional<EditorWorkspace.Pack> known = packAt(frame, assetPack);
+        if (known.isPresent() && known.get().kind() == EditorWorkspace.Kind.FILES) return known.get().source();
         String name = assetPack.getFileName() == null ? "" : assetPack.getFileName().toString();
         String parent = assetPack.getParent() == null || assetPack.getParent().getFileName() == null ? "" : assetPack.getParent().getFileName().toString();
         if (parent.equals("packs")) return "global/" + name;
         if (parent.equals("dev")) return "dev/" + name;
         if (parent.equals("resourcepacks")) return "resources/" + name;
+        return known.map(EditorWorkspace.Pack::source).orElse("readonly/" + name);
+    }
+
+    private static Optional<EditorWorkspace.Pack> packAt(EditorWorkspace.Frame frame, Path assetPack) {
         String path = assetPack.toAbsolutePath().normalize().toString();
         return frame.packs().stream().filter(pack -> pack.folder() != null && Path.of(pack.folder()).toAbsolutePath().normalize().toString().equals(path))
-                .map(EditorWorkspace.Pack::source).findFirst().orElse("readonly/" + name);
+                .findFirst();
     }
 }

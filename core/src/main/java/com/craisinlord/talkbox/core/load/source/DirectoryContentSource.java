@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -97,6 +98,22 @@ public final class DirectoryContentSource implements ContentSource {
                 if (file.getFileName().toString().endsWith(EXTENSION)
                         && (attributes.isRegularFile() || attributes.isSymbolicLink() && Files.isRegularFile(file))) {
                     jsonFiles.put(file, attributes);
+                }
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult visitFileFailed(Path file, IOException e) {
+                if (!(e instanceof NoSuchFileException)) {
+                    problems.error(null, relative(file), "Could not read: " + e);
+                }
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult postVisitDirectory(Path folder, IOException e) {
+                if (e != null) {
+                    problems.error(null, relative(folder), "Could not list folder: " + e);
                 }
                 return FileVisitResult.CONTINUE;
             }

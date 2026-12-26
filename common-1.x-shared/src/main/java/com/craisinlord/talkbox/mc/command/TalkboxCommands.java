@@ -141,6 +141,7 @@ public final class TalkboxCommands {
         add(root, TalkboxPermission.COMMAND_TRIGGERS, StoryCommands.triggers());
         add(root, TalkboxPermission.COMMAND_REGIONS, StoryCommands.regions());
         add(root, TalkboxPermission.COMMAND_BATTLE, BattleCommands.battle());
+        add(root, TalkboxPermission.COMMAND_BUILD, BuildCommands.build());
         add(root, TalkboxPermission.COMMAND_RELATIONSHIP, RelationshipCommands.relationship());
         add(root, TalkboxPermission.COMMAND_REPUTATION, RelationshipCommands.reputation());
         add(root, TalkboxPermission.COMMAND_DEV, AuthoringCommands.dev());

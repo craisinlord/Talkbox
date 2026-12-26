@@ -67,6 +67,23 @@ public final class SequenceActors {
             return null;
         }
         List<Spawned> spawned = new ArrayList<>();
+        UUID key = UUID.randomUUID();
+        runs.put(key, spawned);
+        try {
+            spawn(player, definition, cast, ctx, stage, spawned);
+        } catch (RuntimeException e) {
+            release(key);
+            throw e;
+        }
+        if (spawned.isEmpty()) {
+            runs.remove(key);
+            return null;
+        }
+        return key;
+    }
+
+    private void spawn(UUID player, SequenceDefinition definition, Map<String, NpcHandle> cast, EvalContext ctx, SequenceStage stage,
+            List<Spawned> spawned) {
         Map<String, StructureFrame> frames = new HashMap<>();
         Optional<TbId> dimension = host.dimension(player);
         for (SequenceActor actor : definition.actors().values()) {
@@ -95,12 +112,12 @@ public final class SequenceActors {
                 host.warn("Actor '" + actor.alias() + "' (" + actor.npc() + ") could not be spawned");
                 continue;
             }
-            host.effect(dimension.get(), gate.orElse(pos), effect(actor.arrive()));
             spawned.add(new Spawned(entity.get(), actor.npc(), actor.standIn(), effect(actor.leave())));
             entities.add(entity.get());
             if (actor.standIn()) {
                 away.merge(actor.npc(), 1, Integer::sum);
             }
+            host.effect(dimension.get(), gate.orElse(pos), effect(actor.arrive()));
             host.handle(entity.get(), actor.npc()).ifPresent(handle -> {
                 cast.put(actor.alias(), handle);
                 if (actor.mount() != null) {
@@ -113,12 +130,6 @@ public final class SequenceActors {
                 }
             });
         }
-        if (spawned.isEmpty()) {
-            return null;
-        }
-        UUID key = UUID.randomUUID();
-        runs.put(key, spawned);
-        return key;
     }
 
     public void release(UUID key) {

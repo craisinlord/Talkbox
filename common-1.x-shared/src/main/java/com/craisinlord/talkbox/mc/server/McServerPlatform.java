@@ -4,6 +4,7 @@ import com.craisinlord.talkbox.core.ability.NpcAbilities;
 import com.craisinlord.talkbox.core.api.TbId;
 import com.craisinlord.talkbox.core.bark.server.HeldItem;
 import com.craisinlord.talkbox.core.behavior.server.MotionStage;
+import com.craisinlord.talkbox.core.construct.BuildStage;
 import com.craisinlord.talkbox.core.combat.CombatStage;
 import com.craisinlord.talkbox.core.content.NpcDefinition;
 import com.craisinlord.talkbox.core.criterion.CriterionEvent;
@@ -17,6 +18,7 @@ import com.craisinlord.talkbox.core.respawn.RespawnResult;
 import com.craisinlord.talkbox.core.sequence.server.SequenceStage;
 import com.craisinlord.talkbox.core.server.hooks.CommandFeedback;
 import com.craisinlord.talkbox.core.load.ContentCategories;
+import com.craisinlord.talkbox.core.village.Village;
 import com.craisinlord.talkbox.core.wand.WandTarget;
 import com.craisinlord.talkbox.core.world.ItemStackSpec;
 import com.craisinlord.talkbox.core.world.PieceFrame;
@@ -27,6 +29,7 @@ import com.craisinlord.talkbox.mc.TalkboxPermissions;
 import com.craisinlord.talkbox.mc.TalkboxRuntime;
 import com.craisinlord.talkbox.mc.ability.AbilityStage;
 import com.craisinlord.talkbox.mc.binding.BlockHandles;
+import com.craisinlord.talkbox.mc.construct.McBuildStage;
 import com.craisinlord.talkbox.mc.combat.McCombat;
 import com.craisinlord.talkbox.mc.command.SummonCommand;
 import com.craisinlord.talkbox.mc.criterion.TalkboxCriteria;
@@ -79,6 +82,7 @@ public final class McServerPlatform implements ServerPlatform {
     private final PlayerWatcher watcher;
     private final McSequenceStage stage;
     private final CombatStage combat;
+    private final BuildStage builds;
     private final Map<UUID, ServerPlayer> joining = new HashMap<>();
 
     public McServerPlatform(MinecraftServer server, TalkboxRuntime runtime) {
@@ -89,6 +93,7 @@ public final class McServerPlatform implements ServerPlatform {
         this.watcher = new PlayerWatcher(runtime);
         this.stage = new McSequenceStage(this);
         this.combat = McCombat.stage(this);
+        this.builds = new McBuildStage(this);
     }
 
     public MinecraftServer server() {
@@ -115,6 +120,29 @@ public final class McServerPlatform implements ServerPlatform {
     @Override
     public CombatStage combatStage() {
         return combat;
+    }
+
+    @Override
+    public Optional<Village> villageAt(UUID player) {
+        ServerPlayer online = player(player);
+        return online == null ? Optional.empty() : McVillages.at(online.serverLevel(), online.blockPosition());
+    }
+
+    @Override
+    public Optional<Village> villageOf(NpcHandle npc) {
+        if (npc.kind() == NpcHandle.Kind.BLOCK) {
+            return BlockHandles.parse(npc.handle()).flatMap(location -> {
+                ServerLevel level = server.getLevel(location.dimension());
+                return level == null ? Optional.empty() : McVillages.at(level, location.pos());
+            });
+        }
+        return findEntity(npc).flatMap(entity -> entity.level() instanceof ServerLevel level ? McVillages.at(level, entity.blockPosition())
+                : Optional.empty());
+    }
+
+    @Override
+    public BuildStage buildStage() {
+        return builds;
     }
 
     public McSequenceStage stage() {

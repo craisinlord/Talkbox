@@ -41,6 +41,7 @@ Play a sequence from a dialogue with the target `@sequence:<id>` (in a choice's 
 | `format` | `1` | File format version. |
 | `skippable` | `true` | `true`, `false`, or `"after_seen"` (skippable only once the player has finished it before). The server rule `allowSkipCutscenes` in `config/talkbox/talkbox.json` can forbid skipping everywhere. Players skip by **holding** the skip key for one second (default **Backspace**, rebindable in Controls as "Skip Cutscene (hold)"; a progress bar with the key name is shown while a skippable sequence plays). |
 | `lock_player` | `true` | Freeze player movement while it plays. |
+| `protect_player` | same as `lock_player` | While it plays and for 2 seconds after, nothing hurts the player and mobs neither target nor attack them. `/kill` and the void still work. Other players are not protected, and mobs may turn to them. Enemies of a running battle go back to the player afterwards. Set it to `false` for a sequence that is meant to hurt the player, for example with `/damage`. |
 | `hide_hud` | `false` | Hide the HUD while it plays. |
 | `letterbox` | `false` | Cinematic bars that slide in at the start: `true`, or `{ "size": 0.12 }` (fraction of the screen height per bar). |
 | `participants` | none | Short names for the NPCs you use, mapped to NPC ids: `{ "brom": "example:brom" }`. Steps refer to NPCs by these names. When the sequence plays inside a conversation, the conversation's NPC entities are used. `player`, `world`, `structure` and `piece` are reserved. |
@@ -271,7 +272,7 @@ A `dialogue` step opens a conversation the player clicks through while the scene
 
 | Type | Fields |
 |---|---|
-| `wait` | `seconds`, **or** `until` (an event id) with an optional `timeout` (seconds, `0` = forever). An event only counts once the track has reached the wait. |
+| `wait` | `seconds`, **or** `until` (an event id) with an optional `timeout` (seconds, `0` = forever). An event counts once the track has reached the wait, or while the waiting step right before it (such as a `dialogue`) is still open. |
 | `wait_for_tracks` | `tracks` (a name or list; omit to wait for every other track). |
 
 ### Steps from other mods
@@ -293,6 +294,8 @@ When the player skips:
 - Gestures, emotes, particles, sounds and all screen and camera effects are dropped.
 - An open `dialogue` is closed without running its actions; remaining `dialogue` steps are dropped.
 - Steps from other mods decide for themselves what is left of them.
+
+When the player leaves or the server stops during a sequence, it ends as if it was skipped, even if `skippable` is `false`, so its remaining `run_actions` are not lost. An NPC that also plays in another player's running sequence is left where it is. The sequence is not skipped when that would pass something the player still has to do: a `wait` with `until` and no `timeout` that is followed by actions, or a `dialogue` that is open or still to come. It is also not skipped while the player is dead. It then ends without its remaining actions. If a trigger started it, it plays again from the beginning shortly after the player is back (and alive), without the trigger's `actions` and without the `run_actions` and finished `dialogue` steps that already ran, even if the trigger is `once`. A `wait` with `until` that was already passed is not waited for again, and one without a `timeout` is given up after 60 seconds, because its event may have come while the player was away. A sequence played from a conversation follows the skip rules above, except that being dead does not matter; if it cannot be skipped, it just ends with the conversation.
 
 ## Accessibility
 

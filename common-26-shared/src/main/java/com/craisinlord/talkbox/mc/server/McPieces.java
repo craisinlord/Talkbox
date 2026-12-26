@@ -8,6 +8,7 @@ import com.craisinlord.talkbox.core.world.PieceMatcher;
 import com.craisinlord.talkbox.mc.McIds;
 import com.craisinlord.talkbox.mixin.common.SinglePoolElementAccessor;
 import com.mojang.datafixers.util.Either;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
@@ -102,13 +103,15 @@ public final class McPieces {
         Vec3 at = new Vec3(player.getX(), player.getY(), player.getZ());
         PieceFrame best = null;
         double bestDistance = Double.MAX_VALUE;
-        for (Structure structure : level.structureManager().getAllStructuresAt(pos).keySet()) {
+        for (Map.Entry<Structure, LongSet> references : level.structureManager().getAllStructuresAt(pos).entrySet()) {
+            Structure structure = references.getKey();
             Identifier key = registry.getKey(structure);
             if (key == null) {
                 continue;
             }
-            StructureStart start = level.structureManager().getStructureAt(pos, structure);
-            if (start.isValid()) {
+            List<StructureStart> starts = new ArrayList<>();
+            level.structureManager().fillStartsForStructure(structure, references.getValue(), starts::add);
+            for (StructureStart start : starts) {
                 for (StructurePiece piece : start.getPieces()) {
                     TbId template = templateOf(piece);
                     if (!matcher.matches(template)) {

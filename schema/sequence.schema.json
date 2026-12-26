@@ -12,6 +12,7 @@
       "default": true
     },
     "lock_player": { "description": "Freeze player movement while the sequence plays.", "type": "boolean", "default": true },
+    "protect_player": { "description": "Nothing hurts the player and mobs ignore them while the sequence plays and for 2 seconds after. Defaults to the value of lock_player.", "type": "boolean" },
     "hide_hud": { "description": "Hide the HUD while the sequence plays.", "type": "boolean", "default": false },
     "letterbox": {
       "description": "Cinematic bars at the start. true, false, or { \"size\": fraction of screen height per bar }.",

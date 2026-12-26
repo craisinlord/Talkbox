@@ -48,7 +48,7 @@ Every kind of file has a form next to its JSON:
 - A field that can take several shapes (a line or a list of lines, a trigger by name or with details) has a small select that switches between them.
 - Fields that name another file (an NPC, quest, dialogue, shop, faction, …) list the ones in the packs, with **Open**, and **New** when empty.
 - Positions take `x y z`; in game **Here** fills in where you stand (or, for block areas, the block you look at). For a trigger area, press **Here** on each corner; it also fills in the dimension when that is empty. Areas inside a structure piece count from the piece, so they have no **Here**.
-- The `⋯` button above a file duplicates, renames or deletes it. Renaming also changes the files in the same pack that name it, and lists those it cannot change. Deleting asks first and cannot be undone.
+- The `⋯` button above a file duplicates, renames or deletes it. Renaming also changes the files in the same pack that name it, also in markup tags and expressions, and lists those it cannot change. Deleting asks first and cannot be undone.
 - **New file of another kind** in the file list makes a quest, shop, bark set, trigger, relationship, faction, battle, cutscene, speaker, theme, camera preset, gesture, emote, model, style or translation with a small start.
 - The side of every form lists the files that use this one (**Used by**).
 - **Stats** shows the same findings as `/talkbox stats` (unreachable nodes, unused files, flags set but never read, …) and where each flag and variable is set and read, with links.

@@ -103,7 +103,7 @@ final class WebEditor {
                 || java.util.Arrays.stream(name.split("/")).anyMatch(part -> part.equals(".") || part.equals("..") || part.startsWith("."))) {
             throw new WebException(400, "That is not a picture or sound path this page can read");
         }
-        WebContent.Loaded now = content.now();
+        WebContent.Loaded now = content.last();
         java.nio.file.Path file = null;
         for (java.nio.file.Path root : now.frame().assetPacks()) {
             if (!WebListing.assetSource(now.frame(), root).equals(pack)) continue;
@@ -113,7 +113,7 @@ final class WebEditor {
             boolean link = false;
             for (java.nio.file.Path part : root.toAbsolutePath().normalize().relativize(candidate.toAbsolutePath().normalize())) {
                 cursor = cursor.resolve(part);
-                if (java.nio.file.Files.isSymbolicLink(cursor)) link = true;
+                if (isLink(cursor)) link = true;
             }
             if (!link && java.nio.file.Files.isRegularFile(candidate, java.nio.file.LinkOption.NOFOLLOW_LINKS)) file = candidate;
             break;
@@ -127,6 +127,16 @@ final class WebEditor {
             return sound ? WebResponse.ogg(bytes) : WebResponse.png(bytes);
         } catch (java.io.IOException e) {
             throw new WebException(404, sound ? "Sound not found" : "PNG not found");
+        }
+    }
+
+    private static boolean isLink(java.nio.file.Path path) {
+        try {
+            java.nio.file.attribute.BasicFileAttributes found = java.nio.file.Files.readAttributes(path,
+                    java.nio.file.attribute.BasicFileAttributes.class, java.nio.file.LinkOption.NOFOLLOW_LINKS);
+            return found.isSymbolicLink() || found.isOther();
+        } catch (java.io.IOException e) {
+            return false;
         }
     }
 

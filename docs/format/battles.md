@@ -42,6 +42,7 @@ Combat and battles run on every version: Forge 1.20.1, Fabric and NeoForge 1.21.
 | `spells` | none | Iron's Spells or Ars Nouveau spells it casts, with cooldowns and targets. See [Spells in battle](abilities.md#spells-in-battle). |
 | `better_combat` | `true` | With Better Combat, melee uses the weapon's reach, combo and sweep. See [Better Combat](abilities.md#better-combat). |
 | `combat_roll` | `true` | With Combat Roll, the NPC sometimes rolls out of the way of a hit. See [Combat Roll](abilities.md#combat-roll). |
+| `fight_club` | `true` | With Fight Club, melee uses the weapon's special moves. See [Fight Club](abilities.md#fight-club). |
 | `on_attack` | none | A name posted to KubeJS instead of the default attack, see [Your own attacks](#your-own-attacks). |
 
 Durations are seconds, or strings like `"20s"`, `"2m"` and `"40t"` (ticks).

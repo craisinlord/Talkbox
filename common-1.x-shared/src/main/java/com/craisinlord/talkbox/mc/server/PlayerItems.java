@@ -1,5 +1,6 @@
 package com.craisinlord.talkbox.mc.server;
 
+import com.craisinlord.talkbox.Talkbox;
 import com.craisinlord.talkbox.core.api.event.ReceivedItem;
 import com.craisinlord.talkbox.mc.McIds;
 import java.util.function.Predicate;
@@ -21,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
@@ -36,6 +38,7 @@ public final class PlayerItems {
     }
 
     private static final List<ExtraSlots> EXTRAS = new CopyOnWriteArrayList<>();
+    private static final Set<ExtraSlots> WARNED = ConcurrentHashMap.newKeySet();
 
     private PlayerItems() {}
 
@@ -60,19 +63,38 @@ public final class PlayerItems {
                 }
             });
         }
+        slots.addAll(storedSlots(player));
+        return slots;
+    }
+
+    private static List<Slot> storedSlots(ServerPlayer player) {
+        List<Slot> slots = new ArrayList<>();
         for (ExtraSlots source : EXTRAS) {
             try {
                 slots.addAll(source.slots(player));
-            } catch (RuntimeException | LinkageError e) {
+            } catch (LinkageError e) {
                 EXTRAS.remove(source);
+                Talkbox.LOGGER.warn("Talkbox can no longer look into {}", source.getClass().getSimpleName(), e);
+            } catch (RuntimeException e) {
+                if (WARNED.add(source)) {
+                    Talkbox.LOGGER.warn("Talkbox could not look into {}; more failures are not logged", source.getClass().getSimpleName(), e);
+                }
             }
         }
         return slots;
     }
 
     public static int count(ServerPlayer player, Predicate<ItemStack> predicate) {
+        return count(slots(player), predicate);
+    }
+
+    public static int countStored(ServerPlayer player, Predicate<ItemStack> predicate) {
+        return count(storedSlots(player), predicate);
+    }
+
+    private static int count(List<Slot> slots, Predicate<ItemStack> predicate) {
         int total = 0;
-        for (Slot slot : slots(player)) {
+        for (Slot slot : slots) {
             ItemStack stack = slot.stack();
             if (!stack.isEmpty() && predicate.test(stack)) {
                 total += stack.getCount();

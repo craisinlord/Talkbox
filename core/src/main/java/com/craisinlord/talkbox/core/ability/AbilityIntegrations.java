@@ -14,6 +14,7 @@ public final class AbilityIntegrations {
     public static final String CURIOS = "curios";
     public static final String PATCHOULI = "patchouli";
     public static final String TEAMS = "embersclaims";
+    public static final String TEAMS_AND_CLAIMS = "embersteamsandclaims";
     public static final String EMBERS_ATLAS = "embersatlas";
     public static final String CARRY_ON = "carryon";
     public static final String BACKPACKS = "sophisticatedbackpacks";
@@ -22,6 +23,7 @@ public final class AbilityIntegrations {
     public static final String APOTHEOSIS = "apotheosis";
     public static final String GUARD_VILLAGERS = "guardvillagers";
     public static final String COMBAT_ROLL = "combat_roll";
+    public static final String FIGHT_CLUB = "fight_club";
 
     private AbilityIntegrations() {}
 

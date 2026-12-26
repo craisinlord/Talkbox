@@ -85,6 +85,8 @@ public interface SequenceStage {
 
     void lockPlayer(UUID player, boolean locked);
 
+    default void protectPlayer(UUID player, boolean on) {}
+
     default Optional<StructureFrame> structureAt(UUID player, String selector) {
         return Optional.empty();
     }

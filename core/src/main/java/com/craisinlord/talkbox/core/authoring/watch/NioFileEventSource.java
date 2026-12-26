@@ -2,18 +2,17 @@ package com.craisinlord.talkbox.core.authoring.watch;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.ClosedWatchServiceException;
 import java.nio.file.FileSystems;
-import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardWatchEventKinds;
 import java.nio.file.WatchEvent;
 import java.nio.file.WatchKey;
 import java.nio.file.WatchService;
-import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -160,6 +159,7 @@ public final class NioFileEventSource implements FileEventSource {
         }
         if (!key.reset()) {
             keys.remove(key);
+            roots.stream().filter(root -> root.folder().equals(directory)).forEach(missing::add);
         }
     }
 
@@ -227,44 +227,25 @@ public final class NioFileEventSource implements FileEventSource {
     }
 
     private void registerTree(WatchedRoot root, Path start, boolean announceFiles) throws IOException {
-        if (!open) {
+        if (!open || !ChangeClassifier.shouldWatchDirectory(root, start)
+                || !start.equals(root.folder()) && !Files.isDirectory(start, LinkOption.NOFOLLOW_LINKS)) {
             return;
         }
-        List<Path> directories = new ArrayList<>();
-        Files.walkFileTree(start, new SimpleFileVisitor<>() {
-            @Override
-            public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
-                if (!ChangeClassifier.shouldWatchDirectory(root, dir)) {
-                    return FileVisitResult.SKIP_SUBTREE;
-                }
-                directories.add(dir);
-                return FileVisitResult.CONTINUE;
+        List<Path> children;
+        try {
+            keys.put(start.register(service, StandardWatchEventKinds.ENTRY_CREATE, StandardWatchEventKinds.ENTRY_DELETE,
+                    StandardWatchEventKinds.ENTRY_MODIFY), start);
+            try (Stream<Path> list = Files.list(start)) {
+                children = list.toList();
             }
-
-            @Override
-            public FileVisitResult visitFileFailed(Path file, IOException failure) {
-                return FileVisitResult.CONTINUE;
-            }
-        });
-        for (Path directory : directories) {
-            if (!open) {
-                return;
-            }
-            try {
-                register(directory, announceFiles);
-            } catch (NoSuchFileException e) {
-                continue;
-            }
+        } catch (NoSuchFileException | AccessDeniedException e) {
+            return;
         }
-    }
-
-    private void register(Path directory, boolean announceFiles) throws IOException {
-        WatchKey key = directory.register(service, StandardWatchEventKinds.ENTRY_CREATE, StandardWatchEventKinds.ENTRY_DELETE,
-                StandardWatchEventKinds.ENTRY_MODIFY);
-        keys.put(key, directory);
-        if (announceFiles) {
-            try (Stream<Path> files = Files.list(directory)) {
-                files.filter(Files::isRegularFile).forEach(file -> push(new FileChange(file, FileChange.Type.CREATED)));
+        for (Path child : children) {
+            if (Files.isDirectory(child)) {
+                registerTree(root, child, announceFiles);
+            } else if (announceFiles && Files.isRegularFile(child)) {
+                push(new FileChange(child, FileChange.Type.CREATED));
             }
         }
     }

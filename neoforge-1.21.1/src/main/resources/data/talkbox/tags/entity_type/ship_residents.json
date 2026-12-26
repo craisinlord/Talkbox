@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "talkbox:npc",
     "minecraft:villager",
     "minecraft:wandering_trader",
     "minecraft:iron_golem",

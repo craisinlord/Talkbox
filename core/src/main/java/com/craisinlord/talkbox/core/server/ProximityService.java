@@ -51,6 +51,10 @@ final class ProximityService {
             if (sessions.hasSession(player.id())) {
                 continue;
             }
+            if (server.startQueue().isBusy(player.id())) {
+                player.proximityInRange().remove(key);
+                continue;
+            }
             NpcPresentation presentation = NpcPresentation.of(npc,
                     server.context(player.id(), npc.id(), handle, new HashMap<>(), new SplittableRandom(now)));
             if (!presentation.visible()) {

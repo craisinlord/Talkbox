@@ -16,6 +16,7 @@ import com.craisinlord.talkbox.core.sequence.net.Cue;
 import com.craisinlord.talkbox.core.sequence.net.SequenceCues;
 import com.craisinlord.talkbox.core.sequence.net.SequenceEnd;
 import com.craisinlord.talkbox.core.sequence.net.SequenceMusic;
+import com.craisinlord.talkbox.core.sequence.net.SequenceNetLimits;
 import com.craisinlord.talkbox.core.sequence.net.SequenceStart;
 import com.craisinlord.talkbox.core.sequence.timeline.Barrier;
 import com.craisinlord.talkbox.core.sequence.timeline.TimePoint;
@@ -23,19 +24,22 @@ import com.craisinlord.talkbox.core.sequence.timeline.TimedStep;
 import com.craisinlord.talkbox.core.sequence.timeline.Timeline;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 public final class SequencePlayer {
     public static final int TICKS_PER_SECOND = 20;
     public static final int DEFAULT_LOOKAHEAD_TICKS = 40;
     public static final double MAX_SECONDS = 1800;
+    public static final double MISSED_EVENT_SECONDS = 60;
     private static final double EPSILON = 1e-6;
 
     private final Timeline timeline;
@@ -51,10 +55,12 @@ public final class SequencePlayer {
     private final boolean[] done;
     private final boolean[] inputs;
     private final boolean[] events;
-    private final Map<Integer, Move> moves = new HashMap<>();
+    private final Map<Integer, Move> moves = new LinkedHashMap<>();
     private final Map<Integer, TimedStep> running = new LinkedHashMap<>();
     private final Map<NpcHandle, String> posedBefore = new LinkedHashMap<>();
     private final Map<Integer, UUID> openDialogues = new LinkedHashMap<>();
+    private final Set<Integer> alreadyRan = new HashSet<>();
+    private Set<NpcHandle> leftAlone = Set.of();
     private SequenceDialogues dialogues = SequenceDialogues.NONE;
     private long tick;
     private boolean started;
@@ -130,6 +136,9 @@ public final class SequencePlayer {
         if (definition.lockPlayer()) {
             stage.lockPlayer(request.player(), true);
         }
+        if (definition.protectPlayer()) {
+            stage.protectPlayer(request.player(), true);
+        }
         process();
     }
 
@@ -162,7 +171,7 @@ public final class SequencePlayer {
         }
         boolean matched = false;
         for (Barrier barrier : timeline.barriers()) {
-            if (barrier.kind() == Barrier.Kind.EVENT && event.equals(barrier.event()) && isArmed(barrier)) {
+            if (barrier.kind() == Barrier.Kind.EVENT && event.equals(barrier.event()) && (isArmed(barrier) || isNext(barrier))) {
                 events[barrier.index()] = true;
                 matched = true;
             }
@@ -178,7 +187,7 @@ public final class SequencePlayer {
             return false;
         }
         Barrier target = timeline.barriers().get(barrier);
-        if (target.kind() != Barrier.Kind.INPUT || !isArmed(target)) {
+        if (target.kind() != Barrier.Kind.INPUT || !done[target.step()] || !Double.isNaN(resolved[barrier])) {
             return false;
         }
         inputs[barrier] = true;
@@ -199,6 +208,89 @@ public final class SequencePlayer {
 
     public synchronized Optional<UUID> openDialogue() {
         return openDialogues.values().stream().findFirst();
+    }
+
+    void alreadyRan(int steps, Set<Integer> ran, Set<Integer> passed) {
+        if (steps == timeline.steps().size()) {
+            for (TimedStep step : timeline.steps()) {
+                if (ran.contains(step.index()) && runsOnce(step)) {
+                    alreadyRan.add(step.index());
+                }
+            }
+            for (Barrier barrier : timeline.barriers()) {
+                if (barrier.kind() == Barrier.Kind.EVENT && passed.contains(barrier.index())) {
+                    events[barrier.index()] = true;
+                }
+            }
+        }
+    }
+
+    public Set<Integer> passed() {
+        Set<Integer> passed = new HashSet<>();
+        for (Barrier barrier : timeline.barriers()) {
+            if (barrier.kind() == Barrier.Kind.EVENT && (events[barrier.index()] || !Double.isNaN(resolved[barrier.index()]))) {
+                passed.add(barrier.index());
+            }
+        }
+        return passed;
+    }
+
+    private boolean missedEvent(Barrier barrier, double start) {
+        if (alreadyRan.isEmpty() || barrier.kind() != Barrier.Kind.EVENT || barrier.hasTimeout() || start + MISSED_EVENT_SECONDS > now()) {
+            return false;
+        }
+        warn("the wait for " + barrier.event() + " was given up: it may have happened while the player was away");
+        return true;
+    }
+
+    public Set<Integer> ran() {
+        Set<Integer> ran = new HashSet<>(alreadyRan);
+        for (TimedStep step : timeline.steps()) {
+            if (runsOnce(step) && done[step.index()] && !openDialogues.containsKey(step.index())) {
+                ran.add(step.index());
+            }
+        }
+        return ran;
+    }
+
+    private static boolean runsOnce(TimedStep step) {
+        return step.action() instanceof StepAction.RunActions || step.action() instanceof StepAction.Dialogue;
+    }
+
+    public boolean skipsSafely() {
+        if (!started || outcome != null || openDialogue().isPresent()) {
+            return false;
+        }
+        boolean grants = false;
+        for (TimedStep step : timeline.steps()) {
+            if (done[step.index()] || alreadyRan.contains(step.index())) {
+                continue;
+            }
+            if (step.action() instanceof StepAction.Dialogue) {
+                return false;
+            }
+            grants |= step.action() instanceof StepAction.RunActions actions && actions.runOnSkip() || step.action() instanceof StepAction.Addon;
+        }
+        if (grants) {
+            for (Barrier barrier : timeline.barriers()) {
+                if (barrier.kind() == Barrier.Kind.EVENT && !barrier.hasTimeout() && Double.isNaN(resolved[barrier.index()])) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    Collection<NpcHandle> cast() {
+        return request.cast().values();
+    }
+
+    void leaveAlone(Set<NpcHandle> npcs) {
+        leftAlone = Set.copyOf(npcs);
+    }
+
+    private Optional<NpcHandle> movable(String alias) {
+        return handle(alias).filter(npc -> !leftAlone.contains(npc));
     }
 
     public boolean skip() {
@@ -223,7 +315,7 @@ public final class SequencePlayer {
             return;
         }
         for (Move move : moves.values()) {
-            handle(move.participant()).ifPresent(stage::stopNpc);
+            movable(move.participant()).ifPresent(stage::stopNpc);
         }
         finish(SequenceEnd.Reason.CANCELLED, detail);
     }
@@ -263,6 +355,15 @@ public final class SequencePlayer {
         return Double.isNaN(resolved[barrier.index()]) && !Double.isNaN(start) && start <= now() + EPSILON;
     }
 
+    private boolean isNext(Barrier barrier) {
+        TimePoint start = barrier.start();
+        if (start.fromStart() || start.offset() > EPSILON) {
+            return false;
+        }
+        Barrier before = timeline.barriers().get(start.anchor());
+        return isArmed(before) && !(before.kind() == Barrier.Kind.EVENT && barrier.event().equals(before.event()));
+    }
+
     private boolean resolveBarriers() {
         boolean changed = false;
         for (Barrier barrier : timeline.barriers()) {
@@ -299,6 +400,8 @@ public final class SequencePlayer {
             if (Double.isNaN(at) && barrier.hasTimeout() && start + barrier.timeout() <= now() + EPSILON) {
                 at = start + barrier.timeout();
                 timedOut(barrier);
+            } else if (Double.isNaN(at) && missedEvent(barrier, start)) {
+                at = now();
             }
             if (!Double.isNaN(at)) {
                 resolved[barrier.index()] = at;
@@ -372,6 +475,24 @@ public final class SequencePlayer {
         if (timed != null) {
             AddonStep.cancelled(addon(timed), run(timed));
         }
+        if (barrier.kind() == Barrier.Kind.INPUT && timeline.steps().get(barrier.step()).action() instanceof StepAction.Line line) {
+            clearLine(timeline.steps().get(barrier.step()), line, time(barrier.start()) + barrier.timeout());
+        }
+    }
+
+    private void clearLine(TimedStep waiting, StepAction.Line line, double at) {
+        double shown = time(waiting.start());
+        for (TimedStep other : timeline.steps()) {
+            if (!done[other.index()] || !(other.action() instanceof StepAction.Line)) {
+                continue;
+            }
+            double start = time(other.start());
+            if (start <= at && (start > shown || start == shown && other.index() > waiting.index())) {
+                return;
+            }
+        }
+        Cue empty = new Cue(SequenceNetLimits.clampTime(at), new Cue.Line(line.speaker(), "", null, line.display(), 0, TimedStep.NO_BARRIER));
+        output.send(request.player(), new SequenceCues(runId, List.of(empty)));
     }
 
     private void startAddonStep(TimedStep step) {
@@ -430,7 +551,13 @@ public final class SequencePlayer {
         }
         due.sort(Comparator.comparingDouble((TimedStep s) -> time(s.start())).thenComparingInt(TimedStep::index));
         for (TimedStep step : due) {
+            if (done[step.index()]) {
+                continue;
+            }
             done[step.index()] = true;
+            if (alreadyRan.contains(step.index())) {
+                continue;
+            }
             ((StepAction.Server) step.action()).execute(new Running(step));
             if (outcome != null) {
                 break;
@@ -463,7 +590,7 @@ public final class SequencePlayer {
 
         @Override
         public Optional<NpcHandle> npc(String alias) {
-            return handle(alias);
+            return movable(alias);
         }
 
         @Override
@@ -578,12 +705,14 @@ public final class SequencePlayer {
         for (TimedStep step : takeRunning()) {
             AddonStep.skipped(addon(step), run(step));
         }
-        for (Move move : moves.values()) {
-            handle(move.participant()).ifPresent(npc -> {
+        Map<String, Move> last = new LinkedHashMap<>();
+        moves.values().forEach(move -> last.put(move.participant(), move));
+        for (Move move : last.values()) {
+            skipping("skipped move of " + move.participant(), () -> movable(move.participant()).ifPresent(npc -> {
                 if (!stage.hasArrived(npc, move.target())) {
                     stage.teleportNpc(npc, move.target());
                 }
-            });
+            }));
         }
         double[] order = new double[done.length];
         Arrays.fill(order, Double.MAX_VALUE);
@@ -597,8 +726,22 @@ public final class SequencePlayer {
         }
         remaining.sort(Comparator.comparingDouble((TimedStep s) -> order[s.index()]).thenComparingInt(TimedStep::index));
         for (TimedStep step : remaining) {
+            if (done[step.index()]) {
+                continue;
+            }
             done[step.index()] = true;
-            ((StepAction.Server) step.action()).skip(new Running(step));
+            if (alreadyRan.contains(step.index())) {
+                continue;
+            }
+            skipping("skipped " + step.action().type(), () -> ((StepAction.Server) step.action()).skip(new Running(step)));
+        }
+    }
+
+    private void skipping(String what, Runnable body) {
+        try {
+            body.run();
+        } catch (RuntimeException e) {
+            log.error("Talkbox sequence " + timeline.id() + ": " + what + " failed", e);
         }
     }
 
@@ -611,12 +754,15 @@ public final class SequencePlayer {
         for (TimedStep step : takeRunning()) {
             AddonStep.cancelled(addon(step), run(step));
         }
-        posedBefore.forEach(stage::poseNpc);
+        posedBefore.forEach((npc, pose) -> skipping("pose of " + npc.handle(), () -> stage.poseNpc(npc, pose)));
         posedBefore.clear();
         if (timeline.definition().lockPlayer()) {
-            stage.lockPlayer(request.player(), false);
+            skipping("player lock", () -> stage.lockPlayer(request.player(), false));
         }
-        output.send(request.player(), new SequenceEnd(runId, reason));
+        if (timeline.definition().protectPlayer()) {
+            skipping("player protection", () -> stage.protectPlayer(request.player(), false));
+        }
+        skipping("end message", () -> output.send(request.player(), new SequenceEnd(runId, reason)));
         try {
             request.onEnd().accept(outcome);
         } catch (RuntimeException e) {

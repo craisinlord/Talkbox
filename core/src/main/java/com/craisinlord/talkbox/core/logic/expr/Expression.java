@@ -3,6 +3,7 @@ package com.craisinlord.talkbox.core.logic.expr;
 import com.craisinlord.talkbox.core.logic.EvalContext;
 import com.craisinlord.talkbox.core.api.Value;
 import com.craisinlord.talkbox.core.state.VariableRef;
+import com.craisinlord.talkbox.core.text.ValueText;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Objects;
@@ -42,7 +43,7 @@ public final class Expression {
     }
 
     public String evaluateToString(EvalContext ctx) {
-        return root.evaluate(ctx).asString();
+        return ValueText.of(root.evaluate(ctx));
     }
 
     public int topLevelTerms() {

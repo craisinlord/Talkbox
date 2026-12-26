@@ -22,7 +22,8 @@ public record CombatSpec(
         TbId onAttack,
         List<SpellSpec> spells,
         boolean betterCombat,
-        boolean combatRoll) {
+        boolean combatRoll,
+        boolean fightClub) {
     public static final double DEFAULT_DAMAGE = 4;
     public static final double DEFAULT_ATTACK_SPEED = 1;
     public static final double DEFAULT_HEALTH = 20;
@@ -47,14 +48,14 @@ public record CombatSpec(
 
     public CombatSpec(CombatRole role, CombatSide side, TbId weapon, double attackDamage, double attackSpeed, double range, double health,
             double armor, EntityFilter targets, EntityFilter avoid, Downed downed, Projectile projectile, TbId onAttack) {
-        this(role, side, weapon, attackDamage, attackSpeed, range, health, armor, targets, avoid, downed, projectile, onAttack, List.of(), true, true);
+        this(role, side, weapon, attackDamage, attackSpeed, range, health, armor, targets, avoid, downed, projectile, onAttack, List.of(), true, true, true);
     }
 
     public CombatSpec(CombatRole role, CombatSide side, TbId weapon, double attackDamage, double attackSpeed, double range, double health,
             double armor, EntityFilter targets, EntityFilter avoid, Downed downed, Projectile projectile, TbId onAttack, List<SpellSpec> spells,
             boolean betterCombat) {
         this(role, side, weapon, attackDamage, attackSpeed, range, health, armor, targets, avoid, downed, projectile, onAttack, spells, betterCombat,
-                true);
+                true, true);
     }
 
     public boolean casts() {
@@ -71,7 +72,7 @@ public record CombatSpec(
             return this;
         }
         return new CombatSpec(replacement, side, weapon, attackDamage, attackSpeed, range == role.defaultRange() ? replacement.defaultRange() : range,
-                health, armor, targets, avoid, downed, projectile, onAttack, spells, betterCombat, combatRoll);
+                health, armor, targets, avoid, downed, projectile, onAttack, spells, betterCombat, combatRoll, fightClub);
     }
 
     public CombatSpec withSide(CombatSide replacement) {
@@ -79,7 +80,7 @@ public record CombatSpec(
             return this;
         }
         return new CombatSpec(role, replacement, weapon, attackDamage, attackSpeed, range, health, armor, targets, avoid, downed, projectile, onAttack,
-                spells, betterCombat, combatRoll);
+                spells, betterCombat, combatRoll, fightClub);
     }
 
     public int attackCooldownTicks() {
